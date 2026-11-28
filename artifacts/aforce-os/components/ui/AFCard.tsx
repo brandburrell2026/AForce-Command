@@ -46,11 +46,12 @@ export function AFCard({
     return (
       <Pressable
         onPress={onPress}
+        disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ selected, disabled }}
         testID={testID}
-        style={({ pressed }) => [base, pressed && styles.pressed]}
+        style={({ pressed }) => [base, pressed && !disabled && styles.pressed]}
       >
         {children}
       </Pressable>
@@ -81,8 +82,8 @@ const VARIANT: Record<AFCardVariant, ViewStyle> = {
   standard: { backgroundColor: af.surface, borderColor: af.border },
   raised: { backgroundColor: af.surfaceRaised, borderColor: af.borderStrong },
   interactive: { backgroundColor: af.surface, borderColor: af.border },
-  warning: { backgroundColor: af.surface, borderColor: af.amber },
-  alert: { backgroundColor: af.surfaceAlert, borderColor: af.borderAlert },
+  warning: { backgroundColor: af.surface, borderColor: af.amber, borderWidth: afLayout.hairline },
+  alert: { backgroundColor: af.surfaceAlert, borderColor: af.borderAlert, borderWidth: afLayout.hairline },
   editorial: {
     backgroundColor: af.surface,
     borderColor: af.border,
@@ -93,7 +94,7 @@ const VARIANT: Record<AFCardVariant, ViewStyle> = {
 const styles = StyleSheet.create({
   card: {
     borderRadius: afLayout.radiusCard,
-    borderWidth: afLayout.hairline,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   padded: { padding: afLayout.cardPadding },
   pressed: { backgroundColor: af.surfacePressed },

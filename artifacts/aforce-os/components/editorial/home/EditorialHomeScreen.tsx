@@ -52,6 +52,7 @@
  *     equivalent — it exists solely on V2's flag-OFF path.)
  */
 import React from 'react';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useUser } from '@clerk/expo';
@@ -147,6 +148,7 @@ export function EditorialHomeScreen({
   // context ABOVE this component, not the EdSurface it owns.
   const ink = edInkFor('black');
   const settle = useEdSettle();
+  const heroLightId = React.useId().replace(/:/g, '');
 
   const tabBarHeight = React.useContext(BottomTabBarHeightContext) ?? 0;
   const scrollBottomPadding = resolveHomeScrollBottomPadding(tabBarHeight);
@@ -296,7 +298,24 @@ export function EditorialHomeScreen({
                     </Text>
                   </View>
                 ) : (
-                  <View style={styles.heroSlot}>
+                  <View style={[styles.heroSlot, styles.heroPanel]}>
+                    <View
+                      pointerEvents="none"
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                      style={StyleSheet.absoluteFill}
+                    >
+                      <Svg width="100%" height="100%" viewBox="0 0 400 260" preserveAspectRatio="none">
+                        <Defs>
+                          <RadialGradient id={heroLightId} cx="12%" cy="46%" rx="85%" ry="90%">
+                            <Stop offset="0%" stopColor={af.red} stopOpacity={0.12} />
+                            <Stop offset="65%" stopColor={af.red} stopOpacity={0.025} />
+                            <Stop offset="100%" stopColor={af.red} stopOpacity={0} />
+                          </RadialGradient>
+                        </Defs>
+                        <Rect width="400" height="260" fill={`url(#${heroLightId})`} />
+                      </Svg>
+                    </View>
                     {/* The statement is the screen's header: the canonical band
                         token in sentence case (D4). */}
                     <EdStateWord word={engine.performanceState.level} variant="statement" accessibilityRole="header" style={styles.stateWord} />
@@ -326,7 +345,7 @@ export function EditorialHomeScreen({
                           <Text style={[edType.micro as TextStyle, { color: af.redText }]}>
                             {t('home.v2.readiness_label')}
                           </Text>
-                          <Text style={[edType.micro as TextStyle, { color: ink.quiet, marginTop: 4 }]}>
+                          <Text style={[edType.micro as TextStyle, styles.readinessCaption, { color: ink.quiet }]}>
                             {`0–100 · ${engine.performanceState.level}`}
                           </Text>
                           <View style={[styles.readinessTrack, { backgroundColor: ink.rule }]}>
@@ -469,11 +488,19 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: edStock.black },
   fill: { flex: 1 },
   heroSlot: {
-    marginTop: 4,
-    marginBottom: 14,
+    marginTop: 8,
+    marginBottom: 24,
+  },
+  heroPanel: {
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 20,
+    backgroundColor: af.surface,
+    borderRadius: 24,
+    overflow: 'hidden',
   },
   stateWord: {
-    marginBottom: 2,
+    marginBottom: 8,
   },
   heroPress: {
     alignItems: 'flex-start',
@@ -482,24 +509,31 @@ const styles = StyleSheet.create({
   heroInner: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    columnGap: 16,
+    columnGap: 20,
     flexWrap: 'wrap',
   },
   coverNumber: {
     includeFontPadding: false,
+    fontVariant: ['tabular-nums'],
   },
   readinessMark: {
-    paddingBottom: 14,
-    minWidth: 140,
+    paddingBottom: 16,
+    minWidth: 124,
     flexShrink: 1,
   },
+  readinessCaption: {
+    marginTop: 6,
+    lineHeight: 18,
+  },
   readinessTrack: {
-    height: 2,
-    marginTop: 8,
+    height: 4,
+    borderRadius: 2,
+    marginTop: 12,
     overflow: 'hidden',
   },
   readinessFill: {
-    height: 2,
+    height: 4,
+    borderRadius: 2,
   },
   freshness: {
     ...edType.micro,
@@ -512,15 +546,15 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   evidenceRow: {
-    marginTop: 10,
-    rowGap: 6,
+    marginTop: 16,
+    rowGap: 8,
     alignItems: 'flex-start',
   },
   signalsSection: {
-    marginTop: 14,
+    marginTop: 24,
   },
   signalsCard: {
-    marginTop: 4,
+    marginTop: 12,
   },
   momentsSection: {
     marginTop: 22,

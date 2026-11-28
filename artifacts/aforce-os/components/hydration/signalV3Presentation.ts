@@ -174,6 +174,46 @@ export function buildBars(days: readonly SignalDayView[]): { height: number; acc
     .map((d) => ({ height: Math.max(0.08, Math.min(1, d.score / 100)), accent: d.accent, date: d.date }));
 }
 
+/** Whole-oz average of the days' logged ounces across the OBSERVED days shown
+ *  (0 when no days). The denominator is the days a reading exists for — an
+ *  unobserved day never dilutes it. */
+export function weeklyAvgOz(days: readonly SignalDayView[]): number {
+  if (days.length === 0) return 0;
+  return Math.round(weeklyTotalOz(days) / days.length);
+}
+
+/** One calendar slot of the summary strip. `bar` is null for a day with no
+ *  reading — the slot is drawn as an empty well, never as a bar. */
+export interface WeekStripSlot {
+  date: string;
+  bar: { height: number; accent: string } | null;
+}
+
+/**
+ * The summary strip: `windowDays` consecutive calendar days, oldest-first,
+ * ending today (or the newest observed day, if the server's date is ahead of
+ * the caller's clock). A slot carries a bar only when that day is in `days`,
+ * which is observed rows only (see buildDayViews) — so a day nothing was
+ * measured on can never be drawn as a value. Bar heights/accents are
+ * buildBars' own, so the strip and the day rows cannot disagree.
+ */
+export function buildWeekStrip(
+  days: readonly SignalDayView[],
+  todayIso: string,
+  windowDays: number,
+): WeekStripSlot[] {
+  const bars = new Map(buildBars(days).map((b) => [b.date, b]));
+  const newest = days[0]?.date;
+  const end = newest !== undefined && newest > todayIso ? newest : todayIso;
+  const slots: WeekStripSlot[] = [];
+  for (let i = Math.max(0, windowDays) - 1; i >= 0; i -= 1) {
+    const date = shiftIsoDay(end, -i);
+    const b = bars.get(date);
+    slots.push({ date, bar: b ? { height: b.height, accent: b.accent } : null });
+  }
+  return slots;
+}
+
 /** YYYY-MM-DD ± n days, calendar-safe (UTC arithmetic on the date parts). */
 export function shiftIsoDay(iso: string, delta: number): string {
   const [y, m, d] = iso.split('-').map(Number);

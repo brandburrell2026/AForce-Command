@@ -82,6 +82,8 @@ import type {
 import type { ProfileIdentity } from '@/utils/profileIdentity';
 
 import { styles } from './sweatKit';
+import { MethodLine } from './sweatKit';
+import { useAFEyebrowType } from '@/hooks/useAFEyebrowType';
 
 const DEFICIT_COLOR: Record<string, string> = {
   optimal: af.green,
@@ -90,7 +92,7 @@ const DEFICIT_COLOR: Record<string, string> = {
   danger: af.red,
 };
 
-export function ResultPane({ result }: { result: SweatSession }) {
+export function ResultPane({ result, methodLine }: { result: SweatSession; methodLine?: string }) {
   const { t } = useTranslation();
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [whyOpen, setWhyOpen] = useState(false);
@@ -112,7 +114,7 @@ export function ResultPane({ result }: { result: SweatSession }) {
           founder-commissioned positioning copy (Recovery Intelligence,
           AForce System, comparison) moves BEHIND a tap — evicted from the
           computed-result surface, preserved verbatim inside it. */}
-      <PerformanceHeader result={result} />
+      <PerformanceHeader result={result} methodLine={methodLine} />
       <AIRecoveryDecision result={result} protocol={protocol} />
       <RecoveryProtocolCard protocol={protocol} result={result} />
 
@@ -161,15 +163,16 @@ export function ResultPane({ result }: { result: SweatSession }) {
 }
 
 /* ── A. Performance Header ──────────────────────────────────────────── */
-function PerformanceHeader({ result }: { result: SweatSession }) {
+function PerformanceHeader({ result, methodLine }: { result: SweatSession; methodLine?: string }) {
   const { t } = useTranslation();
+  const eyebrowType = useAFEyebrowType();
   const bandColor = DEFICIT_COLOR[result.deficitBand] ?? af.textPrimary;
   const bandSpec = DEFICIT_BANDS.find((b) => b.id === result.deficitBand);
   const sportLabel = result.audit.sport?.label;
 
   return (
     <View style={styles.heroCard}>
-      <Text style={styles.heroEyebrow}>{t('sweat.v2.perf_eyebrow')}</Text>
+      <Text style={[styles.heroEyebrow, eyebrowType]}>{t('sweat.v2.perf_eyebrow')}</Text>
 
       <View style={styles.heroNumbers}>
         <Text style={[styles.heroBig, { color: bandColor }]}>
@@ -205,6 +208,8 @@ function PerformanceHeader({ result }: { result: SweatSession }) {
       <Text style={styles.intentionalSodiumLine}>
         {t('sweat.v2.perf_formula_note', { mg: AFORCE_SODIUM_PER_UNIT_MG })}
       </Text>
+
+      {methodLine ? <MethodLine text={methodLine} /> : null}
     </View>
   );
 }

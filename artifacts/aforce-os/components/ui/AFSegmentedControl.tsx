@@ -6,8 +6,7 @@
  */
 import React from 'react';
 import { ScrollView, Pressable, Text, StyleSheet } from 'react-native';
-import { af, afType } from '@/theme';
-import { useAFEyebrowType } from '@/hooks/useAFEyebrowType';
+import { af, afType, afLayout } from '@/theme';
 
 export interface AFSegment {
   key: string;
@@ -22,7 +21,6 @@ export interface AFSegmentedControlProps {
 }
 
 export function AFSegmentedControl({ segments, value, onChange, testID }: AFSegmentedControlProps) {
-  const eyebrowType = useAFEyebrowType();
   return (
     <ScrollView
       horizontal
@@ -40,11 +38,10 @@ export function AFSegmentedControl({ segments, value, onChange, testID }: AFSegm
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={seg.label}
-            hitSlop={{ top: 6, bottom: 6 }}
-            style={[styles.pill, active ? styles.pillActive : styles.pillIdle]}
+            style={({ pressed }) => [styles.pill, active ? styles.pillActive : styles.pillIdle, pressed && styles.pillPressed]}
           >
-            <Text style={[[styles.label, eyebrowType], { color: active ? af.onRed : af.textSecondary }]}>
-              {seg.label.toUpperCase()}
+            <Text style={[styles.label, { color: active ? af.onRed : af.textSecondary }]}>
+              {seg.label}
             </Text>
           </Pressable>
         );
@@ -55,17 +52,18 @@ export function AFSegmentedControl({ segments, value, onChange, testID }: AFSegm
 
 const styles = StyleSheet.create({
   rail: { gap: 8, paddingVertical: 2 },
-  // Black Issue filter pill: mono micro caps, hairline idle, filled-red active.
-  // 44pt target with the vertical hitSlop.
+  // Readable filter labels and a real 44pt target; adjacent controls never
+  // depend on overlapping hit slop to become tappable.
   pill: {
-    minHeight: 34,
+    minHeight: afLayout.controlMinHeight,
     paddingHorizontal: 16,
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderRadius: 9999,
     borderWidth: 1,
     justifyContent: 'center',
   },
   pillActive: { backgroundColor: af.red, borderColor: af.red },
-  pillIdle: { backgroundColor: 'transparent', borderColor: af.border },
-  label: { ...afType.micro },
+  pillIdle: { backgroundColor: af.surface, borderColor: af.border },
+  pillPressed: { opacity: 0.75 },
+  label: { ...afType.caption, fontFamily: afType.bodyStrong.fontFamily },
 });

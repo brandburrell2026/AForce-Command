@@ -20,11 +20,13 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { AFSkeleton } from '@/components/ui/AFSkeleton';
-import { afLayout, Spacing } from '@/theme';
+import { afLayout } from '@/theme';
 
 /** Heights match the loaded elements they stand in for (see the styles). */
-const SUMMARY_HEIGHT = 188;
-const DAY_ROW_HEIGHT = 78;
+const SUMMARY_HEIGHT = 184;
+const DAY_ROW_HEIGHT = 80;
+/** AFTextButton's own minHeight (afLayout.buttonHeight). */
+const WEEK_DETAIL_HEIGHT = afLayout.buttonHeight;
 
 export interface SignalSkeletonProps {
   /** Day rows to shape — the screen's own window length. */
@@ -51,8 +53,15 @@ export function SignalSkeleton({ dayCount = 7 }: SignalSkeletonProps) {
         ))}
       </View>
       <AFSkeleton
+        width={240}
+        height={14}
+        radius={6}
+        style={styles.weeklyLine}
+        testID="signal-skeleton-weekly-line"
+      />
+      <AFSkeleton
         width={120}
-        height={20}
+        height={WEEK_DETAIL_HEIGHT}
         radius={6}
         style={styles.weekDetail}
         testID="signal-skeleton-week-detail"
@@ -62,9 +71,10 @@ export function SignalSkeleton({ dayCount = 7 }: SignalSkeletonProps) {
 }
 
 const styles = StyleSheet.create({
-  // Mirrors PerformanceSignalV3's summaryCard / dayList / weekDetailRow spacing
+  // Mirrors PerformanceSignalV3's summaryCard / dayList / weeklyLine / weekDetailRow spacing
   // so nothing shifts vertically when the real content replaces this.
-  summary: { marginTop: 20 },
-  dayList: { marginTop: 24, gap: 14 },
-  weekDetail: { marginTop: Spacing[5] },
+  summary: { marginTop: 24 },
+  dayList: { marginTop: 24, gap: afLayout.cardGap },
+  weeklyLine: { marginTop: 16 },
+  weekDetail: { marginTop: 4 },
 });

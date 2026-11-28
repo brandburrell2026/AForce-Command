@@ -29,7 +29,7 @@ import { SymbolView } from 'expo-symbols';
 import { Icon } from '../../components/Icon';
 import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Colors } from '@/theme/colors';
-import { Typography } from '@/theme/typography';
+import { afType } from '@/theme';
 import { afEyebrowAt } from '@/theme/afTokens';
 import { DEMO_MODE } from '@/services/demoMode';
 import { DEFAULT_FLAGS } from '@/featureFlags/flags';
@@ -194,9 +194,10 @@ function ClassicTabLayout() {
   const devMode = useDevMode();
   const isIOS = Platform.OS === 'ios';
   const isWeb = Platform.OS === 'web';
-  // S2-14b: tracked mono labels yield their tracking at accessibility sizes.
+  // Keep navigation labels compact and readable; tracking still yields at
+  // accessibility sizes through the shared S2-14b rule.
   const { fontScale } = useWindowDimensions();
-  const labelTracking = afEyebrowAt(fontScale).letterSpacing;
+  const labelTracking = Math.min(afEyebrowAt(fontScale).letterSpacing, 0.1);
 
   return (
     <Tabs
@@ -221,7 +222,7 @@ function ClassicTabLayout() {
         },
         // Black Issue tab bar (2026-10-06): a solid Cinematic Black bar with
         // one warm hairline on top — the blur glass is gone so the bar sits on
-        // the same field as the cards. Labels are tracked mono micro caps, the
+        // the same field as the cards. Labels use the legible tab type role; the
         // active item is the AA-clean red (Colors.tabBar.active = af.redText).
         tabBarStyle: {
           position: 'absolute',
@@ -235,10 +236,8 @@ function ClassicTabLayout() {
           <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors.tabBar.background }]} />
         ),
         tabBarLabelStyle: {
-          fontFamily: Typography.roles.mono,
-          fontSize: 9,
+          ...afType.tab,
           letterSpacing: labelTracking,
-          textTransform: 'uppercase',
           marginBottom: isWeb ? 10 : 4,
         },
       }}

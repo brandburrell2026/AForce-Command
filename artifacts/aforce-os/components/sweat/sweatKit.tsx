@@ -40,6 +40,7 @@ import {
   Platform,
   TextInput,
   Switch,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, router as globalRouter } from 'expo-router';
@@ -51,8 +52,9 @@ import { GradientBackground } from '@/components/GradientBackground';
 import { HeightField, WeightField } from '@/components/bodyModel';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { AdaptiveScreenWrapper } from '@/components/AdaptiveScreenWrapper';
-import { af, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
-import { AFDisclosureSheet, AFListRow } from '@/components/ui';
+import { af, afType, afLayout, afAlpha, withAlpha, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
+import { AFCard, AFDisclosureSheet, AFListRow } from '@/components/ui';
+import { useAFEyebrowType } from '@/hooks/useAFEyebrowType';
 import { Typography } from '@/theme/typography';
 import {
   AFORCE_SODIUM_PER_UNIT_MG,
@@ -92,10 +94,20 @@ import type { ProfileIdentity } from '@/utils/profileIdentity';
 // Mirrors what the home Sweat tile used to surface in its detail sheet
 // — projected fluid loss, sodium, efficiency, intensity — so the user
 // lands on the calculator with the live read already in view.
+//
+// BLACK ISSUE (PR 5): presentation only. Same derivation, same qualifier,
+// same three states (live / estimate / unavailable); the card is now an
+// AFCard with a red-tinted edge, the numeral is afType.displayScore, and the
+// three sub-metrics reflow into a stack at large Dynamic Type instead of
+// clipping. Efficiency keeps its SYSTEM-sourced status accent (D3) — it is
+// never repainted red to match a reference.
 export function SweatLossSnapshot() {
   const { t } = useTranslation();
   const user = useUserSlice();
   const profileIdentity = useProfileIdentitySlice();
+  const eyebrowType = useAFEyebrowType();
+  const { fontScale } = useWindowDimensions();
+  const stacked = fontScale >= 1.3;
   const snap = React.useMemo(() => deriveSweatLoss(user), [user]);
   // S2-14b — the S1-2 qualifier decides how this card may present itself:
   // 'ok' -> LIVE, 'limited' -> EST., 'unavailable' -> honest needs-input
@@ -107,19 +119,23 @@ export function SweatLossSnapshot() {
 
   if (qualification.status === 'unavailable') {
     return (
-      <View style={[styles.snapshotCard, { borderColor: af.border }]}>
+      <AFCard style={styles.snapshotCard} testID="sweat-snapshot">
         <View style={styles.snapshotHeaderRow}>
-          <Text style={styles.snapshotEyebrow}>{t('sweat.v2.snap_eyebrow_unqualified')}</Text>
+          <Text style={[styles.snapshotEyebrow, eyebrowType]}>
+            {t('sweat.v2.snap_eyebrow_unqualified')}
+          </Text>
         </View>
         <View
           style={styles.snapshotHeroRow}
           accessible
           accessibilityLabel={t('sweat.v2.snap_unavailable_body')}
         >
-          <Text style={styles.snapshotHero}>{'\u2014'}</Text>
+          <Text style={styles.snapshotHero} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
+            {'—'}
+          </Text>
         </View>
         <Text style={styles.snapshotHint}>{t('sweat.v2.snap_unavailable_body')}</Text>
-      </View>
+      </AFCard>
     );
   }
 
@@ -132,13 +148,13 @@ export function SweatLossSnapshot() {
     snap.intensity.charAt(0).toUpperCase() + snap.intensity.slice(1);
 
   return (
-    <View style={[styles.snapshotCard, { borderColor: accent + '55' }]}>
+    <AFCard style={[styles.snapshotCard, styles.snapshotCardLive]} testID="sweat-snapshot">
       <View style={styles.snapshotHeaderRow}>
-        <Text style={[styles.snapshotEyebrow, { color: accent }]}>
+        <Text style={[styles.snapshotEyebrow, eyebrowType]}>
           {qualification.status === 'ok' ? t('sweat.v2.snap_eyebrow') : t('sweat.v2.snap_eyebrow_unqualified')}
         </Text>
         {qualification.status !== 'ok' || snap.confidence === 'low' ? (
-          <Text style={styles.snapshotConfidence}>{t('sweat.v2.snap_est')}</Text>
+          <Text style={[styles.snapshotConfidence, eyebrowType]}>{t('sweat.v2.snap_est')}</Text>
         ) : null}
       </View>
       <View
@@ -146,56 +162,66 @@ export function SweatLossSnapshot() {
         accessible
         accessibilityLabel={`${snap.fluidLossOz} ${t('sweat.v2.snap_oz_projected')}`}
       >
-        <Text style={styles.snapshotHero}>{snap.fluidLossOz}</Text>
+        <Text style={styles.snapshotHero} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
+          {snap.fluidLossOz}
+        </Text>
         <Text style={styles.snapshotHeroUnit}>{t('sweat.v2.snap_oz_projected')}</Text>
       </View>
-      <View style={styles.snapshotMetricsRow}>
-        <View
-          style={styles.snapshotMetric}
-          accessible
-          accessibilityLabel={`${t('sweat.v2.snap_sodium')} ${t('sweat.v2.unit_mg', { value: snap.sodiumLossMg })}`}
-        >
-          <Text style={styles.snapshotMetricLabel} numberOfLines={1}>{t('sweat.v2.snap_sodium')}</Text>
-          <Text
-            style={styles.snapshotMetricValue}
-            numberOfLines={1}
-            maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}
-          >
-            {t('sweat.v2.unit_mg', { value: snap.sodiumLossMg })}
-          </Text>
-        </View>
-        <View style={styles.snapshotMetricDivider} />
-        <View
-          style={styles.snapshotMetric}
-          accessible
-          accessibilityLabel={`${t('sweat.v2.snap_efficiency')} ${t('sweat.v2.unit_pct', { value: snap.efficiencyPct })}`}
-        >
-          <Text style={styles.snapshotMetricLabel} numberOfLines={1}>{t('sweat.v2.snap_efficiency')}</Text>
-          <Text
-            style={[styles.snapshotMetricValue, { color: accent }]}
-            numberOfLines={1}
-            maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}
-          >
-            {t('sweat.v2.unit_pct', { value: snap.efficiencyPct })}
-          </Text>
-        </View>
-        <View style={styles.snapshotMetricDivider} />
-        <View
-          style={styles.snapshotMetric}
-          accessible
-          accessibilityLabel={`${t('sweat.v2.snap_intensity')} ${intensityLabel}`}
-        >
-          <Text style={styles.snapshotMetricLabel} numberOfLines={1}>{t('sweat.v2.snap_intensity')}</Text>
-          <Text
-            style={styles.snapshotMetricValue}
-            numberOfLines={1}
-            maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}
-          >
-            {intensityLabel}
-          </Text>
-        </View>
+      <View style={[styles.snapshotMetricsRow, stacked && styles.snapshotMetricsStacked]}>
+        <SnapshotMetric
+          stacked={stacked}
+          label={t('sweat.v2.snap_sodium')}
+          value={t('sweat.v2.unit_mg', { value: snap.sodiumLossMg })}
+        />
+        <SnapshotMetric
+          stacked={stacked}
+          divided
+          label={t('sweat.v2.snap_efficiency')}
+          value={t('sweat.v2.unit_pct', { value: snap.efficiencyPct })}
+          accent={accent}
+        />
+        <SnapshotMetric
+          stacked={stacked}
+          divided
+          label={t('sweat.v2.snap_intensity')}
+          value={intensityLabel}
+        />
       </View>
       <Text style={styles.snapshotHint}>{t('sweat.v2.snap_hint')}</Text>
+    </AFCard>
+  );
+}
+
+function SnapshotMetric({
+  label,
+  value,
+  accent,
+  divided,
+  stacked,
+}: {
+  label: string;
+  value: string;
+  accent?: string;
+  divided?: boolean;
+  stacked: boolean;
+}) {
+  const eyebrowType = useAFEyebrowType();
+  return (
+    <View
+      style={[
+        styles.snapshotMetric,
+        divided && (stacked ? styles.snapshotMetricDividedStacked : styles.snapshotMetricDivided),
+      ]}
+      accessible
+      accessibilityLabel={`${label} ${value}`}
+    >
+      <Text style={[styles.snapshotMetricLabel, eyebrowType]}>{label}</Text>
+      <Text
+        style={[styles.snapshotMetricValue, accent ? { color: accent } : null]}
+        maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -207,6 +233,13 @@ export function num(s: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/**
+ * Quick / Precision / Estimate. Black Issue rail: a hairline pill holding
+ * three equal segments; the active one is a raised dark pill with ivory text
+ * (the reference does NOT fill it red — red is reserved for the CTA). The
+ * selected state is carried by fill + text tone + `selected`, never colour
+ * alone. Same `mode` state and `onChange` as before; testIDs are additive.
+ */
 export function ModeSegment({
   mode,
   onChange,
@@ -215,26 +248,29 @@ export function ModeSegment({
   onChange: (m: SweatInputMode) => void;
 }) {
   const { t } = useTranslation();
+  const eyebrowType = useAFEyebrowType();
   const items: { id: SweatInputMode; label: string }[] = [
     { id: 'quick', label: t('sweat.v2.mode_quick') },
     { id: 'precision', label: t('sweat.v2.mode_precision') },
     { id: 'estimate', label: t('sweat.v2.mode_estimate') },
   ];
   return (
-    <View style={styles.segment}>
+    <View style={styles.segment} accessibilityRole="tablist" testID="sweat-mode-segment">
       {items.map((it) => {
         const active = mode === it.id;
         return (
           <Pressable
             key={it.id}
             onPress={() => onChange(it.id)}
-            hitSlop={8}
+            hitSlop={{ top: 4, bottom: 4 }}
             style={[styles.segmentBtn, active && styles.segmentBtnActive]}
-            accessibilityRole="button"
+            accessibilityRole="tab"
+            accessibilityLabel={it.label}
             accessibilityState={{ selected: active }}
+            testID={`sweat-mode-${it.id}`}
           >
-            <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
-              {it.label}
+            <Text style={[styles.segmentText, eyebrowType, active && styles.segmentTextActive]}>
+              {it.label.toUpperCase()}
             </Text>
           </Pressable>
         );
@@ -244,15 +280,25 @@ export function ModeSegment({
 }
 
 export function Card({ children }: { children: React.ReactNode }) {
-  return <View style={styles.card}>{children}</View>;
+  return <AFCard style={styles.cardBody}>{children}</AFCard>;
 }
 
-export function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.sectionTitle}>{children}</Text>;
+/** Red mono eyebrow + optional quiet mono meta at the right (the section-header pattern). */
+export function SectionTitle({ children, meta }: { children: React.ReactNode; meta?: string }) {
+  const eyebrowType = useAFEyebrowType();
+  return (
+    <View style={styles.sectionHead}>
+      <Text style={[styles.sectionTitle, eyebrowType]} accessibilityRole="header">
+        {typeof children === 'string' ? children.toUpperCase() : children}
+      </Text>
+      {meta ? <Text style={[styles.sectionMeta, eyebrowType]}>{meta.toUpperCase()}</Text> : null}
+    </View>
+  );
 }
 
 export function SubLabel({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.subLabel}>{children}</Text>;
+  const eyebrowType = useAFEyebrowType();
+  return <Text style={[styles.subLabel, eyebrowType]}>{children}</Text>;
 }
 
 export function Helper({ children }: { children: React.ReactNode }) {
@@ -263,6 +309,12 @@ export function Divider() {
   return <View style={styles.divider} />;
 }
 
+/**
+ * One editable input row: label left, bold value + mono unit right, hairline
+ * below. Still a real TextInput with the same keyboard, placeholder and
+ * accessibility label; the row is at least 52pt tall so the 44pt target holds
+ * and it grows (never clips) when the label wraps at large type.
+ */
 export function NumberRow({
   label,
   suffix,
@@ -275,11 +327,10 @@ export function NumberRow({
   onChange: (v: string) => void;
 }) {
   const { t } = useTranslation();
+  const eyebrowType = useAFEyebrowType();
   return (
     <View style={styles.numberRow}>
-      <Text style={styles.numberLabel} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text style={styles.numberLabel}>{label}</Text>
       <View style={styles.numberInputWrap}>
         <TextInput
           style={styles.numberInput}
@@ -291,7 +342,7 @@ export function NumberRow({
           placeholderTextColor={af.textTertiary}
           accessibilityLabel={label}
         />
-        <Text style={styles.numberSuffix}>{suffix}</Text>
+        <Text style={[styles.numberSuffix, eyebrowType]}>{suffix.toUpperCase()}</Text>
       </View>
     </View>
   );
@@ -306,13 +357,12 @@ export function SportPicker({ value, onChange }: { value: string; onChange: (v: 
           <Pressable
             key={s.id}
             onPress={() => onChange(s.id)}
+            hitSlop={{ top: 4, bottom: 4 }}
             style={[styles.chip, active && styles.chipActive]}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
           >
-            <Text style={[styles.chipText, active && styles.chipTextActive]}>
-              {s.emoji}  {s.label}
-            </Text>
+            <Text style={[styles.chipText, active && styles.chipTextActive]}>{s.label}</Text>
           </Pressable>
         );
       })}
@@ -340,8 +390,8 @@ export function SodiumPicker({
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
           >
-            <View style={styles.sodiumDot}>
-              <View style={[styles.sodiumDotInner, active && { backgroundColor: af.cyan }]} />
+            <View style={[styles.sodiumDot, active && styles.sodiumDotActive]}>
+              <View style={[styles.sodiumDotInner, active && { backgroundColor: af.textPrimary }]} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.sodiumLabel}>{b.label}</Text>
@@ -364,6 +414,7 @@ export function IntensityPicker({
   onChange: (v: 1 | 2 | 3 | 4 | 5) => void;
 }) {
   const { t } = useTranslation();
+  const { fontScale } = useWindowDimensions();
   const labels = [
     t('sweat.v2.intensity_light'),
     t('sweat.v2.intensity_easy'),
@@ -371,15 +422,18 @@ export function IntensityPicker({
     t('sweat.v2.intensity_hard'),
     t('sweat.v2.intensity_max'),
   ];
+  // At large Dynamic Type five equal cells cannot hold their word labels:
+  // reflow to a wrapped grid rather than clip.
+  const wrap = fontScale > 1.15;
   return (
-    <View style={styles.intensityRow}>
+    <View style={[styles.intensityRow, wrap && styles.intensityRowWrap]}>
       {[1, 2, 3, 4, 5].map((n) => {
         const active = value === n;
         return (
           <Pressable
             key={n}
             onPress={() => onChange(n as 1 | 2 | 3 | 4 | 5)}
-            style={[styles.intensityBtn, active && styles.intensityBtnActive]}
+            style={[styles.intensityBtn, wrap && styles.intensityBtnWrap, active && styles.intensityBtnActive]}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
           >
@@ -417,7 +471,7 @@ export function ToggleRow({
         accessibilityLabel={label}
         accessibilityHint={hint}
         thumbColor={af.textPrimary}
-        trackColor={{ true: af.cyan, false: af.surface }}
+        trackColor={{ true: af.red, false: af.surfacePressed }}
       />
     </View>
   );
@@ -437,6 +491,30 @@ export function ClimateLine({ climate, ambientTempC }: { climate: CityClimate; a
         })}
       </Text>
     </View>
+  );
+}
+
+/**
+ * The formula strip under the inputs: one hairline-bordered row restating how
+ * the committed session's total was reached. Every figure arrives formatted
+ * from the screen (derived from the session the engine returned and the inputs
+ * it was computed from) — this component never calculates.
+ */
+export function FormulaStrip({ text }: { text: string }) {
+  return (
+    <View style={styles.formulaStrip} testID="sweat-formula-strip">
+      <Text style={styles.formulaStripText}>{text}</Text>
+    </View>
+  );
+}
+
+/** Mono method line: "1.7 L/HR SWEAT RATE · 60 MIN SESSION · QUICK MODE". */
+export function MethodLine({ text }: { text: string }) {
+  const eyebrowType = useAFEyebrowType();
+  return (
+    <Text style={[styles.methodLine, eyebrowType]} testID="sweat-method-line">
+      {text.toUpperCase()}
+    </Text>
   );
 }
 
@@ -472,193 +550,155 @@ export const styles = StyleSheet.create({
   // Figma-approved calculator register: compact instrument spacing and
   // hairline-contained data surfaces. Values and interaction contracts stay
   // entirely in SweatCalculatorScreenV2 / the calculation engine.
-  content: { paddingHorizontal: 20, gap: 12 },
+  content: { gap: 16 },
 
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: af.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  eyebrow: {
-    color: af.redText,
-    fontSize: 10,
-    letterSpacing: 1.6,
-    fontFamily: Typography.roles.mono,
-  },
-  title: { color: af.textPrimary, fontSize: 24, fontFamily: Typography.fonts.bold, letterSpacing: -0.5 },
-  subhead: { color: af.textSecondary, fontSize: 13, lineHeight: 19 },
 
-  snapshotCard: {
-    backgroundColor: af.surface,
-    borderRadius: 8,
-    borderWidth: 1,
-    padding: 14,
-    gap: 12,
-  },
+  // Black Issue result card: AFCard (neutral surface, hairline, 12pt radius).
+  snapshotCard: { gap: 14 },
+  snapshotCardLive: { borderColor: af.borderAlert },
   snapshotHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
   },
-  snapshotEyebrow: {
-    fontSize: 10,
-    letterSpacing: 1.6,
-    fontFamily: Typography.fonts.bold,
-  },
-  snapshotConfidence: {
-    fontSize: 9,
-    letterSpacing: 1.2,
-    fontFamily: Typography.fonts.bold,
-    color: af.textSecondary,
-  },
+  snapshotEyebrow: { ...afType.eyebrow, color: af.redText, flexShrink: 1 },
+  snapshotConfidence: { ...afType.eyebrow, color: af.textSecondary },
   snapshotHeroRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
-    gap: 8,
+    columnGap: 10,
   },
-  snapshotHero: {
-    fontSize: 38,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: -0.6,
-    color: af.textPrimary,
-  },
-  snapshotHeroUnit: {
-    fontSize: 13,
-    color: af.textSecondary,
-  },
+  snapshotHero: { ...afType.displayScore, color: af.textPrimary, fontVariant: ['tabular-nums'] },
+  snapshotHeroUnit: { ...afType.secondary, color: af.textSecondary, flexShrink: 1 },
   snapshotMetricsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
-  snapshotMetric: {
-    flex: 1,
-    gap: 4,
+  // Large Dynamic Type: three columns cannot hold their values — stack them
+  // as hairline-separated rows instead of clipping.
+  snapshotMetricsStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 12 },
+  snapshotMetric: { flex: 1, gap: 4, minWidth: 0 },
+  snapshotMetricDivided: {
+    paddingLeft: 12,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: af.border,
   },
-  snapshotMetricDivider: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: 'stretch',
-    backgroundColor: af.border,
-    marginHorizontal: 8,
+  snapshotMetricDividedStacked: {
+    flex: 0,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: af.border,
   },
-  snapshotMetricLabel: {
-    fontSize: 9,
-    letterSpacing: 1.2,
-    fontFamily: Typography.fonts.bold,
-    color: af.textSecondary,
-  },
-  snapshotMetricValue: {
-    fontSize: 14,
-    fontFamily: Typography.fonts.bold,
-    color: af.textPrimary,
-  },
+  snapshotMetricLabel: { ...afType.micro, color: af.textSecondary },
+  snapshotMetricValue: { ...afType.title3, fontSize: 20, lineHeight: 26, color: af.textPrimary },
   snapshotHint: {
-    fontSize: 11,
+    ...afType.caption,
     color: af.textSecondary,
-    lineHeight: 15,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: af.border,
   },
 
+  // Black Issue mode rail: hairline pill, three equal segments, raised dark
+  // active pill. 40pt segments + 3pt rail padding + 4pt hitSlop >= 44pt.
   segment: {
     flexDirection: 'row',
-    backgroundColor: af.surface,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: af.divider,
+    borderRadius: afLayout.radiusPill,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
     padding: 3,
     gap: 3,
   },
-  segmentBtn: { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: 6 },
-  segmentBtnActive: { backgroundColor: af.surfaceRaised },
-  segmentText: { color: af.textSecondary, fontSize: 13, fontFamily: Typography.fonts.semibold, letterSpacing: 0.4 },
+  segmentBtn: {
+    flex: 1,
+    minHeight: 40,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: afLayout.radiusPill,
+  },
+  segmentBtnActive: { backgroundColor: af.surfacePressed },
+  segmentText: { ...afType.eyebrow, color: af.textSecondary, textAlign: 'center' },
   segmentTextActive: { color: af.textPrimary },
 
-  card: {
-    backgroundColor: af.surface,
-    borderRadius: 8,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: af.divider,
-    gap: 10,
+  cardBody: {},
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: 12,
+    marginBottom: 8,
   },
-  sectionTitle: {
-    color: af.textTertiary,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    fontFamily: Typography.fonts.bold,
-    marginBottom: 4,
-  },
+  sectionTitle: { ...afType.eyebrow, color: af.redText, flexShrink: 1 },
+  sectionMeta: { ...afType.eyebrow, color: af.textSecondary, textAlign: 'right', flexShrink: 1 },
   subLabel: {
+    ...afType.eyebrow,
     color: af.textTertiary,
-    fontSize: 11,
-    letterSpacing: 1.0,
-    fontFamily: Typography.fonts.bold,
-    marginTop: 2,
-    marginBottom: 6,
-  },
-  helper: {
-    color: af.textTertiary,
-    fontSize: 11,
-    lineHeight: 15,
-    fontStyle: 'italic',
+    textTransform: 'uppercase',
     marginTop: 4,
+    marginBottom: 8,
   },
-  divider: { height: 1, backgroundColor: af.divider, marginVertical: 4 },
+  helper: { ...afType.caption, color: af.textSecondary, marginTop: 12 },
+  divider: { height: afLayout.hairline, backgroundColor: af.divider, marginVertical: 14 },
 
-  numberRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  numberLabel: { color: af.textPrimary, fontSize: 14, flex: 1 },
+  numberRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
+    borderBottomWidth: afLayout.hairline,
+    borderBottomColor: af.divider,
+  },
+  numberLabel: { ...afType.body, fontFamily: Typography.fonts.medium, color: af.textPrimary, flex: 1, flexShrink: 1 },
   numberInputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: af.surface,
-    borderRadius: 9,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    width: 110,
+    justifyContent: 'flex-end',
+    minWidth: 120,
+    flexShrink: 1,
   },
   numberInput: {
+    ...afType.title3,
+    fontSize: 20,
     color: af.textPrimary,
-    fontSize: 15,
-    fontFamily: Typography.fonts.semibold,
     flex: 1,
     textAlign: 'right',
+    minHeight: 44,
     paddingVertical: 0,
-    minWidth: 0,
+    minWidth: 48,
+    fontVariant: ['tabular-nums'],
   },
-  numberSuffix: { color: af.textTertiary, fontSize: 11, marginLeft: 6, fontFamily: Typography.fonts.semibold },
+  numberSuffix: { ...afType.micro, color: af.textSecondary, marginLeft: 8, minWidth: 28 },
 
   chipRow: { gap: 8, paddingVertical: 2 },
   chip: {
-    paddingHorizontal: 12,
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: af.surface,
-    borderWidth: 1,
-    borderColor: af.divider,
+    borderRadius: afLayout.radiusPill,
+    backgroundColor: 'transparent',
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
   },
-  chipActive: {
-    backgroundColor: 'rgba(0,229,200,0.12)',
-    borderColor: af.cyan,
-  },
-  chipText: { color: af.textSecondary, fontSize: 12, fontFamily: Typography.fonts.semibold },
+  chipActive: { backgroundColor: af.surfacePressed, borderColor: af.textSecondary },
+  chipText: { ...afType.caption, fontFamily: Typography.fonts.semibold, color: af.textSecondary },
   chipTextActive: { color: af.textPrimary },
 
   sodiumRow: {
     flexDirection: 'row',
     gap: 10,
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: af.surface,
-    borderWidth: 1,
-    borderColor: af.divider,
+    padding: 12,
+    minHeight: 44,
+    borderRadius: afLayout.radiusButton,
+    backgroundColor: 'transparent',
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
     alignItems: 'flex-start',
   },
-  sodiumRowActive: {
-    backgroundColor: 'rgba(0,229,200,0.12)',
-    borderColor: af.cyan,
-  },
+  sodiumRowActive: { backgroundColor: af.surfacePressed, borderColor: af.textSecondary },
   sodiumDot: {
     width: 16,
     height: 16,
@@ -669,93 +709,85 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 2,
   },
+  sodiumDotActive: { borderColor: af.textPrimary },
   sodiumDotInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'transparent' },
-  sodiumLabel: { color: af.textPrimary, fontSize: 13, fontFamily: Typography.fonts.bold },
-  sodiumDesc: { color: af.textTertiary, fontSize: 11, lineHeight: 14, marginTop: 2 },
+  sodiumLabel: { ...afType.caption, fontFamily: Typography.fonts.bold, color: af.textPrimary },
+  sodiumDesc: { ...afType.caption, color: af.textSecondary, marginTop: 2 },
 
   intensityRow: { flexDirection: 'row', gap: 6 },
+  intensityRowWrap: { flexWrap: 'wrap' },
   intensityBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: af.surface,
-    borderWidth: 1,
-    borderColor: af.divider,
-    alignItems: 'center',
-  },
-  intensityBtnActive: {
-    backgroundColor: 'rgba(0,229,200,0.12)',
-    borderColor: af.cyan,
-  },
-  intensityNum: { color: af.textSecondary, fontSize: 18, fontFamily: Typography.fonts.bold },
-  intensityNumActive: { color: af.textPrimary },
-  intensityLabel: { color: af.textTertiary, fontSize: 9, marginTop: 2, letterSpacing: 0.4, fontFamily: Typography.fonts.bold },
-  intensityLabelActive: { color: af.textSecondary },
-
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  toggleLabel: { color: af.textPrimary, fontSize: 14, fontFamily: Typography.fonts.semibold },
-  toggleHint: { color: af.textTertiary, fontSize: 11, marginTop: 2 },
-
-  climateLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  climateText: { color: af.textTertiary, fontSize: 11 },
-
-  calcBtn: {
-    flexDirection: 'row',
+    minHeight: 56,
+    paddingVertical: 8,
+    borderRadius: afLayout.radiusButton,
+    backgroundColor: 'transparent',
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    backgroundColor: af.red,
-    paddingVertical: 14,
-    borderRadius: 12,
-    marginTop: 4,
-    // Kill the browser :focus-visible ring on web preview — the
-    // Pressable's white surface is high-contrast enough to stand on
-    // its own, so the bright blue outline that RN-Web inherits from
-    // the UA stylesheet is off-system. Same pattern as PlainTabButton
-    // in app/(tabs)/_layout.tsx. RN native ignores unknown style keys
-    // at runtime — these are no-ops off-web.
-    ...(Platform.OS === 'web'
-      ? ({
-          outlineWidth: 0,
-          outlineStyle: 'none',
-          outlineColor: 'transparent',
-          boxShadow: 'none',
-          cursor: 'pointer',
-        } as Record<string, unknown>)
-      : {}),
   },
-  calcBtnText: { color: af.onRed, fontSize: 15, fontFamily: Typography.fonts.bold, letterSpacing: 0.3 },
-  calcBtnDisabled: { backgroundColor: af.surface },
-  calcBtnTextDisabled: { color: af.textTertiary },
+  intensityBtnWrap: { flexBasis: '30%', flexGrow: 1 },
+  intensityBtnActive: { backgroundColor: af.surfacePressed, borderColor: af.textSecondary },
+  intensityNum: { ...afType.title3, color: af.textSecondary },
+  intensityNumActive: { color: af.textPrimary },
+  intensityLabel: { ...afType.microLabel, fontFamily: Typography.fonts.semibold, color: af.textSecondary, marginTop: 2, textAlign: 'center' },
+  intensityLabelActive: { color: af.textPrimary },
+
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  toggleLabel: { ...afType.secondary, fontFamily: Typography.fonts.semibold, color: af.textPrimary },
+  toggleHint: { ...afType.caption, color: af.textSecondary, marginTop: 2 },
+
+  climateLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 8 },
+  climateText: { ...afType.caption, color: af.textSecondary, flex: 1 },
+
 
   errorRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: af.surfaceRaised,
-    borderWidth: 1,
-    borderColor: af.red,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    minHeight: 44,
+    borderRadius: afLayout.radiusCard,
+    backgroundColor: af.surfaceAlert,
+    borderWidth: afLayout.hairline,
+    borderColor: af.borderAlert,
   },
-  errorText: { color: af.textPrimary, fontSize: 12, flex: 1, lineHeight: 16 },
+  errorText: { ...afType.caption, color: af.textPrimary, flex: 1 },
 
   resultsWrap: { gap: 14, marginTop: 4 },
 
+  // Formula strip + method line (Black Issue). The strip is a hairline row;
+  // the method line is mono furniture inside the session hero.
+  formulaStrip: {
+    minHeight: 44,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: afLayout.radiusButton,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
+  },
+  formulaStripText: { ...afType.secondary, color: af.textPrimary, textAlign: 'center' },
+  methodLine: {
+    ...afType.micro,
+    color: af.textSecondary,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: af.border,
+  },
+
   heroCard: {
-    backgroundColor: af.surfaceRaised,
-    borderRadius: 16,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: af.divider,
+    backgroundColor: af.surface,
+    borderRadius: afLayout.radiusCard,
+    padding: afLayout.cardPadding,
+    borderWidth: afLayout.hairline,
+    borderColor: af.borderAlert,
   },
-  heroEyebrow: {
-    color: af.cyan,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    fontFamily: Typography.fonts.bold,
-  },
+  heroEyebrow: { ...afType.eyebrow, color: af.redText },
   heroNumbers: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 6 },
   heroBig: { color: af.textPrimary, fontSize: 56, fontFamily: Typography.fonts.bold, lineHeight: 56, letterSpacing: -2 },
   heroUnitTop: { color: af.textPrimary, fontSize: 18, fontFamily: Typography.fonts.bold },
@@ -766,7 +798,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,160,30,0.12)',
+    backgroundColor: withAlpha(af.amber, afAlpha.a12),
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1021,9 +1053,9 @@ export const styles = StyleSheet.create({
     marginTop: 14,
   },
   intelChip: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: af.surfaceRaised,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
+    borderColor: af.border,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
@@ -1147,7 +1179,7 @@ export const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: 'rgba(31,163,90,0.12)',
+    backgroundColor: withAlpha(af.green, afAlpha.a12),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1268,7 +1300,7 @@ export const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   compareRowYou: {
-    backgroundColor: 'rgba(31,163,90,0.12)',
+    backgroundColor: withAlpha(af.green, afAlpha.a12),
     borderRadius: 8,
     paddingHorizontal: 8,
     borderBottomWidth: 0,
@@ -1314,11 +1346,11 @@ export const styles = StyleSheet.create({
   // I — Share Card hand-off
   shareCard: {
     aspectRatio: 1.6,
-    backgroundColor: '#06070A',
+    backgroundColor: af.canvas,
     borderRadius: 18,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
+    borderColor: af.border,
     overflow: 'hidden',
     justifyContent: 'space-between',
   },
@@ -1346,7 +1378,7 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     textAlign: 'center',
-    color: 'rgba(255,255,255,0.45)',
+    color: af.textTertiary,
     fontSize: 10,
     letterSpacing: 1.6,
     fontFamily: Typography.fonts.semibold,
@@ -1369,7 +1401,7 @@ export const styles = StyleSheet.create({
     fontFamily: Typography.fonts.bold,
   },
   shareHeadline: {
-    color: '#FFFFFF',
+    color: af.textPrimary,
     fontSize: 26,
     fontFamily: Typography.fonts.bold,
     letterSpacing: -0.5,
@@ -1377,7 +1409,7 @@ export const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   shareSub: {
-    color: 'rgba(255,255,255,0.6)',
+    color: af.textSecondary,
     fontSize: 11,
     letterSpacing: 0.5,
     fontFamily: Typography.fonts.semibold,
@@ -1387,12 +1419,12 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.10)',
+    backgroundColor: af.surfaceRaised,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 100,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: af.border,
   },
   shareCTAText: {
     color: af.textPrimary,

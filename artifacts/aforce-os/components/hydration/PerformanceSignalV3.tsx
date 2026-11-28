@@ -39,6 +39,16 @@
  * and the check count that produced the estimates is stated — an interpolation
  * across a handful of checks must not look like a measurement.
  *
+ * BLACK ISSUE RESTYLE (PR 5, presentation only) — the screen head is the AFORCE
+ * wordmark (AFMasthead) over AFTopBar's red breadcrumb + statement, which keeps
+ * the pushed route's back control and the Concierge action. The summary card
+ * pairs the week average with a seven-slot strip (one slot per calendar day of
+ * the window: a bar for an OBSERVED day, an empty well for a day with no
+ * reading — never a fabricated bar), and each day row is a card with a left
+ * accent rail, mono meta drawn from the rollup's own fields, the band word and
+ * the score. A DEPLETED day uses the alert card. Band colours stay
+ * system-sourced (D3) and red text stays `af.redText` (D1).
+ *
  * `fixtureRollups` exists ONLY for the demo gallery / tests (production
  * builds never pass it): it skips the network and renders the given days.
  */
@@ -55,29 +65,34 @@ import { useTranslation } from 'react-i18next';
 
 import {
   AFScreen,
+  AFMasthead,
   AFTopBar,
   AFCard,
+  AFStatusBadge,
   AFDisclosureSheet,
   AFInlineErrorRow,
   AFSecondaryButton,
   AFTextButton,
+  type AFStatusTone,
   type AFTopBarAction,
 } from '@/components/ui';
 import { SignalSkeleton } from './SignalSkeleton';
 import { Icon } from '@/components/Icon';
 import { ConfidenceChip } from '@/components/ConfidenceChip';
 import { completenessChip } from '@/utils/confidence/confidenceChip';
-import { af, afType, Spacing, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
+import { af, afType, afLayout, Spacing, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
+import { useAFEyebrowType } from '@/hooks/useAFEyebrowType';
 import type { JournalRollup } from '@/types';
 import { fetchJournalRollups } from '@/services/realApi';
 import { computeRecapStats } from '@/utils/journalRecapStats';
 import { classifyStreakEligibility, observedRows, reportedSpanDays } from '@/utils/scoring/boundarySeries';
 import {
   buildDayViews,
-  buildBars,
+  buildWeekStrip,
   accentTextForScore,
   EM_DASH,
   historyCompletenessLevel,
+  weeklyAvgOz,
   weeklyChecks,
   weeklyInBandAvg,
   weeklyTotalOz,
@@ -102,6 +117,24 @@ function shortDate(iso: string): string {
     new Date(Date.UTC(y!, m! - 1, d!)),
   );
 }
+
+/** One-letter weekday for the strip ("T", "F", …), locale-aware, UTC-anchored. */
+function weekdayLetter(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Intl.DateTimeFormat(undefined, { weekday: 'narrow', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(y!, m! - 1, d!)),
+  );
+}
+
+/** Band → status tone. The tones resolve to the SAME system colours the band
+ *  accents use (peak green, balanced cyan, recovering amber, depleted red), so
+ *  the pill, the rail and the numeral can never disagree about the band. */
+const BAND_TONE: Record<SignalDayView['bandKey'], AFStatusTone> = {
+  peak: 'positive',
+  balanced: 'info',
+  recovering: 'caution',
+  depleted: 'critical',
+};
 
 function weekdayName(weekday: number): string {
   // Anchor week: 2026-08-09 is a Sunday; weekday is 0(Sun)…6(Sat).
@@ -131,6 +164,7 @@ export function PerformanceSignalV3({
   topBarActions?: AFTopBarAction[];
 }) {
   const { t } = useTranslation();
+  const eyebrowType = useAFEyebrowType();
   const [rollups, setRollups] = React.useState<JournalRollup[] | null>(fixtureRollups ?? null);
   const [error, setError] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -179,7 +213,9 @@ export function PerformanceSignalV3({
     () => (rollups ? buildDayViews(rollups, localTodayIso()) : []),
     [rollups],
   );
-  const bars = React.useMemo(() => buildBars(days), [days]);
+  // One slot per calendar day of the window: a bar where a day was OBSERVED,
+  // an empty well where it was not. Dates come from the caller's clock.
+  const strip = React.useMemo(() => buildWeekStrip(days, localTodayIso(), RANGE_DAYS), [days]);
   // OBSERVED DAYS ONLY, on the way in. `computeRecapStats` is a naive
   // aggregator — it reads `avgScore` and `.length` with no observation gate —
   // and every other caller in the app hands it a pre-filtered population
@@ -266,8 +302,17 @@ export function PerformanceSignalV3({
     >
       {/* Build-61: this screen is pushed from the Hydration root now, so it
           gets AFTopBar's back control (spec §4.2 — a back control is used only
-          when the destination is not a root tab; it is no longer a root tab). */}
-      <AFTopBar eyebrow={t('signal.v3.eyebrow')} title={t('signal.v3.title')} onBack={onBack} actions={topBarActions} />
+          when the destination is not a root tab; it is no longer a root tab).
+          Black Issue: the AFORCE wordmark leads (AFMasthead, wordmark only);
+          AFTopBar then carries the red breadcrumb, the statement, the back
+          control and the Concierge action — the route-owned controls. */}
+      <AFMasthead testID="signal-v3-masthead" />
+      <AFTopBar
+        onBack={onBack}
+        actions={topBarActions}
+        eyebrow={`${t('tabs.hydration')} / ${t('signal.v3.eyebrow')}`}
+        title={`${t('signal.v3.title')}.`}
+      />
 
       {/* BUILD-61 CORRECTION — the regions below are SIBLINGS, not one nested
           ternary. They used to be a single `loading : empty-or-error : history`
@@ -368,7 +413,6 @@ export function PerformanceSignalV3({
           rather than inheriting some other section's condition. */}
       {recap.daysTracked > 0 ? (
         <AFCard
-          variant="raised"
           style={styles.summaryCard}
           testID="signal-v3-summary"
           accessibilityLabel={t('signal.v3.summary_a11y', {
@@ -379,21 +423,37 @@ export function PerformanceSignalV3({
           })}
         >
           <View style={styles.summaryRow}>
-            <View>
+            <View style={styles.summaryFigure}>
               <Text
                 style={[styles.summaryAvg, { color: accentTextForScore(recap.avgScore) }]}
                 maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}
               >
                 {recap.avgScore}
               </Text>
-              <Text style={styles.summaryLabel}>{t('signal.v3.avg_label', { days: recap.daysTracked })}</Text>
+              <Text style={[styles.summaryLabel, eyebrowType]}>
+                {t('signal.v3.avg_label', { days: recap.daysTracked }).toUpperCase()}
+              </Text>
             </View>
             <View style={styles.barsWrap} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              {bars.map((b) => (
-                <View key={b.date} style={styles.barTrack}>
-                  <View style={[styles.bar, { height: `${Math.round(b.height * 100)}%`, backgroundColor: b.accent }]} />
-                </View>
-              ))}
+              <View style={styles.barsRow}>
+                {strip.map((slot) => {
+                  const b = slot.bar;
+                  return (
+                    <View key={slot.date} style={styles.barTrack}>
+                      {b ? (
+                        <View style={[styles.bar, { height: `${Math.round(b.height * 100)}%`, backgroundColor: b.accent }]} />
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+              <View style={styles.lettersRow}>
+                {strip.map((slot) => (
+                  <Text key={slot.date} style={[styles.barLetter, eyebrowType]}>
+                    {weekdayLetter(slot.date).toUpperCase()}
+                  </Text>
+                ))}
+              </View>
             </View>
           </View>
           <View style={styles.summaryFooter}>
@@ -417,9 +477,21 @@ export function PerformanceSignalV3({
           {days.map((d) => {
             const dayName = dayNameOf(d);
             const band = t(`signal.v3.band_${d.bandKey}`);
+            // Mono meta from the rollup's OWN fields only: logged ounces, the
+            // Peak+Balanced time share, and the engine-check count. No streak
+            // (the rollup has none) and no "commands" (checks are not commands).
+            const meta = [
+              t('signal.v3.meta_oz', { oz: d.oz }),
+              t('signal.v3.meta_in_band', { pct: d.inBandPct }),
+              d.checks > 0 ? t('signal.v3.meta_checks', { checks: d.checks }) : null,
+            ]
+              .filter((part): part is string => part !== null)
+              .join(' · ')
+              .toUpperCase();
             return (
               <AFCard
                 key={d.date}
+                variant={d.bandKey === 'depleted' ? 'alert' : 'standard'}
                 style={styles.dayCard}
                 testID={`signal-v3-day-${d.date}`}
                 onPress={() => setDetail({ kind: 'day', date: d.date })}
@@ -434,25 +506,45 @@ export function PerformanceSignalV3({
                 })}
               >
                 <View style={[styles.dayAccent, { backgroundColor: d.accent }]} />
-                <View style={styles.dayMain}>
-                  <Text style={styles.dayName}>{dayName}</Text>
-                  <Text style={styles.dayDate}>{shortDate(d.date)}</Text>
+                <View style={styles.dayBody}>
+                  <View style={styles.dayTop}>
+                    <View style={styles.dayMain}>
+                      <Text style={styles.dayName}>{dayName}</Text>
+                      <Text style={[styles.dayDate, eyebrowType]}>{shortDate(d.date).toUpperCase()}</Text>
+                    </View>
+                    {/* The band WORD in an outlined pill: the accent rail and the
+                        score colour already carry the band, and the word keeps
+                        it perceivable without relying on colour. */}
+                    <AFStatusBadge label={band} tone={BAND_TONE[d.bandKey]} />
+                    {/* accentTextForScore, not d.accent: as TEXT the DEPLETED
+                        band's Signal Red fails AA on this canvas (~3.1:1). The
+                        rail beside it keeps the fill accent. */}
+                    <Text style={[styles.dayScore, { color: accentTextForScore(d.score) }]} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
+                      {d.score}
+                    </Text>
+                    <Icon name="chevron-right" size={16} color={af.textTertiary} />
+                  </View>
+                  <Text style={[styles.dayMeta, eyebrowType]}>{meta}</Text>
                 </View>
-                {/* The band WORD, not a tinted pill: the accent bar and the
-                    score colour already carry the band, and the word keeps it
-                    perceivable without relying on colour. */}
-                <Text style={styles.dayBand}>{band}</Text>
-                {/* accentTextForScore, not d.accent: as TEXT the DEPLETED
-                    band's Signal Red fails AA on this canvas (~3.1:1). The
-                    rail above keeps the fill accent. */}
-                <Text style={[styles.dayScore, { color: accentTextForScore(d.score) }]} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
-                  {d.score}
-                </Text>
-                <Icon name="chevron-right" size={16} color={af.textTertiary} />
               </AFCard>
             );
           })}
         </View>
+      ) : null}
+
+      {/* WEEKLY AVERAGES — one mono line from the window's own aggregates
+          (the same helpers the week sheet uses); observed days only. */}
+      {days.length > 0 ? (
+        <Text style={[styles.weeklyLine, eyebrowType]} testID="signal-v3-weekly-line">
+          <Text style={styles.weeklyLabel}>{t('signal.v3.weekly_label').toUpperCase()}</Text>
+          {'   '}
+          {[
+            t('signal.v3.footer_in_band', { pct: weeklyInBandAvg(days) }),
+            t('signal.v3.footer_oz_day', { oz: weeklyAvgOz(days) }),
+          ]
+            .join(' · ')
+            .toUpperCase()}
+        </Text>
       ) : null}
 
       {/* The week-detail affordance opens a sheet of WINDOW aggregates, so it
@@ -553,13 +645,20 @@ const styles = StyleSheet.create({
   stateTitle: { ...afType.title3, color: af.textPrimary, textAlign: 'center' },
   stateBody: { ...afType.body, color: af.textTertiary, textAlign: 'center' },
   staleWrap: { marginTop: 20 },
-  summaryCard: { marginTop: 20 },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[6] },
-  summaryAvg: { ...afType.displayScore, fontSize: 56, lineHeight: 60 },
-  summaryLabel: { ...afType.eyebrow, color: af.textTertiary, marginTop: 4 },
-  barsWrap: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 96 },
-  barTrack: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  bar: { borderRadius: 6 },
+  summaryCard: { marginTop: 24 },
+  // Wraps rather than clips: at accessibility text sizes the strip drops below
+  // the numeral instead of being squeezed beside it.
+  summaryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Spacing[6], rowGap: Spacing[4] },
+  summaryFigure: { flexShrink: 0 },
+  summaryAvg: { ...afType.displayScore, fontSize: 56, lineHeight: 60, fontVariant: ['tabular-nums'] },
+  summaryLabel: { ...afType.eyebrow, color: af.textSecondary, marginTop: 4 },
+  barsWrap: { flexGrow: 1, flexBasis: 160, gap: 6 },
+  barsRow: { flexDirection: 'row', gap: 6, height: 64 },
+  // The well is the empty state: a slot with no reading draws no bar.
+  barTrack: { flex: 1, justifyContent: 'flex-end', overflow: 'hidden', borderRadius: 4, backgroundColor: af.surfacePressed },
+  bar: { borderRadius: 4 },
+  lettersRow: { flexDirection: 'row', gap: 6 },
+  barLetter: { ...afType.eyebrow, flex: 1, textAlign: 'center', color: af.textSecondary },
   summaryFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -571,17 +670,21 @@ const styles = StyleSheet.create({
     borderTopColor: af.divider,
   },
   summaryFooterFact: { ...afType.caption, color: af.textTertiary },
-  // 14pt gaps (was 12) — the rows carry a third of the elements they used to,
-  // so the list can breathe without growing taller than the old one.
-  dayList: { marginTop: 24, gap: 14 },
-  dayCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dayAccent: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
-  dayMain: { flex: 1 },
-  dayName: { ...afType.title3, color: af.textPrimary },
-  dayDate: { ...afType.caption, color: af.textTertiary, marginTop: 2 },
-  dayBand: { ...afType.caption, color: af.textSecondary },
-  dayScore: { ...afType.title1, color: af.textPrimary, fontVariant: ['tabular-nums'] },
-  weekDetailRow: { marginTop: 20, alignItems: 'flex-start' },
+  dayList: { marginTop: 24, gap: afLayout.cardGap },
+  dayCard: { flexDirection: 'row', alignItems: 'stretch', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
+  dayAccent: { width: 3, alignSelf: 'stretch', borderRadius: 2 },
+  dayBody: { flex: 1, gap: 4 },
+  dayTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // Name + date share a line and wrap (date drops under the name) when the
+  // pill, numeral and chevron leave too little room.
+  dayMain: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
+  dayName: { ...afType.bodyStrong, color: af.textPrimary },
+  dayDate: { ...afType.eyebrow, color: af.textSecondary },
+  dayMeta: { ...afType.eyebrow, color: af.textSecondary },
+  dayScore: { ...afType.title2, color: af.textPrimary, fontVariant: ['tabular-nums'], minWidth: 34, textAlign: 'right' },
+  weeklyLine: { ...afType.eyebrow, color: af.textSecondary, marginTop: 16 },
+  weeklyLabel: { color: af.redText },
+  weekDetailRow: { marginTop: 4, alignItems: 'flex-start' },
   sheetEyebrow: { ...afType.eyebrow, color: af.textTertiary },
   sheetEyebrowSpaced: { marginTop: 24 },
   sheetRow: {

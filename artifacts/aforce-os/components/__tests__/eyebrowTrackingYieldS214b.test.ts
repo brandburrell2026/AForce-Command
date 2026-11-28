@@ -70,7 +70,6 @@ describe('the seven tracked primitives are wired (Phase A inheritance)', () => {
     { file: 'components/ui/AFListRow.tsx', jsx: '[styles.value, eyebrowType]' },
     { file: 'components/ui/AFTimeline.tsx', jsx: '[styles.meta, eyebrowType]' },
     { file: 'components/ui/AFStatusBadge.tsx', jsx: '[styles.label, eyebrowType]' },
-    { file: 'components/ui/AFSegmentedControl.tsx', jsx: '[styles.label, eyebrowType]' },
     { file: 'components/ui/AFMasthead.tsx', jsx: '[styles.breadcrumb, eyebrowType]' },
   ];
 

@@ -120,13 +120,13 @@ export const edType: Record<string, EdTypeRole> = {
   /** Editorial numeral — feature pull-stats. */
   numberFeature: { fontFamily: Typography.fonts.bold, fontSize: 44, lineHeight: 44, letterSpacing: -1.7 },
   /** Body copy. */
-  body: { fontFamily: Typography.fonts.regular, fontSize: 16, lineHeight: 25 },
+  body: { fontFamily: Typography.fonts.regular, fontSize: 17, lineHeight: 26 },
   /** Quiet body (explanations on quiet ink). */
-  bodySmall: { fontFamily: Typography.fonts.regular, fontSize: 14, lineHeight: 21 },
+  bodySmall: { fontFamily: Typography.fonts.regular, fontSize: 15, lineHeight: 23 },
   /** Furniture caption — tracked mono; the larger of the two caps voices. */
   caption: { fontFamily: Typography.roles.mono, fontSize: 11, lineHeight: 16, letterSpacing: 1.7 },
   /** Furniture micro — folios, pills, node states. Floor of the system. */
-  micro: { fontFamily: Typography.roles.mono, fontSize: 9, lineHeight: 13, letterSpacing: 1.8 },
+  micro: { fontFamily: Typography.roles.mono, fontSize: 11, lineHeight: 16, letterSpacing: 1.6 },
   /** Live/tabular data (signals, fit rows). */
   data: { fontFamily: Typography.roles.metric, fontSize: 12, lineHeight: 17, letterSpacing: 0.6 },
 } as const;

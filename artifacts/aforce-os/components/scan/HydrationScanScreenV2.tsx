@@ -15,10 +15,17 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View, Text, ScrollView, Platform, Pressable, TextInput,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarClearance } from '@/hooks/useTabBarClearance';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { AFDisclosureSheet, AFListRow } from '@/components/ui';
+import {
+  AFScreen,
+  AFMasthead,
+  AFCard,
+  AFPrimaryButton,
+  AFSectionLabel,
+  AFDisclosureSheet,
+  AFListRow,
+} from '@/components/ui';
 import { AFModal } from '@/components/ui/AFModal';
 import { useRouter } from 'expo-router';
 import { hapticNotify, hapticSelection } from '@/services/haptics';
@@ -33,7 +40,6 @@ import Animated, {
 import { fireMoment } from '@/services/haptics';
 import { Icon } from '@/components/Icon';
 
-import { GradientBackground } from '@/components/GradientBackground';
 import { CycleSuccessOverlay } from '@/components/CycleSuccessOverlay';
 import { ScanResultCard } from '@/components/ScanResultCard';
 import { ScanAICoachCard } from '@/components/ScanAICoachCard';
@@ -49,8 +55,10 @@ import { WhyThisForYouCard } from '@/components/WhyThisForYouCard';
 import { SuperfoodSignalsCard } from '@/components/SuperfoodSignalsCard';
 import { derivePersonalizationSignals } from '@/utils/personalizationSignals';
 import { DRINK_CATEGORIES } from '@/data/drinkCatalog';
-import { af, withAlpha } from '@/theme';
+import { af, withAlpha, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
+import { useAFEyebrowType } from '@/hooks/useAFEyebrowType';
 import { styles, verdictColor, impactColor, toTextSafeColor, formatRelativeTime } from './scanKit';
+import { ScanRow, formatScanDay } from './scanKit';
 import { useAppStore } from '@/store/useAppStore';
 import { scan } from '@/services/hydrationScanService';
 import { PREVIEW_SCAN_ENABLED } from '@/services/demoMode';
@@ -81,11 +89,11 @@ import type { PerformanceLevel } from '@/types';
 
 export function HydrationScanScreenV2() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const tabClearance = useTabBarClearance();
   const reducedMotion = useReducedMotion();
   const { state, logIntake, dismissSuccess } = useAppStore();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const eyebrowType = useAFEyebrowType();
   // HydroScan 2.0™ — flag-gated profile-aware layer (OFF in prod, ON in demo).
   const hydroScan2 = state.featureFlags.hydro_scan_2_enabled;
   const hydroScanHistory = useHydroScanHistory();
@@ -162,9 +170,6 @@ export function HydrationScanScreenV2() {
   }, [flashOpacity, router, reducedMotion]);
   const postScanMut = usePostScan();
   const { data: serverScans } = useScanHistory(20);
-
-  const topPadding = Platform.OS === 'web' ? 67 : insets.top;
-  const bottomPadding = Platform.OS === 'web' ? 34 : insets.bottom;
 
   // Wave-5 REMOVAL — the scan ring no longer pulses.
   //
@@ -507,52 +512,116 @@ export function HydrationScanScreenV2() {
     }
   };
 
+  // ── Black Issue presentation values (derived only — no new data source) ────
+  // The plate's footer states ONLY what the scanner exposes: a resolved
+  // barcode / QR read and its source kind. Read time and symbology (UPC-A …)
+  // are not exposed by CameraScanModal, so they are not rendered.
+  const lockedKind =
+    !scanning && result && (result.source.kind === 'barcode' || result.source.kind === 'qr')
+      ? result.source.kind
+      : null;
+  const codeDigits =
+    lockedKind === 'barcode' && result ? result.source.rawValue.trim() : '';
+  const detectedLine = result
+    ? [
+        result.product.brand &&
+        !result.product.productName.toLowerCase().includes(result.product.brand.toLowerCase())
+          ? result.product.brand
+          : null,
+        t(`hydroScan2.v2.category_${result.product.category}`),
+      ]
+        .filter(Boolean)
+        .join(' \u00b7 ')
+    : '';
+  const canLog = Boolean(result?.recommendation.shouldLog && result.product.fluidType);
+  const dayStamp = formatScanDay(Date.now(), i18n.language);
+
   return (
     <View style={styles.root}>
-      <GradientBackground>
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={[styles.content, { paddingTop: topPadding + 8, paddingBottom: tabClearance }]}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.headerRow}>
-            <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.back')}>
-              <Icon name="chevron-left" size={20} color={af.textPrimary} />
-            </Pressable>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.eyebrow}>{t('hydroScan2.v2.eyebrow')}</Text>
-              <Text style={styles.title}>{t('hydroScan2.v2.title')}</Text>
+      <AFScreen scroll contentContainerStyle={{ paddingBottom: tabClearance }} testID="hydroscan-screen">
+        <View style={styles.stack}>
+          {/* Masthead — wordmark, then the return row + red breadcrumb over one
+              hairline, then the statement with its mono meta at right. */}
+          <View>
+            <AFMasthead testID="hydroscan-masthead" />
+            <View style={styles.headBlock}>
+              <Pressable
+                onPress={() => router.back()}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('common.back')}, ${dayStamp}`}
+                style={styles.returnRow}
+                testID="hydroscan-back"
+              >
+                <Icon name="chevron-left" size={14} color={af.textSecondary} />
+                <Text style={[styles.returnText, eyebrowType]}>{dayStamp}</Text>
+              </Pressable>
+              <AFMasthead wordmark={false} breadcrumb={t('hydroScan2.v2.breadcrumb')} />
             </View>
-            {/* S2-8: the HydroState band pill is gone — one state, one
-                verdict, and Home owns it. This screen is a tool. */}
+          </View>
+          <View style={styles.statementRow}>
+            <Text
+              style={styles.statement}
+              accessibilityRole="header"
+              maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}
+            >
+              {t('hydroScan2.v2.statement')}
+            </Text>
+            <Text style={[styles.readerMeta, eyebrowType]}>{t('hydroScan2.v2.reader_meta').toUpperCase()}</Text>
           </View>
 
-          {/* Camera viewfinder — tap to open native camera on device */}
+          {/* Viewfinder plate — tap to open the native camera on device. The
+              plate keeps its accessibility treatment (one labelled button);
+              the brackets, line and glow are decorative. */}
           <Pressable
             onPress={openCamera}
             disabled={Platform.OS === 'web' || scanning}
             accessibilityRole="button"
             accessibilityLabel={t('hydroScan2.v2.open_camera_a11y')}
+            accessibilityState={{ busy: scanning }}
+            testID="hydroscan-viewfinder"
             style={({ pressed }) => [
               styles.viewfinder,
               { opacity: Platform.OS === 'web' ? 1 : pressed ? 0.85 : 1 },
             ]}
           >
-            <View style={styles.ring} />
-            <View style={styles.reticule}>
-              <View style={[styles.cornerTL, styles.corner]} />
-              <View style={[styles.cornerTR, styles.corner]} />
-              <View style={[styles.cornerBL, styles.corner]} />
-              <View style={[styles.cornerBR, styles.corner]} />
-              <Icon
-                name={Platform.OS === 'web' ? 'maximize' : 'camera'}
-                size={28}
-                color={scanning ? af.green : withAlpha(af.textPrimary, 0.6)}
-              />
+            <View style={[styles.corner, styles.cornerTL]} />
+            <View style={[styles.corner, styles.cornerTR]} />
+            <View style={[styles.corner, styles.cornerBL]} />
+            <View style={[styles.corner, styles.cornerBR]} />
+            <View style={styles.plateHead}>
+              <Text style={[styles.platePoint, eyebrowType]}>{t('hydroScan2.v2.plate_point').toUpperCase()}</Text>
+              {/* Barcode images are decoded on the device and never uploaded —
+                  the privacy policy's camera disclosure (legal/privacy-policy.md). */}
+              <Text style={[styles.plateClaim, eyebrowType]}>{t('hydroScan2.v2.plate_on_device').toUpperCase()}</Text>
             </View>
-            <Text style={styles.viewfinderLabel}>
-              {scanning ? t('hydroScan2.v2.viewfinder_identifying') : Platform.OS === 'web' ? t('hydroScan2.v2.viewfinder_preview') : t('hydroScan2.v2.viewfinder_tap')}
-            </Text>
+            <View style={styles.scanZone}>
+              <View style={styles.scanGlow} />
+              <View style={styles.scanLine} />
+              <View style={styles.scanGlyph}>
+                <Icon
+                  name={Platform.OS === 'web' ? 'maximize' : 'camera'}
+                  size={24}
+                  color={scanning ? af.green : withAlpha(af.textPrimary, 0.6)}
+                />
+              </View>
+            </View>
+            <View style={styles.plateFoot}>
+              {codeDigits ? (
+                <Text style={[styles.codeDigits, eyebrowType]} testID="hydroscan-code-digits">{codeDigits}</Text>
+              ) : null}
+              <Text style={[styles.plateCaption, eyebrowType]}>
+                {scanning ? t('hydroScan2.v2.viewfinder_identifying') : Platform.OS === 'web' ? t('hydroScan2.v2.viewfinder_preview') : t('hydroScan2.v2.viewfinder_tap')}
+              </Text>
+              {lockedKind ? (
+                <View style={styles.plateFootRow} testID="hydroscan-code-locked">
+                  <Text style={[styles.plateLocked, eyebrowType]}>{t('hydroScan2.v2.code_locked').toUpperCase()}</Text>
+                  <Text style={[styles.plateKind, eyebrowType]}>
+                    {t(lockedKind === 'qr' ? 'hydroScan2.v2.source_qr' : 'hydroScan2.v2.source_barcode').toUpperCase()}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
           </Pressable>
 
           {/* Preview Scan tray + its SKU picker — DEV/DEMO ONLY.
@@ -569,7 +638,7 @@ export function HydrationScanScreenV2() {
               <View style={styles.trayCard}>
                 <View style={styles.trayHeader}>
                   <Icon name="zap" size={12} color={af.textTertiary} />
-                  <Text style={styles.trayHeaderText}>{t('hydroScan2.v2.preview_scan')}</Text>
+                  <Text style={[styles.trayHeaderText, eyebrowType]}>{t('hydroScan2.v2.preview_scan')}</Text>
                 </View>
 
                 <View style={styles.tabRow}>
@@ -607,8 +676,8 @@ export function HydrationScanScreenV2() {
                     ]}
                     testID="preview-aforce-picker-open"
                   >
-                    <Icon name="list" size={14} color={af.green} />
-                    <Text style={[styles.chipText, { color: af.green, flexShrink: 1 }]}>
+                    <Icon name="list" size={14} color={af.textPrimary} />
+                    <Text style={[styles.chipText, { color: af.textPrimary, flexShrink: 1 }]}>
                       {t('hydroScan2.v2.select_aforce_product')}
                     </Text>
                   </Pressable>
@@ -680,9 +749,55 @@ export function HydrationScanScreenV2() {
             </>
           )}
 
+          {/* DETECTED — the recognised product, from the scan result only.
+              No match percentage (the lookup is exact, none exists); no mg / g /
+              oz line (the catalog carries 0-100 indices, not nutrition facts). */}
+          {result ? (
+            <AFCard variant="alert" testID="hydroscan-detected">
+              <Text style={[styles.detectedEyebrow, eyebrowType]}>{t('hydroScan2.v2.detected').toUpperCase()}</Text>
+              <Text style={styles.detectedName}>{result.product.productName}</Text>
+              {detectedLine ? (
+                <Text style={[styles.detectedLine, eyebrowType]}>{detectedLine.toUpperCase()}</Text>
+              ) : null}
+            </AFCard>
+          ) : null}
+
+          {outcome?.ok === false && (
+            <View style={styles.errorCard} accessibilityLiveRegion="assertive">
+              <Icon name="alert-triangle" size={14} color={af.amber} />
+              <Text style={styles.errorText}>{outcome.failure.message}</Text>
+            </View>
+          )}
+
+          {/* Never-dead-end: a failed scan still gives the user a path to
+              record what they had. Advisory only — never logs intake. */}
+          {hydroScan2 && outcome?.ok === false && (
+            <UnknownProductFlow onRecord={onRecordUnknown} saved={unknownSaved} />
+          )}
+
+          {!result && !outcome && (
+            <AFCard>
+              <View style={styles.emptyBody}>
+                <Icon name="camera" size={20} color={af.textTertiary} />
+                <Text style={styles.emptyTitle}>{t('hydroScan2.v2.empty_title')}</Text>
+                {/* The web hint points AT the preview tray, so it may only be
+                    shown when the tray is actually mounted; otherwise the
+                    empty state would instruct a member to tap something that
+                    is not on the screen. */}
+                <Text style={styles.emptyHint}>
+                  {Platform.OS === 'web' && PREVIEW_SCAN_ENABLED
+                    ? t('hydroScan2.v2.empty_hint_web')
+                    : t('hydroScan2.v2.empty_hint_native')}
+                </Text>
+              </View>
+            </AFCard>
+          )}
+
+          <Text style={styles.privacyBody}>{t('hydroScan2.v2.reader_privacy')}</Text>
+
           {/* Manual search — looks up AForce products via the comparison engine */}
-          <View style={styles.manualCard}>
-            <Text style={styles.manualLabel}>{t('hydroScan2.v2.manual_search')}</Text>
+          <View style={styles.manualBlock}>
+            <Text style={[styles.manualLabel, eyebrowType]}>{t('hydroScan2.v2.manual_search')}</Text>
             <View style={styles.manualRow}>
               <TextInput
                 style={styles.manualInput}
@@ -699,36 +814,42 @@ export function HydrationScanScreenV2() {
             </View>
           </View>
 
-          {/* S2-8: LOG ANY DRINK / SMART CAPTURE / URINE CHECK were three
-              full-width blocks in the identical shape as each other (and as
-              the hero) — a four-way command pileup differing only by border
-              hue. One quiet entry now opens them as a disclosure; the
-              viewfinder is the sole hero. Handlers unchanged. */}
-          <AFListRow
-            icon="plus-circle"
-            title={t('hydroScan2.v2.other_ways_title')}
-            subtitle={t('hydroScan2.v2.other_ways_hint')}
-            disclosure
-            onPress={() => setOtherWaysOpen(true)}
-            testID="hydroscan-other-ways"
+          {/* Action rows — only routes that exist today. S2-8: the other
+              logging paths (Smart Capture) stay behind one disclosure sheet. */}
+          <View style={styles.rows}>
+            <ScanRow
+              title={t('hydroScan2.v2.row_manual_title')}
+              meta={t('hydroScan2.v2.row_manual_meta')}
+              onPress={() => setAddDrinkOpen(true)}
+              testID="hydroscan-row-add-drink"
+            />
+            <ScanRow
+              title={t('hydroScan2.v2.row_check_title')}
+              meta={t('hydroScan2.v2.row_check_meta')}
+              onPress={() => router.push('/urine-check' as never)}
+              testID="hydroscan-row-hydration-check"
+            />
+            <ScanRow
+              title={t('hydroScan2.v2.other_ways_title')}
+              onPress={() => setOtherWaysOpen(true)}
+              testID="hydroscan-other-ways"
+            />
+          </View>
+
+          {/* Log CTA — the existing log action; inert until a detected product
+              is one the engine recommends logging (the old CTA's own gate). */}
+          <AFPrimaryButton
+            label={logging ? t('hydroScan2.v2.logging') : t('hydroScan2.v2.log_drink')}
+            trailingIcon="plus"
+            onPress={onLogScanned}
+            disabled={!canLog}
+            loading={logging}
+            testID="hydroscan-log-cta"
           />
 
-          {/* Result region */}
-          {outcome?.ok === false && (
-            <View style={styles.errorCard} accessibilityLiveRegion="assertive">
-              <Icon name="alert-triangle" size={14} color={af.amber} />
-              <Text style={styles.errorText}>{outcome.failure.message}</Text>
-            </View>
-          )}
-
-          {/* Never-dead-end: a failed scan still gives the user a path to
-              record what they had. Advisory only — never logs intake. */}
-          {hydroScan2 && outcome?.ok === false && (
-            <UnknownProductFlow onRecord={onRecordUnknown} saved={unknownSaved} />
-          )}
-
-          {result && (
-            <>
+          {result ? (
+            <View style={styles.readSection}>
+              <AFSectionLabel label={t('hydroScan2.v2.read_section')} tone="quiet" />
               <ScanResultCard result={result} />
 
               {/* HydroScan 2.0™ — profile-aware impact + timing + advisory
@@ -809,58 +930,21 @@ export function HydrationScanScreenV2() {
                 />
               )}
 
-              {result.recommendation.shouldLog && result.product.fluidType && (
-                <Pressable
-                  onPress={onLogScanned}
-                  disabled={logging}
-                  accessibilityRole="button"
-                  accessibilityState={{ busy: logging }}
-                  style={({ pressed }) => [
-                    styles.primaryCta,
-                    {
-                      borderColor: af.green,
-                      opacity: logging ? 0.6 : pressed ? 0.85 : 1,
-                    },
-                  ]}
-                >
-                  <Icon name="check-circle" size={16} color={af.green} />
-                  <Text style={[styles.primaryCtaText, { color: af.green }]}>
-                    {logging ? t('hydroScan2.v2.logging') : t('hydroScan2.v2.log_product', { name: result.product.productName.toUpperCase() })}
-                  </Text>
-                </Pressable>
-              )}
-
               <ProductFitCard
                 result={result}
                 onConfidencePress={detailSheetEnabled ? () => setDataBehindOpen(true) : undefined}
               />
 
-            </>
-          )}
-
-          {!result && !outcome && (
-            <View style={styles.emptyCard}>
-              <Icon name="camera" size={20} color={af.textTertiary} />
-              <Text style={styles.emptyTitle}>{t('hydroScan2.v2.empty_title')}</Text>
-              {/* The web hint points AT the preview tray, so it may only be
-                  shown when the tray is actually mounted; otherwise the
-                  empty state would instruct a member to tap something that
-                  is not on the screen. */}
-              <Text style={styles.emptyHint}>
-                {Platform.OS === 'web' && PREVIEW_SCAN_ENABLED
-                  ? t('hydroScan2.v2.empty_hint_web')
-                  : t('hydroScan2.v2.empty_hint_native')}
-              </Text>
             </View>
-          )}
+          ) : null}
 
           {/* Server-backed recent scans — proves persistence across reloads. */}
           {serverScans && serverScans.length > 0 && (
             <View style={styles.historyCard}>
               <View style={styles.historyHeader}>
                 <Icon name="clock" size={12} color={af.textTertiary} />
-                <Text style={styles.historyHeaderText}>{t('hydroScan2.v2.recent_scans')}</Text>
-                <Text style={styles.historySync}>{t('hydroScan2.v2.synced')}</Text>
+                <Text style={[styles.historyHeaderText, eyebrowType]}>{t('hydroScan2.v2.recent_scans')}</Text>
+                <Text style={[styles.historySync, eyebrowType]}>{t('hydroScan2.v2.synced')}</Text>
               </View>
               {serverScans.slice(0, 5).map((s) => (
                 <View key={s.id} style={styles.historyRow}>
@@ -873,7 +957,7 @@ export function HydrationScanScreenV2() {
                         : `${formatRelativeTime(s.loggedAt, t)} · ${t('hydroScan2.v2.history_fit', { score: s.fitScore })}`}
                     </Text>
                   </View>
-                  <Text style={[styles.historyVerdict, { color: toTextSafeColor(verdictColor(s.verdict)) }]}>
+                  <Text style={[styles.historyVerdict, eyebrowType, { color: toTextSafeColor(verdictColor(s.verdict)) }]}>
                     {/* One state, one name: the same key the result-card pill
                         uses. Raw enum only for unknown historical values. */}
                     {t(`hydroScan2.cards.verdict_${s.verdict}`, { defaultValue: s.verdict.toUpperCase() })}
@@ -889,8 +973,8 @@ export function HydrationScanScreenV2() {
             <View style={styles.historyCard} testID="hydroscan2-history">
               <View style={styles.historyHeader}>
                 <Icon name="droplet" size={12} color={af.textTertiary} />
-                <Text style={styles.historyHeaderText}>{t('hydroScan2.history.title')}</Text>
-                <Text style={styles.historyAdvisory}>{t('hydroScan2.history.advisory')}</Text>
+                <Text style={[styles.historyHeaderText, eyebrowType]}>{t('hydroScan2.history.title')}</Text>
+                <Text style={[styles.historyAdvisory, eyebrowType]}>{t('hydroScan2.history.advisory')}</Text>
               </View>
               {hydroScanHistory.entries.slice(0, 6).map((e) => (
                 <View key={e.id} style={styles.historyRow}>
@@ -905,7 +989,7 @@ export function HydrationScanScreenV2() {
                       {formatRelativeTime(e.scannedAt, t)} · {t(`hydroScan2.consumption.${e.consumption}`)}
                     </Text>
                   </View>
-                  <Text style={[styles.historyVerdict, { color: toTextSafeColor(impactColor(e.impactLevel)) }]}>
+                  <Text style={[styles.historyVerdict, eyebrowType, { color: toTextSafeColor(impactColor(e.impactLevel)) }]}>
                     {t(IMPACT_I18N_KEY[e.impactLevel])}
                   </Text>
                 </View>
@@ -913,10 +997,12 @@ export function HydrationScanScreenV2() {
             </View>
           )}
 
-          <Text style={styles.scanDisclaimer}>{t('hydroScan2.v2.disclaimer')}</Text>
-        </ScrollView>
 
-        <AFDisclosureSheet
+          <Text style={styles.scanDisclaimer}>{t('hydroScan2.v2.disclaimer')}</Text>
+        </View>
+      </AFScreen>
+
+      <AFDisclosureSheet
           visible={otherWaysOpen}
           onClose={() => setOtherWaysOpen(false)}
           title={t('hydroScan2.v2.other_ways_title')}
@@ -943,8 +1029,7 @@ export function HydrationScanScreenV2() {
             onPress={() => { setOtherWaysOpen(false); router.push('/urine-check' as never); }}
             testID="hydroscan-urine-check"
           />
-        </AFDisclosureSheet>
-      </GradientBackground>
+      </AFDisclosureSheet>
       {/* Success flash overlay — pointerEvents='none' so it never blocks
           taps mid-fade. Tinted PEAK so a successful log feels rewarded. */}
       <Animated.View pointerEvents="none" style={[styles.flashOverlay, flashStyle]} />

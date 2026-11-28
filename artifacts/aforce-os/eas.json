@@ -64,6 +64,15 @@
         "buildType": "app-bundle"
       },
       "node": "22.13.0"
+    },
+    "dashboard-testflight": {
+      "extends": "production",
+      "channel": "dashboard-testflight",
+      "env": {
+        "EXPO_PUBLIC_INTERNAL_TESTFLIGHT": "false",
+        "EXPO_PUBLIC_DEMO_MODE": "false",
+        "EXPO_PUBLIC_CAPTURE": "0"
+      }
     }
   },
   "submit": {

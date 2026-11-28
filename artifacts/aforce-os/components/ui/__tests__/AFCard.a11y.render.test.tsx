@@ -19,7 +19,7 @@
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { AFCard } from '../AFCard';
 
@@ -103,5 +103,24 @@ describe('AFCard — the pressable branch keeps its button semantics', () => {
     const el = host.querySelector('[aria-label]');
     expect(el?.getAttribute('aria-label')).toBe('Log 12 ounces');
     expect(el?.getAttribute('role')).toBe('button');
+  });
+});
+
+
+describe('AFCard — disabled interaction', () => {
+  it('does not activate a card announced as disabled', () => {
+    const onPress = vi.fn();
+    render(<AFCard accessibilityLabel="Unavailable detail" disabled onPress={onPress}><span>Detail</span></AFCard>);
+    const card = host.querySelector('[role="button"]') as HTMLElement;
+    expect(card.getAttribute('aria-disabled')).toBe('true');
+    card.click();
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('still activates an enabled card exactly once', () => {
+    const onPress = vi.fn();
+    render(<AFCard accessibilityLabel="Open detail" onPress={onPress}><span>Detail</span></AFCard>);
+    (host.querySelector('[role="button"]') as HTMLElement).click();
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

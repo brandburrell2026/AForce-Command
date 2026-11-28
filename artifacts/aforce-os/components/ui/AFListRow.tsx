@@ -43,7 +43,7 @@ export function AFListRow({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <Icon name={icon} size={16} color={af.textSecondary} />
+          <Icon name={icon} size={20} color={af.textSecondary} />
         </View>
       )}
       <View style={styles.text}>
@@ -101,11 +101,11 @@ const styles = StyleSheet.create({
   pressable: { borderRadius: afLayout.radiusCard },
   ruled: { borderRadius: 0, borderBottomWidth: 1, borderBottomColor: af.divider },
   pressed: { backgroundColor: af.surfacePressed },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 14 },
   iconWrap: { width: 24, alignItems: 'center' },
-  text: { flex: 1, gap: 2 },
+  text: { flex: 1, gap: 4 },
   title: { ...afType.body, color: af.textPrimary },
   subtitle: { ...afType.caption, color: af.textTertiary },
   // Trailing meta is mono furniture ("32 OZ", "11:00 AM") in the Black Issue.
-  value: { ...afType.eyebrow, color: af.textSecondary },
+  value: { ...afType.eyebrow, color: af.textSecondary, maxWidth: '40%', flexShrink: 1, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

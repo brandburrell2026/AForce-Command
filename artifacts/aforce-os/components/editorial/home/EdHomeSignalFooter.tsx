@@ -6,7 +6,7 @@
  * formatters (formatHydrationPct / formatSleepHours / formatHrvMs) and the
  * same permanent Recovery em-dash. Absent readings stay em-dashes — nothing
  * is manufactured to fill the row. Black Issue: mono labels over bold
- * values, four across, a hairline above and below; the first signal
+ * values, a responsive instrument grid, a hairline above and below; the first signal
  * (hydration) carries the one red accent as AA red text.
  */
 import React from 'react';
@@ -21,10 +21,10 @@ function FooterSignal({ label, value, accent }: { label: string; value: string; 
   const ink = useEdInk();
   return (
     <View accessible accessibilityLabel={`${label} ${value}`} style={styles.signal}>
-      <Text style={[edType.micro as TextStyle, { color: ink.quiet }]}>{label.toUpperCase()}</Text>
+      <Text style={[edType.caption as TextStyle, styles.label, { color: ink.quiet }]}>{label.toUpperCase()}</Text>
       <Text
         maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}
-        style={[edType.confirm as TextStyle, { color: accent ? af.redText : ink.primary, marginTop: 5 }]}
+        style={[edType.statement as TextStyle, styles.value, { color: accent ? af.redText : ink.primary }]}
       >
         {value}
       </Text>
@@ -54,11 +54,21 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    columnGap: 18,
-    rowGap: 12,
+    columnGap: 20,
+    rowGap: 24,
+    paddingVertical: 8,
   },
   signal: {
-    minWidth: 64,
+    minWidth: 120,
+    flexBasis: '40%',
     flexGrow: 1,
+  },
+  label: {
+    lineHeight: 16,
+    letterSpacing: 1.2,
+  },
+  value: {
+    marginTop: 8,
+    fontVariant: ['tabular-nums'],
   },
 });

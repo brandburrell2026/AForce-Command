@@ -22,7 +22,7 @@ import { useRouter } from 'expo-router';
 
 import { GradientBackground } from '@/components/GradientBackground';
 import { WhoopSnapshotCard } from '@/components/WhoopSnapshotCard';
-import { af } from '@/theme';
+import { af, afType } from '@/theme';
 import { AFInlineErrorRow, AFStatPair } from '@/components/ui';
 import { ProviderSectionSkeleton } from './ProviderSectionSkeleton';
 import { AppleHealthRefreshControl } from './AppleHealthRefreshControl';
@@ -677,8 +677,8 @@ export const styles = StyleSheet.create({
     flexShrink: 1,
   },
   sectionHeader: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    marginBottom: 10, marginTop: 6,
+    alignItems: 'flex-start', gap: 6,
+    marginBottom: 14, marginTop: 6,
   },
   tabBarWrap: {
     marginTop: 4,
@@ -707,16 +707,11 @@ export const styles = StyleSheet.create({
   tabPillActive: {
     backgroundColor: af.red,
     borderColor: af.red,
-    shadowColor: af.red,
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
   },
   tabPillLabel: {
-    fontSize: 11,
-    fontFamily: 'Inter_700Bold',
-    letterSpacing: 2,
+    ...afType.caption,
+    fontFamily: afType.bodyStrong.fontFamily,
+    letterSpacing: 0.3,
     color: af.textTertiary,
   },
   tabPillLabelActive: {
@@ -726,10 +721,10 @@ export const styles = StyleSheet.create({
     color: af.onRed,
   },
   sectionLabel: {
-    fontSize: 10, fontFamily: 'Inter_700Bold', color: af.textTertiary, letterSpacing: 2.5,
+    ...afType.eyebrow, color: af.textTertiary,
   },
   sectionHint: {
-    fontSize: 10, fontFamily: 'Inter_500Medium', color: af.textSecondary, letterSpacing: 0.5,
+    ...afType.caption, color: af.textSecondary,
   },
   card: {
     backgroundColor: af.surface, borderRadius: 16, borderWidth: 1,

@@ -269,8 +269,8 @@ export function CircleScreenV3({ fixture }: { fixture?: CircleV3Inputs }) {
         {t('community.v3.sample_note')}
       </Text>
 
-      {/* Scope tabs — AFSegmentedControl's pill language (mono micro caps,
-          hairline idle, filled-red active). Kept inline rather than adopting
+      {/* Scope tabs — the shared control typography with a real 44pt target.
+          Kept inline rather than adopting
           the primitive: this rail needs a per-tab testID and the tablist
           hitSlop locked by the Wave-5 a11y tests, neither of which
           AFSegmentedControl exposes. */}
@@ -282,13 +282,13 @@ export function CircleScreenV3({ fixture }: { fixture?: CircleV3Inputs }) {
             style={[styles.tabPill, tab === key && styles.tabPillOn]}
             accessibilityRole="tab"
             accessibilityState={{ selected: tab === key }}
-            // 9pt padding + an 18pt caption line is ~36pt; hitSlop carries the
-            // touchable area to the 44pt minimum without changing the comp.
+            // The pill itself clears 44pt; small extra slop stays within
+            // the gap between adjacent controls.
             hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
             testID={`circle-v3-tab-${key}`}
           >
-            <Text style={[styles.tabText, eyebrowType, tab === key && styles.tabTextOn]}>
-              {t(`community.v3.tab_${key}`).toUpperCase()}
+            <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>
+              {t(`community.v3.tab_${key}`)}
             </Text>
           </Pressable>
         ))}
@@ -543,11 +543,11 @@ const styles = StyleSheet.create({
   // larger Dynamic Type the last one drops to a second line instead of clipping.
   tabsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   tabPill: {
-    minHeight: 34, paddingHorizontal: 12, paddingVertical: 9, borderRadius: afLayout.radiusPill,
+    minHeight: afLayout.controlMinHeight, paddingHorizontal: 12, paddingVertical: 9, borderRadius: afLayout.radiusPill,
     justifyContent: 'center', borderWidth: 1, borderColor: af.border,
   },
   tabPillOn: { backgroundColor: af.red, borderColor: af.red },
-  tabText: { ...afType.micro, color: af.textSecondary },
+  tabText: { ...afType.caption, fontFamily: afType.bodyStrong.fontFamily, color: af.textSecondary },
   tabTextOn: { color: af.onRed },
   challenge: { marginTop: 16, padding: 16, gap: 12 },
   challengeTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },

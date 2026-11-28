@@ -155,6 +155,6 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: af.surface, borderWidth: 1, borderColor: af.border },
   secondaryPressed: { backgroundColor: af.surfacePressed },
   disabled: { opacity: 0.4 },
-  textBtn: { alignSelf: 'flex-start', paddingVertical: 6 },
+  textBtn: { alignSelf: 'flex-start', minHeight: afLayout.controlMinHeight, justifyContent: 'center', paddingVertical: 8 },
   textPressed: { opacity: 0.6 },
 });

@@ -144,7 +144,7 @@ export const afType = {
   // of the system (= edType.micro); scales with Dynamic Type like every role.
   // Tracking matches `eyebrow` so the S2-14b yield (afEyebrowAt) is the one
   // tracking authority for every mono furniture role.
-  micro: { fontFamily: Typography.roles.mono, fontSize: 9, lineHeight: 13, letterSpacing: 1.6 },
+  micro: { fontFamily: Typography.roles.mono, fontSize: 11, lineHeight: 16, letterSpacing: 1.6 },
   tab: { fontFamily: Typography.fonts.medium, fontSize: 11, lineHeight: 14 },
   // Bold counterpart to `tab` — small tracked/emphasized inline labels (trend
   // arrows, verbs, deltas) that need Inter Bold rather than Medium at the

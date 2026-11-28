@@ -36,7 +36,9 @@ import { HeightField, WeightField } from '@/components/bodyModel';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { AdaptiveScreenWrapper } from '@/components/AdaptiveScreenWrapper';
 import { af, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
-import { AFDisclosureSheet, AFListRow } from '@/components/ui';
+import { AFDisclosureSheet, AFListRow, AFMasthead, AFPrimaryButton } from '@/components/ui';
+import { useAFGutter } from '@/hooks/useAFGutter';
+import { OZ_PER_L } from '@/utils/quantities';
 import { Typography } from '@/theme/typography';
 import {
   AFORCE_SODIUM_PER_UNIT_MG,
@@ -89,8 +91,18 @@ import {
   IntensityPicker,
   ToggleRow,
   ClimateLine,
+  FormulaStrip,
 } from './sweatKit';
 import { CitationCard, ResultPane } from './sweatResultKit';
+
+/** Inputs the committed session was computed from — presentation only. */
+interface SessionMeta {
+  durationMin: number;
+  /** Weight lost in lbs (pre − post); null in Estimate mode (no scale). */
+  lostLbs: number | null;
+  intakeOz: number;
+  urineOz: number;
+}
 
 export function SweatCalculatorScreenV2() {
   const { t } = useTranslation();
@@ -164,6 +176,10 @@ export function SweatCalculatorScreenV2() {
 
   // Result.
   const [result, setResult] = useState<SweatSession | null>(null);
+  // Presentation-only record of the INPUTS the committed session was computed
+  // from (duration, weight lost, intake, urine) — read back by the method line
+  // and the formula strip. Never feeds the engine.
+  const [resultMeta, setResultMeta] = useState<SessionMeta | null>(null);
   const [showCitations, setShowCitations] = useState(false);
 
   // Input validation. Returns null when valid, otherwise a short error message.
@@ -218,17 +234,19 @@ export function SweatCalculatorScreenV2() {
   const [blockedQualification, setBlockedQualification] =
     useState<SweatSession['qualification'] | null>(null);
 
-  function commitSession(session: SweatSession) {
+  function commitSession(session: SweatSession, meta: SessionMeta) {
     // S1-2 (COR-001): an implausible computed session must not become
     // an authoritative result — and must not drive recheck cadence.
     if (session.qualification?.status === 'unavailable') {
       setResult(null);
+      setResultMeta(null);
       setBlockedQualification(session.qualification);
       setSweatAutopilot(null);
       return;
     }
     setBlockedQualification(null);
     setResult(session);
+    setResultMeta(meta);
     setSweatAutopilot(session.autopilot);
   }
 
@@ -254,7 +272,12 @@ export function SweatCalculatorScreenV2() {
         fluidUnit: 'oz',
         ...(qH > 0 ? { height: qH, heightUnit: 'ft' as const } : {}),
       };
-      commitSession(computeSweatSession(inputs));
+      commitSession(computeSweatSession(inputs), {
+        durationMin: inputs.durationMinutes,
+        lostLbs: inputs.preWeight - inputs.postWeight,
+        intakeOz: inputs.fluidIntake,
+        urineOz: 0,
+      });
     } else if (mode === 'precision') {
       const pH = num(pHeight);
       const inputs: PrecisionInputs = {
@@ -273,7 +296,12 @@ export function SweatCalculatorScreenV2() {
         sodiumProfile: pSodium,
         ...(pH > 0 ? { height: pH, heightUnit: 'ft' as const } : {}),
       };
-      commitSession(computeSweatSession(inputs));
+      commitSession(computeSweatSession(inputs), {
+        durationMin: inputs.durationMinutes,
+        lostLbs: inputs.preWeight - inputs.postWeight,
+        intakeOz: inputs.fluidIntake,
+        urineOz: inputs.urineLoss,
+      });
     } else {
       const inputs: EstimateInputs = {
         mode: 'estimate',
@@ -289,9 +317,50 @@ export function SweatCalculatorScreenV2() {
         acclimatized: eAcclimatized,
         sodiumProfile: eSodium,
       };
-      commitSession(computeSweatSession(inputs));
+      commitSession(computeSweatSession(inputs), {
+        durationMin: inputs.durationMinutes,
+        lostLbs: null,
+        intakeOz: 0,
+        urineOz: 0,
+      });
     }
   }
+
+  const gutter = useAFGutter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/profile' as never);
+  };
+
+  // Method line + formula strip: restatements of the committed session from
+  // figures the engine already returned (rate, total) and the inputs it was
+  // computed from. Hidden — never approximated — when a figure is absent.
+  const showSession = result != null && resultMeta != null && canCalculate;
+  const methodLine =
+    showSession && result && resultMeta
+      ? t('sweat.v2.method_line', {
+          rate: result.sweatRateLh.toFixed(1),
+          min: Math.round(resultMeta.durationMin),
+          mode: t(`sweat.v2.mode_${result.mode}`),
+        })
+      : undefined;
+  const formulaText = ((): string | null => {
+    if (!showSession || !result || !resultMeta || resultMeta.lostLbs == null) return null;
+    if (resultMeta.lostLbs <= 0) return null;
+    const total = Math.round(result.sweatLossL * OZ_PER_L);
+    const intake = Math.round(resultMeta.intakeOz);
+    const urine = Math.round(resultMeta.urineOz);
+    const sweat = total - intake + urine;
+    if (sweat < 0) return null;
+    return t(urine > 0 ? 'sweat.v2.formula_strip_urine' : 'sweat.v2.formula_strip', {
+      lost: resultMeta.lostLbs.toFixed(1),
+      sweat,
+      intake,
+      urine,
+      total,
+    });
+  })();
+  const modeMeta = t('sweat.v2.mode_meta', { mode: t(`sweat.v2.mode_${mode}`) });
 
   const topPadding = Platform.OS === 'web' ? 24 : insets.top;
 
@@ -303,32 +372,20 @@ export function SweatCalculatorScreenV2() {
             style={styles.scroll}
             contentContainerStyle={[
               styles.content,
-              { paddingTop: topPadding + 8, paddingBottom: insets.bottom + 32 },
+              { paddingHorizontal: gutter, paddingTop: topPadding + 8, paddingBottom: insets.bottom + 32 },
             ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             bottomOffset={24}
           >
-            <View style={styles.headerRow}>
-              <Pressable
-                onPress={() => {
-                  if (router.canGoBack()) router.back();
-                  else router.replace('/(tabs)/profile' as never);
-                }}
-                style={styles.backBtn}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel={t('sweat.v2.back_a11y')}
-              >
-                <Icon name="chevron-left" size={20} color={af.textPrimary} />
-              </Pressable>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.eyebrow}>{t('sweat.v2.eyebrow')}</Text>
-                <Text style={styles.title}>{t('sweat.v2.title')}</Text>
-              </View>
-            </View>
-
-            <Text style={styles.subhead}>{t('sweat.v2.subhead')}</Text>
+            <AFMasthead
+              breadcrumb={t('sweat.v2.breadcrumb')}
+              title={t('sweat.v2.statement')}
+              subtitle={t('sweat.v2.subhead')}
+              onBack={goBack}
+              backLabel={t('sweat.v2.back_a11y')}
+              testID="sweat-masthead"
+            />
 
             <SweatLossSnapshot />
 
@@ -336,7 +393,7 @@ export function SweatCalculatorScreenV2() {
 
             {mode === 'quick' && (
               <Card>
-                <SectionTitle>{t('sweat.v2.inputs')}</SectionTitle>
+                <SectionTitle meta={modeMeta}>{t('sweat.v2.inputs')}</SectionTitle>
                 <NumberRow label={t('sweat.v2.pre_weight')} suffix={t('sweat.v2.suffix_lbs')} value={qPre} onChange={setQPre} />
                 <NumberRow label={t('sweat.v2.post_weight')} suffix={t('sweat.v2.suffix_lbs')} value={qPost} onChange={setQPost} />
                 <NumberRow label={t('sweat.v2.height')} suffix={t('sweat.v2.suffix_ft')} value={qHeight} onChange={setQHeight} />
@@ -348,7 +405,7 @@ export function SweatCalculatorScreenV2() {
 
             {mode === 'precision' && (
               <Card>
-                <SectionTitle>{t('sweat.v2.inputs')}</SectionTitle>
+                <SectionTitle meta={modeMeta}>{t('sweat.v2.inputs')}</SectionTitle>
                 <NumberRow label={t('sweat.v2.pre_weight')} suffix={t('sweat.v2.suffix_lbs')} value={pPre} onChange={setPPre} />
                 <NumberRow label={t('sweat.v2.post_weight')} suffix={t('sweat.v2.suffix_lbs')} value={pPost} onChange={setPPost} />
                 <NumberRow label={t('sweat.v2.height')} suffix={t('sweat.v2.suffix_ft')} value={pHeight} onChange={setPHeight} />
@@ -374,7 +431,7 @@ export function SweatCalculatorScreenV2() {
 
             {mode === 'estimate' && (
               <Card>
-                <SectionTitle>{t('sweat.v2.inputs')}</SectionTitle>
+                <SectionTitle meta={modeMeta}>{t('sweat.v2.inputs')}</SectionTitle>
                 <WeightField
                   bodyWeightLbs={eWeightLbs}
                   unit={unitPrefs.weight}
@@ -409,27 +466,19 @@ export function SweatCalculatorScreenV2() {
 
             {validationError && (
               <View style={styles.errorRow} accessibilityLiveRegion="polite">
-                <Icon name="alert-circle" size={14} color={af.red} />
+                <Icon name="alert-circle" size={14} color={af.redText} />
                 <Text style={styles.errorText}>{validationError}</Text>
               </View>
             )}
 
-            <Pressable
-              style={[styles.calcBtn, !canCalculate && styles.calcBtnDisabled]}
+            {formulaText ? <FormulaStrip text={formulaText} /> : null}
+
+            <AFPrimaryButton
+              label={result ? t('sweat.v2.recalculate') : t('sweat.v2.calculate')}
               onPress={calculate}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canCalculate }}
               disabled={!canCalculate}
-            >
-              <Icon
-                name="droplet"
-                size={16}
-                color={canCalculate ? af.onRed : af.textTertiary}
-              />
-              <Text style={[styles.calcBtnText, !canCalculate && styles.calcBtnTextDisabled]}>
-                {t('sweat.v2.calculate')}
-              </Text>
-            </Pressable>
+              testID="sweat-calculate"
+            />
 
             {blockedQualification && !result && (
               <View style={styles.qualBlockedCard} testID="sweat-qual-unavailable">
@@ -437,7 +486,7 @@ export function SweatCalculatorScreenV2() {
                 <Text style={styles.qualBlockedBody}>{t('sweat.v2.qual_unavailable_body')}</Text>
               </View>
             )}
-            {result && canCalculate && <ResultPane result={result} />}
+            {result && canCalculate && <ResultPane result={result} methodLine={methodLine} />}
 
             <Pressable
               onPress={() => setShowCitations((s) => !s)}

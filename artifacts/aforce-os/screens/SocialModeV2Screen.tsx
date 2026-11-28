@@ -19,6 +19,18 @@
  *
  * Lives at /social-v2 so it can be compared against the existing
  * /social tab before the swap.
+ *
+ * Black Issue (PR 5, 2026-10-07): restyled in place to the Black Issue language —
+ * AFMasthead (mono date/time from the clock, breadcrumb, statement, quiet body),
+ * the atmosphere orb + aura word kept as the hero, YOUR NEXT MOVE as the red
+ * eyebrow over the existing command, every other block as AFSectionLabel +
+ * hairline rows. Presentation only: the derivations, the persisted memory, the
+ * disclaimer, reset, demo and every accessibility label are unchanged.
+ * Atmosphere colours are the SYSTEM status palette (D3) — cyan / amber /
+ * depleted — read from the tokens, not literals. The Figma "TONIGHT" venue /
+ * time / home-by facts, the "PACE · n OF m ROUNDS" line and the water / drink
+ * log CTA have no source on this surface (it deliberately carries no drink or
+ * session facts), so they are not drawn.
  */
 
 import React from 'react';
@@ -42,7 +54,15 @@ interface PersistedMemory {
 
 import { GradientBackground } from '@/components/GradientBackground';
 import { Icon } from '@/components/Icon';
+import { AFMasthead } from '@/components/ui/AFMasthead';
+import { AFSectionLabel } from '@/components/ui/AFSectionLabel';
+import { useAFEyebrowType } from '@/hooks/useAFEyebrowType';
+import { useAFGutter } from '@/hooks/useAFGutter';
+import { useAppStateGatedInterval } from '@/hooks/useAppStateGatedInterval';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Colors } from '@/theme/colors';
+import { af, afType, afLayout, withAlpha, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme/afTokens';
+import { NIGHT_OUT_DESCRIPTOR, NIGHT_OUT_EYEBROW, NIGHT_OUT_PUBLIC_NAME } from '@/services/nightOut/naming';
 import { useEngineSlice, useUserSlice } from '@/store/slices';
 import {
   deriveSocialSharedContext,
@@ -70,16 +90,21 @@ interface Inputs {
   heatStress: boolean;
 }
 
+// D3 — the atmosphere is a status surface, so its colours are the SYSTEM state
+// palette (BALANCED cyan / RECOVERING amber / DEPLETED red), read from the
+// tokens. CALM and FLOW share the cyan; they stay told apart by the aura word
+// and the pulse speed, never by hue alone.
+const DEPLETED_RED = Colors.states.DEPLETED.primary;
 const ATMOSPHERE_META: Record<Atmosphere, {
   color: string;
   glow: string;
   pulseMs: number;
   bg: string;
 }> = {
-  CALM:     { color: '#5EE7D9', glow: 'rgba(94,231,217,0.18)', pulseMs: 3400, bg: 'rgba(94,231,217,0.04)' },
-  FLOW:     { color: '#2DE0C8', glow: 'rgba(45,224,200,0.28)', pulseMs: 2200, bg: 'rgba(45,224,200,0.05)' },
-  RECOVERY: { color: '#F5A524', glow: 'rgba(245,165,36,0.28)', pulseMs: 1600, bg: 'rgba(245,165,36,0.05)' },
-  PROTECT:  { color: '#FF2800', glow: 'rgba(255,40,0,0.32)',   pulseMs: 1000, bg: 'rgba(255,40,0,0.06)' },
+  CALM:     { color: af.cyan,       glow: withAlpha(af.cyan, 0.18),       pulseMs: 3400, bg: withAlpha(af.cyan, 0.04) },
+  FLOW:     { color: af.cyan,       glow: withAlpha(af.cyan, 0.28),       pulseMs: 2200, bg: withAlpha(af.cyan, 0.05) },
+  RECOVERY: { color: af.amber,      glow: withAlpha(af.amber, 0.28),      pulseMs: 1600, bg: withAlpha(af.amber, 0.05) },
+  PROTECT:  { color: DEPLETED_RED,  glow: withAlpha(DEPLETED_RED, 0.32),  pulseMs: 1000, bg: withAlpha(DEPLETED_RED, 0.06) },
 };
 
 function deriveSignal(i: Inputs): SignalState {
@@ -124,8 +149,15 @@ function deriveForecast(i: Inputs): string {
 function AtmosphereOrb({ atmosphere }: { atmosphere: Atmosphere }) {
   const meta = ATMOSPHERE_META[atmosphere];
   const pulse = React.useRef(new Animated.Value(0)).current;
+  // Every motion has a static alternative: under reduced motion the orb holds
+  // still at mid-pulse instead of looping.
+  const reducedMotion = useReducedMotion();
 
   React.useEffect(() => {
+    if (reducedMotion) {
+      pulse.setValue(0.5);
+      return undefined;
+    }
     pulse.setValue(0);
     const loop = Animated.loop(
       Animated.sequence([
@@ -141,7 +173,7 @@ function AtmosphereOrb({ atmosphere }: { atmosphere: Atmosphere }) {
     );
     loop.start();
     return () => loop.stop();
-  }, [meta.pulseMs, pulse]);
+  }, [meta.pulseMs, pulse, reducedMotion]);
 
   const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.15] });
   const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0.9] });
@@ -164,6 +196,23 @@ export default function SocialModeV2Screen() {
   const insets = useSafeAreaInsets();
   const engine = useEngineSlice();
   const user = useUserSlice();
+  const gutter = useAFGutter();
+  const eyebrowType = useAFEyebrowType();
+
+  // Masthead furniture: a truthful date + clock, re-derived on the app-state-gated
+  // minute tick (no timer runs in the background).
+  const [clockTick, setClockTick] = React.useState(() => Date.now());
+  useAppStateGatedInterval(() => setClockTick(Date.now()), 60_000);
+  const mastheadDate = React.useMemo(() => {
+    const d = new Date(clockTick);
+    const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(d);
+    const month = new Intl.DateTimeFormat(undefined, { month: 'short' }).format(d);
+    return `${weekday} · ${month} ${d.getDate()}`;
+  }, [clockTick]);
+  const mastheadTime = React.useMemo(
+    () => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(clockTick)),
+    [clockTick],
+  );
 
   // ─── Derive inputs from the existing engine (no alcohol path) ───────
   // Recovery Capacity lives on the (optional) social rollup. When the
@@ -351,35 +400,36 @@ export default function SocialModeV2Screen() {
   const meta = ATMOSPHERE_META[atmosphere];
 
   return (
-    <View style={[styles.root, { backgroundColor: '#000' }]}>
+    <View style={styles.root}>
       <GradientBackground>
         <View style={[StyleSheet.absoluteFillObject, { backgroundColor: meta.bg }]} pointerEvents="none" />
         <ScrollView
-          contentContainerStyle={[
-            styles.content,
-            { paddingTop: topPadding + 8, paddingBottom: bottomPadding + 24 },
-          ]}
+          contentContainerStyle={{
+            paddingHorizontal: gutter,
+            paddingTop: topPadding + 8,
+            paddingBottom: bottomPadding + 24,
+          }}
           showsVerticalScrollIndicator={false}
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <Pressable
-              onPress={goHome}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              style={styles.backBtn}
-            >
-              <Icon name="chevron-left" size={22} color={Colors.text.primary} />
-            </Pressable>
-            <Text style={styles.eyebrow}>NIGHT OUT</Text>
-            <View style={{ width: 22 }} />
-          </View>
+          {/* Masthead — wordmark + date/clock, breadcrumb, statement, quiet body.
+              The back control is the masthead's (accessibilityLabel "Back"). */}
+          <AFMasthead
+            meta={mastheadDate}
+            metaSecondary={mastheadTime}
+            breadcrumb={`${NIGHT_OUT_EYEBROW} / ${NIGHT_OUT_PUBLIC_NAME}`}
+            title="Night Out."
+            subtitle={NIGHT_OUT_DESCRIPTOR}
+            onBack={goHome}
+            backLabel="Back"
+            testID="night-out-v2-masthead"
+          />
 
           {/* Atmosphere orb + Aura word */}
           <Animated.View style={{ opacity: closeAnim, transform: [{ scale: closeAnim }] }}>
             <AtmosphereOrb atmosphere={atmosphere} />
-            <Text style={[styles.aura, { color: meta.color }]}>{aura}</Text>
+            <Text style={[styles.aura, { color: meta.color }]} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
+              {aura}
+            </Text>
           </Animated.View>
 
           {/* Block 1 — Signal */}
@@ -388,10 +438,11 @@ export default function SocialModeV2Screen() {
             <Text style={styles.subtitle}>Protected for tomorrow.</Text>
           </Section>
 
-          {/* Block 2 — Command */}
-          <Section label="COMMAND">
-            <Text style={styles.command}>{command}</Text>
-          </Section>
+          {/* Block 2 — Command: the red eyebrow over the existing guarded command */}
+          <View style={styles.section} testID="night-out-v2-next-move">
+            <AFSectionLabel label="Your next move" rule={false} />
+            <Text style={styles.command} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>{command}</Text>
+          </View>
 
           {/* Block 3 — Forecast */}
           <Section label="FORECAST">
@@ -400,27 +451,27 @@ export default function SocialModeV2Screen() {
 
           {/* Block 4 — Session Memory (date + aura + signal, per spec) */}
           {showMemory && memory && memoryDate ? (
-            <Section label="LAST NIGHT">
-              <Text style={styles.memoryDate}>
-                {memoryDate.toLocaleDateString(undefined, {
-                  weekday: 'short', month: 'short', day: 'numeric',
-                }).toUpperCase()}
-              </Text>
+            <Section
+              label="LAST NIGHT"
+              meta={memoryDate.toLocaleDateString(undefined, {
+                weekday: 'short', month: 'short', day: 'numeric',
+              })}
+            >
               <View style={styles.memoryRow}>
-                <Text style={styles.memoryLabel}>AURA</Text>
-                <Text style={styles.memoryValue}>{memory.aura}</Text>
+                <Text style={[styles.memoryLabel, eyebrowType]}>AURA</Text>
+                <Text style={[styles.memoryValue, eyebrowType]}>{memory.aura}</Text>
               </View>
               <View style={styles.memoryRow}>
-                <Text style={styles.memoryLabel}>SIGNAL</Text>
-                <Text style={styles.memoryValue}>{memory.signal}</Text>
+                <Text style={[styles.memoryLabel, eyebrowType]}>SIGNAL</Text>
+                <Text style={[styles.memoryValue, eyebrowType]}>{memory.signal}</Text>
               </View>
               <Pressable
                 onPress={() => {/* already persisted on reset; SAVE is a no-op confirmation */}}
-                style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.85 }]}
+                style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}
                 accessibilityRole="button"
                 accessibilityLabel="Save session memory"
               >
-                <Text style={styles.saveBtnText}>SAVE</Text>
+                <Text style={[styles.saveBtnText, eyebrowType]}>SAVE</Text>
               </Pressable>
             </Section>
           ) : null}
@@ -430,7 +481,7 @@ export default function SocialModeV2Screen() {
             {crew.slice(0, 3).map((c) => (
               <View key={c.name} style={styles.crewRow}>
                 <Text style={styles.crewName}>{c.name}</Text>
-                <Text style={styles.crewState}>{c.state}</Text>
+                <Text style={[styles.crewState, eyebrowType]}>{c.state}</Text>
               </View>
             ))}
           </Section>
@@ -445,15 +496,15 @@ export default function SocialModeV2Screen() {
             <Section label="RECOVERY LAYER">
               <View style={styles.recoveryRow}>
                 <View style={styles.recoveryTile}>
-                  <Text style={styles.recoveryTileLabel}>RECOVERY</Text>
+                  <Text style={[styles.recoveryTileLabel, eyebrowType]}>RECOVERY</Text>
                   <Text style={styles.recoveryTileValue}>{recoveryLayer.recovery}</Text>
                 </View>
                 <View style={styles.recoveryTile}>
-                  <Text style={styles.recoveryTileLabel}>PRESSURE</Text>
+                  <Text style={[styles.recoveryTileLabel, eyebrowType]}>PRESSURE</Text>
                   <Text style={styles.recoveryTileValue}>{recoveryLayer.pressure}</Text>
                 </View>
                 <View style={styles.recoveryTile}>
-                  <Text style={styles.recoveryTileLabel}>TREND</Text>
+                  <Text style={[styles.recoveryTileLabel, eyebrowType]}>TREND</Text>
                   <Text style={styles.recoveryTileValue}>
                     {recoveryLayer.trend === 'rising' ? '↑' : recoveryLayer.trend === 'declining' ? '↓' : '—'}
                   </Text>
@@ -465,18 +516,19 @@ export default function SocialModeV2Screen() {
 
           {/* See full controls — opens the original Recovery/Cruise UI
               for everyone, not just Developer Mode. The V2 surface stays
-              minimal; this link is the documented escape hatch. */}
+              minimal; this link is the documented escape hatch. A hairline
+              row with a chevron (the Black Issue "protocol set" row shape). */}
           <Pressable
             onPress={() => router.push('/social-legacy')}
             style={({ pressed }) => [
               styles.fullControlsLink,
-              pressed && { opacity: 0.7 },
+              pressed && styles.pressed,
             ]}
             accessibilityRole="link"
             accessibilityLabel="See full controls"
           >
-            <Text style={styles.fullControlsLabel}>SEE FULL CONTROLS</Text>
-            <Icon name="chevron-right" size={14} color={FAINT} />
+            <Text style={styles.fullControlsLabel}>See full controls</Text>
+            <Icon name="chevron-right" size={14} color={af.textTertiary} />
           </Pressable>
 
           {/* Reset */}
@@ -486,13 +538,14 @@ export default function SocialModeV2Screen() {
             style={({ pressed }) => [
               styles.resetBtn,
               { borderColor: meta.color },
-              pressed && { opacity: 0.85 },
+              pressed && styles.pressed,
               sessionComplete && { opacity: 0.4 },
             ]}
             accessibilityRole="button"
             accessibilityLabel="Reset tomorrow"
+            accessibilityState={{ disabled: sessionComplete }}
           >
-            <Text style={[styles.resetText, { color: meta.color }]}>RESET TOMORROW</Text>
+            <Text style={[styles.resetText, eyebrowType, { color: meta.color }]}>RESET TOMORROW</Text>
           </Pressable>
 
           {/* Demo controls — scripted CALM → FLOW → RECOVERY → PROTECT.
@@ -511,26 +564,26 @@ export default function SocialModeV2Screen() {
                     />
                   ))}
                 </View>
-                <Text style={[styles.demoBeatLabel, { color: meta.color }]}>
+                <Text style={[styles.demoBeatLabel, eyebrowType, { color: meta.color }]}>
                   {DEMO_BEATS[demoBeat!]!.name} · {(demoBeat ?? 0) + 1}/{DEMO_BEATS.length}
                 </Text>
                 <Pressable
                   onPress={stopDemo}
-                  style={({ pressed }) => [styles.demoBtn, pressed && { opacity: 0.85 }]}
+                  style={({ pressed }) => [styles.demoBtn, pressed && styles.pressed]}
                   accessibilityRole="button"
                   accessibilityLabel="Stop demo"
                 >
-                  <Text style={styles.demoBtnText}>STOP DEMO</Text>
+                  <Text style={[styles.demoBtnText, eyebrowType]}>STOP DEMO</Text>
                 </Pressable>
               </>
             ) : (
               <Pressable
                 onPress={startDemo}
-                style={({ pressed }) => [styles.demoBtn, pressed && { opacity: 0.85 }]}
+                style={({ pressed }) => [styles.demoBtn, pressed && styles.pressed]}
                 accessibilityRole="button"
                 accessibilityLabel="Play Night Out demo"
               >
-                <Text style={styles.demoBtnText}>▶  PLAY DEMO</Text>
+                <Text style={[styles.demoBtnText, eyebrowType]}>▶  PLAY DEMO</Text>
               </Pressable>
             )}
           </View>
@@ -547,7 +600,7 @@ export default function SocialModeV2Screen() {
                 Night Out provides estimated hydration and recovery guidance only.
                 It is not a medical, diagnostic, safety, or impairment tool.
               </Text>
-              <Text style={styles.disclaimerDismiss}>TAP TO DISMISS</Text>
+              <Text style={[styles.disclaimerDismiss, eyebrowType]}>TAP TO DISMISS</Text>
             </Pressable>
           ) : null}
         </ScrollView>
@@ -556,10 +609,11 @@ export default function SocialModeV2Screen() {
   );
 }
 
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+/** A Black Issue section: red mono eyebrow over a hairline (+ optional right meta), then the body. */
+function Section({ label, meta, children }: { label: string; meta?: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>{label}</Text>
+      <AFSectionLabel label={label} meta={meta} />
       <View style={styles.sectionBody}>{children}</View>
     </View>
   );
@@ -567,173 +621,92 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 
 /* ─────────────────────────────── Styles ───────────────────────────── */
 
-const BORDER = 'rgba(255,255,255,0.06)';
-const FAINT  = 'rgba(255,255,255,0.5)';
-
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { paddingHorizontal: 22, gap: 28 },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  backBtn: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
-  eyebrow: {
-    fontSize: 11, letterSpacing: 3, fontFamily: 'Inter_700Bold',
-    color: Colors.text.primary,
-  },
+  root: { flex: 1, backgroundColor: af.canvas },
+  pressed: { opacity: 0.85 },
   orbWrap: {
-    height: 180, alignItems: 'center', justifyContent: 'center',
-    marginTop: 8,
+    height: 160, alignItems: 'center', justifyContent: 'center',
+    marginTop: 20,
   },
   orbGlow: {
-    position: 'absolute', width: 180, height: 180, borderRadius: 90,
+    position: 'absolute', width: 160, height: 160, borderRadius: 80,
   },
   orbCore: {
-    width: 56, height: 56, borderRadius: 28,
+    width: 52, height: 52, borderRadius: 26,
     shadowOpacity: 0.7, shadowRadius: 24, shadowOffset: { width: 0, height: 0 },
     elevation: 12,
   },
   aura: {
-    textAlign: 'center', marginTop: 4,
-    fontFamily: 'Inter_700Bold',
-    fontSize: 18, letterSpacing: 4,
+    ...afType.title3, textAlign: 'center', marginTop: 4, letterSpacing: 3,
   },
-  section: { gap: 8 },
-  sectionLabel: {
-    fontSize: 10, letterSpacing: 2.4, color: FAINT,
-    fontFamily: 'Inter_700Bold',
-  },
-  sectionBody: {
-    paddingVertical: 18, paddingHorizontal: 18,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: BORDER,
-    backgroundColor: 'rgba(255,255,255,0.02)',
-    gap: 6,
-  },
-  signalState: {
-    fontFamily: 'Inter_700Bold', fontSize: 22, letterSpacing: 1.5,
-    color: Colors.text.primary,
-  },
-  subtitle: {
-    fontFamily: 'Inter_400Regular', fontSize: 13,
-    color: Colors.text.secondary,
-  },
-  command: {
-    fontFamily: 'Inter_500Medium', fontSize: 17, lineHeight: 24,
-    color: Colors.text.primary,
-  },
-  forecast: {
-    fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22,
-    color: Colors.text.primary,
-  },
-  recoveryRow: {
-    flexDirection: 'row', gap: 10, marginBottom: 4,
-  },
+  section: { marginTop: 32 },
+  sectionBody: { marginTop: 14, gap: 6 },
+  signalState: { ...afType.title2, color: af.textPrimary, letterSpacing: 1 },
+  subtitle: { ...afType.secondary, color: af.textSecondary },
+  command: { ...afType.title1, color: af.textPrimary, marginTop: 10 },
+  forecast: { ...afType.body, color: af.textPrimary },
+  recoveryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 4 },
   recoveryTile: {
-    flex: 1, paddingVertical: 10, paddingHorizontal: 8,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: BORDER,
-    backgroundColor: 'rgba(255,255,255,0.02)',
+    flexGrow: 1, flexBasis: 88, paddingVertical: 12, paddingHorizontal: 10,
+    borderRadius: afLayout.radiusCard,
+    borderWidth: afLayout.hairline, borderColor: af.border,
+    backgroundColor: af.surface,
     alignItems: 'center', gap: 4,
   },
-  recoveryTileLabel: {
-    fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1.6,
-    color: FAINT,
-  },
-  recoveryTileValue: {
-    fontFamily: 'Inter_700Bold', fontSize: 20, letterSpacing: 0.5,
-    color: Colors.text.primary,
-  },
-  memoryDate: {
-    fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 2,
-    color: FAINT, marginBottom: 4,
-  },
+  recoveryTileLabel: { ...afType.eyebrow, color: af.textTertiary },
+  recoveryTileValue: { ...afType.title3, color: af.textPrimary, fontVariant: ['tabular-nums'] },
   memoryRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline',
-    paddingVertical: 6,
+    columnGap: 12, minHeight: 44, paddingVertical: 6,
+    borderBottomWidth: afLayout.hairline, borderBottomColor: af.divider,
   },
-  memoryLabel: {
-    fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.8,
-    color: FAINT,
-  },
-  memoryValue: {
-    fontFamily: 'Inter_700Bold', fontSize: 13, letterSpacing: 1.4,
-    color: Colors.text.primary,
-  },
+  memoryLabel: { ...afType.eyebrow, color: af.textTertiary },
+  memoryValue: { ...afType.eyebrow, color: af.textPrimary, flexShrink: 1, textAlign: 'right' },
   saveBtn: {
-    marginTop: 10, alignSelf: 'flex-start',
-    paddingVertical: 8, paddingHorizontal: 16, borderRadius: 100,
-    borderWidth: 1, borderColor: BORDER,
+    marginTop: 10, alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center',
+    paddingVertical: 8, paddingHorizontal: 18, borderRadius: afLayout.radiusPill,
+    borderWidth: afLayout.hairline, borderColor: af.border,
   },
-  saveBtnText: {
-    fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 2,
-    color: Colors.text.primary,
-  },
+  saveBtnText: { ...afType.eyebrow, color: af.textPrimary },
   crewRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER,
+    columnGap: 12, minHeight: 52, paddingVertical: 10,
+    borderBottomWidth: afLayout.hairline, borderBottomColor: af.divider,
   },
-  crewName: {
-    fontFamily: 'Inter_500Medium', fontSize: 14, color: Colors.text.primary,
-  },
-  crewState: {
-    fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.8,
-    color: FAINT,
-  },
+  crewName: { ...afType.body, color: af.textPrimary, flexShrink: 1 },
+  crewState: { ...afType.eyebrow, color: af.textTertiary, textAlign: 'right', flexShrink: 1 },
   resetBtn: {
-    marginTop: 8, alignSelf: 'center',
-    paddingVertical: 14, paddingHorizontal: 28, borderRadius: 100,
-    borderWidth: 1,
+    marginTop: 24, minHeight: afLayout.buttonHeight, alignItems: 'center', justifyContent: 'center',
+    paddingVertical: 8, paddingHorizontal: 20, borderRadius: afLayout.radiusButton,
+    borderWidth: afLayout.hairline, backgroundColor: af.surface,
   },
-  resetText: {
-    fontFamily: 'Inter_700Bold', fontSize: 12, letterSpacing: 2.4,
-  },
-  demoWrap: {
-    marginTop: 4, alignItems: 'center', gap: 10,
-  },
-  demoBeats: {
-    flexDirection: 'row', gap: 6,
-  },
+  resetText: { ...afType.eyebrow, textAlign: 'center' },
+  demoWrap: { marginTop: 20, alignItems: 'center', gap: 10 },
+  demoBeats: { flexDirection: 'row', gap: 6 },
   demoDot: {
     width: 8, height: 8, borderRadius: 4,
-    borderWidth: 1, borderColor: BORDER,
+    borderWidth: afLayout.hairline, borderColor: af.border,
     backgroundColor: 'transparent',
   },
-  demoBeatLabel: {
-    fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 2,
-  },
+  demoBeatLabel: { ...afType.eyebrow },
   demoBtn: {
-    paddingVertical: 10, paddingHorizontal: 18,
-    borderRadius: 100,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: BORDER,
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    minHeight: 44, justifyContent: 'center',
+    paddingVertical: 10, paddingHorizontal: 20, borderRadius: afLayout.radiusPill,
+    borderWidth: afLayout.hairline, borderColor: af.border,
   },
-  demoBtnText: {
-    fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 2,
-    color: FAINT,
-  },
+  demoBtnText: { ...afType.eyebrow, color: af.textTertiary },
   fullControlsLink: {
-    marginTop: 18, marginBottom: 4,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 6, paddingVertical: 12,
+    marginTop: 32, minHeight: 52,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    columnGap: 12, paddingVertical: 12,
+    borderTopWidth: afLayout.hairline, borderTopColor: af.divider,
+    borderBottomWidth: afLayout.hairline, borderBottomColor: af.divider,
   },
-  fullControlsLabel: {
-    fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 2,
-    color: FAINT,
-  },
+  fullControlsLabel: { ...afType.body, color: af.textPrimary, flexShrink: 1 },
   disclaimer: {
-    marginTop: 8, padding: 14, borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: BORDER,
+    marginTop: 20, padding: 16, borderRadius: afLayout.radiusCard,
+    borderWidth: afLayout.hairline, borderColor: af.border, backgroundColor: af.surface,
   },
-  disclaimerText: {
-    fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16,
-    color: FAINT,
-  },
-  disclaimerDismiss: {
-    marginTop: 8,
-    fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 2,
-    color: FAINT, textAlign: 'right',
-  },
+  disclaimerText: { ...afType.caption, color: af.textSecondary },
+  disclaimerDismiss: { ...afType.eyebrow, marginTop: 10, color: af.textTertiary, textAlign: 'right' },
 });

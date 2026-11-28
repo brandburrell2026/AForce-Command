@@ -47,22 +47,22 @@ export function EdHomeCommand({
   const [showWhy, setShowWhy] = React.useState(false);
   const reason = commandReasonLine(rationale);
   return (
-    <View testID="editorial-command">
+    <View style={styles.command} testID="editorial-command">
       <Text style={[edType.caption as TextStyle, { color: af.redText }]}>{kicker.toUpperCase()}</Text>
       <Text
         maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}
-        style={[edType.statement as TextStyle, { color: ink.primary, marginTop: 8 }]}
+        style={[edType.statement as TextStyle, { color: ink.primary, marginTop: 12 }]}
       >
         {title}
       </Text>
       {instruction ? (
-        <Text style={[edType.body as TextStyle, { color: ink.quiet, marginTop: 6 }]}>
+        <Text style={[edType.body as TextStyle, { color: ink.quiet, marginTop: 10 }]}>
           {instruction}
         </Text>
       ) : null}
       {reason ? (
         <Text
-          style={[edType.bodySmall as TextStyle, { color: ink.quiet, marginTop: 8 }]}
+          style={[edType.bodySmall as TextStyle, { color: ink.quiet, marginTop: 12 }]}
           testID="editorial-command-reason"
         >
           {showWhy && rationale ? rationale : reason.line}
@@ -79,7 +79,7 @@ export function EdHomeCommand({
         >
           {/* 44pt target around a 28pt outlined pill — the reference's
               WHY THIS? chip, in the AA red text token. */}
-          <View style={[styles.whyPill, { borderColor: af.redText }]}>
+          <View style={[styles.whyPill, { borderColor: ink.rule }]}>
             <Text style={[edType.micro as TextStyle, { color: af.redText }]}>{whyLabel.toUpperCase()}</Text>
           </View>
         </Pressable>
@@ -110,6 +110,9 @@ export function EdHomeCommand({
 }
 
 const styles = StyleSheet.create({
+  command: {
+    paddingVertical: 12,
+  },
   whyTarget: {
     alignSelf: 'flex-start',
     marginTop: 10,
@@ -119,8 +122,9 @@ const styles = StyleSheet.create({
   whyPill: {
     borderWidth: 1,
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: af.surface,
   },
   primary: {
     marginTop: 14,

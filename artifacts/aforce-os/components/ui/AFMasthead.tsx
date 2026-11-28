@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   // token (5.3:1 on the canvas); it is hidden from the screen reader.
   wordmark: { ...afType.bodyStrong, fontSize: 15, lineHeight: 20, letterSpacing: 0.4, color: af.redText },
   greeting: { ...afType.secondary, color: af.textSecondary },
-  metaGroup: { alignItems: 'flex-end', gap: 4, flexShrink: 1 },
+  metaGroup: { alignItems: 'flex-end', gap: 4, flexShrink: 1, maxWidth: '56%' },
   meta: { ...afType.micro, color: af.textSecondary, textAlign: 'right' },
   breadcrumbRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
   breadcrumb: { ...afType.eyebrow, color: af.redText, flexShrink: 1 },
