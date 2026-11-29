@@ -52,7 +52,7 @@ export function AFPhotoCard({
         <View style={StyleSheet.absoluteFill} pointerEvents="none" testID={testID ? `${testID}-photo` : undefined}>
           <WorldPhotoImage source={source} style={StyleSheet.absoluteFill} />
           <LinearGradient
-            colors={[withAlpha(af.canvas, 0.1), withAlpha(af.canvas, 0.45), withAlpha(af.canvas, 0.92)]}
+            colors={[withAlpha(af.canvas, 0.05), withAlpha(af.canvas, 0.3), withAlpha(af.canvas, 0.9)]}
             locations={[0, 0.45, 1]}
             style={StyleSheet.absoluteFill}
           />
