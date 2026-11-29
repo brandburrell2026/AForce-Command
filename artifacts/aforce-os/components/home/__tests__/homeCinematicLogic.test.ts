@@ -1,20 +1,27 @@
 /**
  * Home (cinematic) wording rules — App Spec v1.8.2 Part 2 · Home and
- * Appendix G §3 · Home. Real data only; no sample values.
+ * Appendix G §3 · Home, restyled to Founder demo v7.1 (docs/visual-parity/v7-1,
+ * slice S1). Real data only; no sample values.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   HOME_EMPTY_HERO,
+  HOME_RING_SOURCE,
   homeClock,
   homeDateLine,
   homeGreeting,
   homeIntakeNote,
+  homeIntakeRing,
   homeMomentHero,
+  homeMomentLength,
   homeMomentWhen,
   homeRing,
+  homeRingA11yLabel,
   homeStatusLine,
+  homeTravelClock,
+  homeTravelEyebrow,
   isMomentSealed,
 } from '../cinematic/homeCinematicLogic';
 import type { Moment } from '@/types/moments';
@@ -63,10 +70,18 @@ describe('next Moment hero', () => {
   });
   it('shows an unprepared Moment as not prepared', () => {
     const h = homeMomentHero(moment({}), now, 'Private event');
-    expect(h).toMatchObject({ title: 'Investor meeting', status: 'Not prepared yet · tap to plan it', target: 'moments' });
+    expect(h).toMatchObject({
+      title: 'Investor meeting',
+      status: 'Not prepared yet',
+      actionLabel: 'Prepare it',
+      target: 'moment',
+      momentId: 'm1',
+    });
   });
   it('shows a sealed Moment as sealed, and a cancelled seal as not sealed', () => {
-    expect(homeMomentHero(moment({ preparation: sealed }), now, 'x').status).toBe('Sealed');
+    const h = homeMomentHero(moment({ preparation: sealed }), now, 'x');
+    expect(h.status).toBe('Sealed');
+    expect(h.actionLabel).toBe('See my plan');
     expect(isMomentSealed(moment({ preparation: { ...sealed!, cancelledAtIso: iso(now) } }))).toBe(false);
   });
   it('never shows the title of a private event', () => {
@@ -75,6 +90,54 @@ describe('next Moment hero', () => {
   it('with nothing planned, invites the first plan and points at One Breath', () => {
     expect(homeMomentHero(null, now, 'x')).toEqual(HOME_EMPTY_HERO);
     expect(HOME_EMPTY_HERO.target).toBe('one-breath');
+  });
+});
+
+describe('how long a Moment runs (v7.1 hero line)', () => {
+  const start = iso(at(2026, 11, 19, 14, 0));
+  it('adds the length to the when line only when the Moment has a real end', () => {
+    expect(homeMomentLength(start, iso(at(2026, 11, 19, 14, 8)))).toBe('8 min');
+    expect(homeMomentLength(start, iso(at(2026, 11, 19, 15, 0)))).toBe('1 hr');
+    expect(homeMomentLength(start, iso(at(2026, 11, 19, 15, 30)))).toBe('1 hr 30 min');
+    expect(homeMomentLength(start, undefined)).toBe('');
+    expect(homeMomentLength(start, start)).toBe('');
+    expect(homeMomentLength(start, iso(at(2026, 11, 21, 15)))).toBe('');
+    const h = homeMomentHero(moment({ startAtIso: start, endAtIso: iso(at(2026, 11, 19, 14, 8)) }), at(2026, 11, 19, 9), 'x');
+    expect(h.eyebrow).toBe('Today · 2:00 PM · 8 min');
+  });
+});
+
+describe('the ring reads today\'s intake (D1)', () => {
+  it('is the v7.1 default, in one place', () => {
+    expect(HOME_RING_SOURCE).toBe('intake');
+  });
+  it('shows the share of today\'s target; the arc stops at full, the number does not', () => {
+    expect(homeIntakeRing(0, 36)).toEqual({ progress: 0, value: '0%', label: '' });
+    expect(homeIntakeRing(18, 36)).toEqual({ progress: 0.5, value: '50%', label: '' });
+    expect(homeIntakeRing(40, 36)).toMatchObject({ progress: 1, value: '111%' });
+  });
+  it('never invents a percentage without a target', () => {
+    expect(homeIntakeRing(10, 0).value).toBe('—');
+    expect(homeIntakeRing(Number.NaN, 36).value).toBe('0%');
+  });
+  it('reads it out plainly', () => {
+    expect(homeRingA11yLabel('intake', homeIntakeRing(18, 36))).toBe("Today's water, 50% of your target");
+    expect(homeRingA11yLabel('intake', homeIntakeRing(1, 0))).toBe("Today's water. No target yet.");
+    expect(homeRingA11yLabel('hydrostate', homeRing('ready', 44))).toBe('HydroState 44 out of 100');
+  });
+});
+
+describe('the Travel card words come from the itinerary', () => {
+  const now = at(2026, 11, 18, 9);
+  it('names the day against today, and keeps the itinerary\'s own clock', () => {
+    expect(homeTravelEyebrow('2026-11-18', now)).toBe('Today · Travel');
+    expect(homeTravelEyebrow('2026-11-19', now)).toBe('Tomorrow · Travel');
+    expect(homeTravelEyebrow('2026-11-20', now)).toBe('Friday · Travel');
+    expect(homeTravelEyebrow('2026-12-04', now)).toBe('Dec 4 · Travel');
+    expect(homeTravelEyebrow('nope', now)).toBe('Travel');
+    expect(homeTravelClock('09:40')).toBe('9:40 AM');
+    expect(homeTravelClock('00:05')).toBe('12:05 AM');
+    expect(homeTravelClock('13:00')).toBe('1:00 PM');
   });
 });
 
@@ -137,10 +200,10 @@ describe('the Home layout is presentation only', () => {
   });
 });
 
-describe('the internal Home ends with the next-move panel, as the demo does', () => {
+describe('the internal Home, as in Founder demo v7.1', () => {
   const screen = readFileSync(join(__dirname, '..', '..', 'editorial', 'home', 'EditorialHomeScreen.tsx'), 'utf8');
   const cinematic = screen.slice(screen.indexOf('<HomeCinematicContainer'), screen.indexOf('</HomeCinematicContainer>'));
-  it('draws no Travel card, Concierge entry or quiet list under it', () => {
+  it('draws no store-build Travel card, Concierge entry or quiet list under the panel', () => {
     expect(cinematic).not.toContain('<TravelHomeCard');
     expect(cinematic).not.toContain('<ConciergeEntryCard');
     expect(cinematic).not.toContain('<HomeQuietList');
@@ -152,5 +215,38 @@ describe('the internal Home ends with the next-move panel, as the demo does', ()
   it('keeps the confidence statement, inside "Why?"', () => {
     expect(cinematic).toContain("t('home.v2.confidence_chip', { rating: confidence.chip.label })");
     expect(cinematic).not.toContain('confidenceLine=');
+  });
+});
+
+describe('v7.1 Home layout laws (slice S1)', () => {
+  const view = readFileSync(join(__dirname, '..', 'cinematic', 'HomeCinematic.tsx'), 'utf8');
+  const container = readFileSync(join(__dirname, '..', 'cinematic', 'HomeCinematicContainer.tsx'), 'utf8');
+  const travel = readFileSync(join(__dirname, '..', 'cinematic', 'HomeTravelCard.tsx'), 'utf8');
+  const screen = readFileSync(join(__dirname, '..', '..', 'editorial', 'home', 'EditorialHomeScreen.tsx'), 'utf8');
+  it('the status line and the date line are gone from Home (not in the demo)', () => {
+    expect(view).not.toContain('statusLine');
+    expect(view).not.toContain('dateLine');
+  });
+  it('the Travel card shows only for an active trip, opens Travel, and claims no live status', () => {
+    expect(container).toContain('<HomeTravelCard now={props.now} />');
+    expect(travel).toMatch(/query\.isPending \|\| query\.isError \|\| !journey \|\| journey\.completedAt\) return null/);
+    expect(travel).toContain("router.push('/travel-intelligence'");
+    expect(travel.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).not.toMatch(/On time|Delayed|source=/);
+  });
+  it('the hero button opens the Moment itself, or One Breath for a first plan', () => {
+    expect(container).toContain('`/moment/${hero.momentId}`');
+    expect(container).toContain("'/one-breath'");
+  });
+  it('the internal Home carries the Profile chip and its one-time tip', () => {
+    expect(screen).toContain('<AFProfileChip');
+    expect(screen).toContain('<AFCoachTip');
+    expect(screen).toContain('markHomeProfileTipSeen');
+  });
+  it('the tip names only what Profile really has today (no photo upload, no worlds yet)', () => {
+    const en = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'locales', 'en.json'), 'utf8'));
+    expect(en.home.v71.profile_tip_body).not.toMatch(/photo|world/i);
+  });
+  it('no demo sample copy reaches the screen', () => {
+    expect(view + container + travel).not.toMatch(/Ironwood|Northline|Julius|Try my opening|FLL|LGA|SAMPLE RULES/);
   });
 });

@@ -3,8 +3,9 @@
  *
  * Reference: App Spec v1.8.2, Part 2 · Home ("Home (cinematic, Nov 6)") and
  * Appendix G §3 · Home, with the layout taken from the "Every tab, one system."
- * prototype. Every value here comes from the member's real data. Nothing is
- * taken from the prototype's sample data.
+ * prototype, restyled to Founder demo v7.1 (docs/visual-parity/v7-1, slice S1).
+ * Every value here comes from the member's real data. Nothing is taken from
+ * either prototype's sample data.
  */
 import type { Moment } from '@/types/moments';
 
@@ -66,11 +67,15 @@ export function isMomentSealed(moment: Pick<Moment, 'preparation'>): boolean {
 }
 
 export interface HomeMomentHeroModel {
+  /** "Today · 2:00 PM · 8 min" — when, and how long when the Moment has an end. */
   eyebrow: string;
   title: string;
   status: string;
-  /** Where a tap goes. */
-  target: 'moments' | 'one-breath';
+  /** The one button under the hero. Names what it really opens. */
+  actionLabel: string;
+  /** Where the button goes: the Moment's own screen, or One Breath to plan the first one. */
+  target: 'moment' | 'one-breath';
+  momentId?: string;
 }
 
 /** Copy for the first-run / nothing-planned hero (spec Part 2 · Home). */
@@ -78,8 +83,21 @@ export const HOME_EMPTY_HERO: HomeMomentHeroModel = {
   eyebrow: 'Welcome to AFORCE',
   title: 'Ready when you are.',
   status: 'Your first plan takes one breath.',
+  actionLabel: 'Plan a Moment',
   target: 'one-breath',
 };
+
+/** "8 min", "1 hr", "1 hr 30 min". Empty when there is no end, or it is not after the start, or it runs past a day. */
+export function homeMomentLength(startAtIso: string, endAtIso?: string): string {
+  if (!endAtIso) return '';
+  const ms = new Date(endAtIso).getTime() - new Date(startAtIso).getTime();
+  if (!Number.isFinite(ms) || ms <= 0 || ms > 86400000) return '';
+  const min = Math.round(ms / 60000);
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const rest = min % 60;
+  return rest ? `${h} hr ${rest} min` : `${h} hr`;
+}
 
 export function homeMomentHero(
   moment: Moment | null | undefined,
@@ -88,11 +106,15 @@ export function homeMomentHero(
 ): HomeMomentHeroModel {
   if (!moment) return HOME_EMPTY_HERO;
   const sealed = isMomentSealed(moment);
+  const length = homeMomentLength(moment.startAtIso, moment.endAtIso);
+  const when = homeMomentWhen(moment.startAtIso, now);
   return {
-    eyebrow: homeMomentWhen(moment.startAtIso, now),
+    eyebrow: length ? `${when} · ${length}` : when,
     title: moment.masked ? privateLabel : moment.title,
-    status: sealed ? 'Sealed' : 'Not prepared yet · tap to plan it',
-    target: 'moments',
+    status: sealed ? 'Sealed' : 'Not prepared yet',
+    actionLabel: sealed ? 'See my plan' : 'Prepare it',
+    target: 'moment',
+    momentId: moment.id,
   };
 }
 
@@ -131,8 +153,8 @@ export interface HomeRingModel {
   progress: number;
   /** Centre text: the number, or an em dash while collecting. */
   value: string;
-  /** Small label under it. */
-  label: 'HydroState' | 'Collecting';
+  /** Small label under it; empty draws none (the v7.1 intake ring). */
+  label: 'HydroState' | 'Collecting' | '';
 }
 
 /**
@@ -146,4 +168,50 @@ export function homeRing(evidence: HomeEvidence, score: number): HomeRingModel {
   }
   const s = Math.max(0, Math.min(100, Math.round(score)));
   return { progress: s / 100, value: String(s), label: 'HydroState' };
+}
+
+/**
+ * D1 (docs/visual-parity/v7-1 §5): which number the Home ring shows. Founder
+ * demo v7.1 shows today's intake as a percentage of the target; the HydroState
+ * word lives on the Hydration tab. This is the one place to flip it back.
+ */
+export type HomeRingSource = 'intake' | 'hydrostate';
+export const HOME_RING_SOURCE: HomeRingSource = 'intake';
+
+/**
+ * Today's intake as a share of today's target: "44%". The arc stops at full;
+ * the number does not (a member past their target sees "112%"). With no usable
+ * target it shows an em dash, never a made-up percentage.
+ */
+export function homeIntakeRing(consumedOz: number, targetOz: number): HomeRingModel {
+  if (!Number.isFinite(targetOz) || targetOz <= 0) return { progress: 0, value: '—', label: '' };
+  const consumed = Number.isFinite(consumedOz) ? Math.max(0, consumedOz) : 0;
+  const pct = Math.round((consumed / targetOz) * 100);
+  return { progress: Math.min(1, consumed / targetOz), value: `${pct}%`, label: '' };
+}
+
+/** What VoiceOver reads for the ring. */
+export function homeRingA11yLabel(source: HomeRingSource, ring: HomeRingModel): string {
+  if (source === 'intake') return ring.value === '—' ? "Today's water. No target yet." : `Today's water, ${ring.value} of your target`;
+  return ring.label === 'Collecting' ? 'HydroState. Collecting.' : `HydroState ${ring.value} out of 100`;
+}
+
+/** "Wednesday · Travel" from the itinerary's own departure date (YYYY-MM-DD), against the member's calendar today. */
+export function homeTravelEyebrow(departureDate: string, now: Date): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(departureDate);
+  if (!m) return 'Travel';
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((d.getTime() - today.getTime()) / 86400000);
+  const day =
+    days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days > 1 && days < 7 ? WEEKDAY_LONG[d.getDay()] : `${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`;
+  return `${day} · Travel`;
+}
+
+/** "09:40" (24-hour, the itinerary's local time) → "9:40 AM". Unchanged if it is not HH:MM. */
+export function homeTravelClock(hhmm: string): string {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm);
+  if (!m) return hhmm;
+  const h = Number(m[1]);
+  return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
 }
