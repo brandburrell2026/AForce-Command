@@ -60,4 +60,11 @@ export { AFStatPair, type AFStatPairProps } from './AFStatPair';
 // RC-1 Wave-5 · a11y breadth — reduced-motion-aware, modal-region-marked Modal
 export { AFModal, type AFModalProps } from './AFModal';
 
+// Founder demo v7.1 primitives (docs/visual-parity/v7-1) — opt-in, slice S0
+export { AFTag, type AFTagProps } from './AFTag';
+export { AFProfileChip, AFCoachTip, type AFProfileChipProps, type AFCoachTipProps } from './AFProfileChip';
+export { AFPhotoCard, type AFPhotoCardProps } from './AFPhotoCard';
+export { AFWorldsStrip, WORLD_TILE_WIDTH, WORLD_TILE_HEIGHT, type AFWorld, type AFWorldsStripProps } from './AFWorldsStrip';
+export * from './v71Logic';
+
 export * from './afPrimitives.logic';

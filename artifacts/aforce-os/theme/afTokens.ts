@@ -188,6 +188,12 @@ export const afLayout = {
   radiusHero: 24, //                      hero / sheet radius (was 14)
   radiusButton: 26, //                    button radius: a pill at buttonHeight 52 (was 10)
   radiusPill: Radii.full, //              9999 — compact filters / statuses only
+  // Founder demo v7.1 shapes (docs/visual-parity/v7-1). Opt-in: screens move
+  // to them one slice at a time; radiusCard stays 20 until every card moves.
+  radiusPanel: 22, //                     v7.1 card / panel
+  radiusTile: 18, //                      v7.1 worlds tile, list row
+  radiusTrack: 16, //                     v7.1 segmented track (segments are radiusTrack - 4)
+  radiusSheet: 30, //                     v7.1 bottom sheet, top corners
   hairline: 1, //                         1pt borders
   maxContentWidth: 640, //                tablet operational column max width
 } as const;
