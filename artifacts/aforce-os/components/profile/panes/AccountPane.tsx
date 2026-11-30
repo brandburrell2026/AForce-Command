@@ -27,7 +27,6 @@ import { availableWorkspaces } from '@/components/workspaces/workspacesLogic';
 import {
   SignOutRow,
   SectionHeader,
-  ProfileTabBar,
   SnapshotCell,
   SettingRow,
   HardwareRow,
@@ -37,12 +36,9 @@ import {
   UnitPreferenceRow,
   SubscriptionPanel,
   TIER_LABELS,
-  PROFILE_TABS,
-  VISIBLE_PROFILE_TABS,
   styles,
   AURA_COLOR,
   voicePickerStyles,
-  type ProfileTabId,
 } from '../profileKit';
 import { AFInlineErrorRow, AFStatPair , AFListRow } from '@/components/ui';
 import { ProviderSectionSkeleton } from '../ProviderSectionSkeleton';
@@ -127,8 +123,8 @@ import type { ProfilePaneCtx } from './types';
 
 /**
  * The order of the blocks `renderAccountSections` returns. The Account
- * section of Profile files each one under a named view by this order
- * (components/profile/AccountHome.tsx); a test keeps the two in step.
+ * one-page Profile places each one by this order
+ * (components/profile/profilePageOrder.ts); a test keeps the two in step.
  */
 /** "STANDARD" → "Standard". The words are the locale's; only the lettering
  *  changes, as on the app's other controls. */
@@ -698,7 +694,7 @@ export function renderAccountSections(ctx: ProfilePaneCtx): React.ReactNode[] {
   //   PERFORMANCE → what AForce assumes about you + where to go next
   //   DEVICES     → where the biometrics come from
   //   ACCOUNT     → subscription, interruptions, data, setup, support
-  //   DEVELOPER   → internal-only, stripped by VISIBLE_PROFILE_TABS
+  //   DEVELOPER   → internal-only, built only when developerControlsAvailable()
   //
   // ACCOUNT runs in the founder's SUBSCRIPTION · ACCOUNT · SUPPORT
   // order, so sign-out and then the legal footer close the tab.

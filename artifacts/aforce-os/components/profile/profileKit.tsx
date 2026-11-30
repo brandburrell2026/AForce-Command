@@ -201,74 +201,6 @@ export function SectionHeader({ label, hint }: { label: string; hint?: string })
   );
 }
 
-// Premium pill tab bar for the Profile screen. Horizontal-scrollable so
-// every group label fits on small phones without truncation. Active pill
-// uses Signal Red fill on black text with a soft glow; inactive pills are
-// hairline outlines on the cinematic near-black canvas.
-export type ProfileTabId = 'performance' | 'devices' | 'account' | 'developer';
-// Tab labels live in the `profile.v2.tab_<id>` locale namespace and are
-// resolved at the render site (this const is declared outside any
-// component, so it can't call `t()`).
-export const PROFILE_TABS: ReadonlyArray<{ id: ProfileTabId }> = [
-  { id: 'performance' },
-  { id: 'devices' },
-  { id: 'account' },
-  { id: 'developer' },
-];
-
-/**
- * Wave-1 P0 hardening (SS-01): the DEVELOPER tab — and every flag toggle
- * inside it, including "Unlock all" — is NOT for ordinary production users.
- * Visible only in local dev, env-gated demo builds, and internal TestFlight
- * (developerControlsAvailable). Ordinary users see three tabs.
- */
-export const VISIBLE_PROFILE_TABS: ReadonlyArray<{ id: ProfileTabId }> =
-  developerControlsAvailable()
-    ? PROFILE_TABS
-    : PROFILE_TABS.filter((tab) => tab.id !== 'developer');
-
-export function ProfileTabBar({
-  active,
-  onChange,
-}: {
-  active: ProfileTabId;
-  onChange: (id: ProfileTabId) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <View style={styles.tabBarWrap} testID="profile-tab-bar">
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabBarRow}
-      >
-        {VISIBLE_PROFILE_TABS.map((tab) => {
-          const isActive = tab.id === active;
-          const tabLabel = t(`profile.v2.tab_${tab.id}`);
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() => onChange(tab.id)}
-              style={[styles.tabPill, isActive && styles.tabPillActive]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: isActive }}
-              accessibilityLabel={tabLabel}
-              testID={`profile-tab-${tab.id}`}
-              hitSlop={8}
-            >
-              <Text
-                style={[styles.tabPillLabel, isActive && styles.tabPillLabelActive]}
-                numberOfLines={1}
-              >
-                {tabLabel}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
-}
 
 export function SnapshotCell({ label, value }: { label: string; value: string }) {
   return (
@@ -687,33 +619,7 @@ export const styles = StyleSheet.create({
   },
   // The prototype's three pills: equal width, 6pt apart, the selected one
   // warm white with black text. No red and no glow.
-  tabBarWrap: { marginTop: 18, marginBottom: 18 },
-  tabBarRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexGrow: 1 },
-  tabPill: {
-    minHeight: 44,
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: af.border,
-    backgroundColor: 'transparent',
-  },
-  tabPillActive: { backgroundColor: af.primaryFill, borderColor: af.primaryFill },
   // Sentence-case pill labels, as in the prototype.
-  tabPillLabel: {
-    fontSize: 13,
-    fontFamily: 'Inter_500Medium',
-    color: af.textPrimary,
-  },
-  tabPillLabelActive: {
-    // Black on the warm-white selected pill: 18:1. (White here would be
-    // invisible on the new fill.)
-    color: af.onPrimaryFill,
-    fontFamily: 'Inter_600SemiBold',
-  },
   sectionLabel: {
     fontSize: 11, fontFamily: 'IBMPlexMono_400Regular', color: af.textSecondary, letterSpacing: 2,
   },
@@ -845,7 +751,7 @@ export const styles = StyleSheet.create({
   },
   settingRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 14,
+    minHeight: 44, paddingHorizontal: 16, paddingVertical: 14,
   },
   // flex + shrink so a long label can never push the row's control off the edge.
   settingLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, flexShrink: 1, paddingRight: 12 },

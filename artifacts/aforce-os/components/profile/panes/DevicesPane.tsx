@@ -26,7 +26,6 @@ import { af } from '@/theme';
 import {
   SignOutRow,
   SectionHeader,
-  ProfileTabBar,
   SnapshotCell,
   SettingRow,
   HardwareRow,
@@ -36,12 +35,9 @@ import {
   UnitPreferenceRow,
   SubscriptionPanel,
   TIER_LABELS,
-  PROFILE_TABS,
-  VISIBLE_PROFILE_TABS,
   styles,
   AURA_COLOR,
   voicePickerStyles,
-  type ProfileTabId,
 } from '../profileKit';
 import { AFInlineErrorRow, AFStatPair } from '@/components/ui';
 import { ProviderSectionSkeleton } from '../ProviderSectionSkeleton';
@@ -60,7 +56,6 @@ import {
   healthFlagsFromFeatureFlags,
   providerRowA11yKind,
   PROVIDER_ROW_A11Y_I18N_KEY,
-  type ProviderRowA11yKind,
 } from '@/utils/health/providerRowStatus';
 import {
   isAppleHealthSupported,
@@ -562,39 +557,5 @@ export function renderDevicesSections(ctx: ProfilePaneCtx): React.ReactNode[] {
     </>
   );
 
-
   return [connectedDataBlock, hardwareCard];
-}
-
-export type DeviceSummaryPill = 'On' | 'Check' | 'Demo' | 'Later' | 'Off';
-
-export interface DeviceSummary {
-  id: string;
-  name: string;
-  sub: string;
-  pill: DeviceSummaryPill;
-}
-
-/** What the short Devices list says for each row kind. */
-export const DEVICE_SUMMARY_BY_KIND: Record<ProviderRowA11yKind, { pill: DeviceSummaryPill; word: string }> = {
-  live: { pill: 'On', word: 'Connected' },
-  needs_attention: { pill: 'Check', word: 'Needs attention' },
-  demo: { pill: 'Demo', word: 'Sample data' },
-  approval_pending: { pill: 'Later', word: 'Approval pending' },
-  coming_soon: { pill: 'Later', word: 'Coming soon' },
-  via_health_connect: { pill: 'Off', word: 'Through Health Connect' },
-  unsupported: { pill: 'Off', word: 'Not available on this phone' },
-  connect: { pill: 'Off', word: 'Not connected' },
-};
-
-
-/** The short Devices list: one line per source, from the same resolver as the cards. */
-export function deviceSummaries(ctx: ProfilePaneCtx): DeviceSummary[] {
-  const statusFor = deviceStatusResolver(ctx);
-  return ctx.sortedHealthProviders.map((p) => {
-    const { row, demoLinked } = statusFor(p);
-    const kind = providerRowA11yKind({ demoLinked, live: row.live, status: row.status });
-    const { pill, word } = DEVICE_SUMMARY_BY_KIND[kind];
-    return { id: p.id, name: p.name, sub: `${p.pulls} · ${word}`, pill };
-  });
 }
