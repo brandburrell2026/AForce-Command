@@ -10,16 +10,19 @@ import { join } from 'node:path';
 const screen = readFileSync(join(__dirname, '..', 'CircleScreenV4.tsx'), 'utf8');
 const panel = readFileSync(join(__dirname, '..', 'CircleMembersPanel.tsx'), 'utf8');
 
+const logic = readFileSync(join(__dirname, '..', 'circleV71Logic.ts'), 'utf8');
+
 describe('Circles tab (prototype layout)', () => {
-  it('uses the demo header and hero', () => {
-    expect(screen).toContain('>CIRCLES</Text>');
-    expect(screen).toContain("Your people.{'\\n'}Your Moments.");
-    expect(screen).toContain('Plans you make together, then both make it back.');
-    expect(screen).not.toContain('CIRCLE / YOUR PEOPLE');
+  // v7.1 S6 (Brandon, 2026-11-29): the demo's title and line; no photo header,
+  // status line or "Start a Moment" (the Breath orb plans).
+  it('uses the v7.1 title and line, and no photo header or status line', () => {
+    expect(screen).toContain('{CIRCLES_TITLE}');
+    expect(logic).toContain("export const CIRCLES_LINE = 'Prepare together. Make it back together.';");
+    expect(screen).not.toMatch(/WorldPhotoHero|homeStatusLine|CIRCLE \/ YOUR PEOPLE/);
   });
 
-  it('has the two actions; Start a Moment opens One Breath, Invite opens the invite form', () => {
-    expect(screen).toMatch(/onPress=\{\(\) => router\.push\('\/one-breath'\)\}[\s\S]{0,200}accessibilityLabel="Start a Moment"/);
+  it('has one action, Invite someone, which opens the invite form', () => {
+    expect(screen).not.toContain('accessibilityLabel="Start a Moment"');
     expect(screen).toContain('accessibilityLabel="Invite someone"');
     expect(screen).toContain('inviteOpen={inviteOpen}');
   });
@@ -30,11 +33,13 @@ describe('Circles tab (prototype layout)', () => {
     expect(screen).toContain('layout="demo"');
   });
 
-  it('keeps the privacy promise word for word', () => {
-    expect(screen).toContain('Choose what your Circle can see');
-    expect(screen).toContain('Private by default');
+  it('keeps the privacy promise word for word, and says exactly what a share carries', () => {
+    expect(screen).toContain('PRIVATE BY DEFAULT');
     expect(screen).toContain('Nothing is shared by default.');
     expect(screen).toContain('Scores, HydroState, ranks, streaks, and health data never appear in a Circle.');
+    expect(screen).toContain('the title and time of each Moment you choose to share');
+    // A share never carries "Made it back" (Brandon, 2026-11-29: the true line).
+    expect(logic.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/Made it back/);
   });
 
   it('uses no red on the screen; error text in the panel stays red', () => {
