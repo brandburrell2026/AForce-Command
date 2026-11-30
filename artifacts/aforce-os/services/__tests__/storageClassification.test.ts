@@ -147,6 +147,15 @@ const DEVICE_GLOBAL_ALLOWLIST: ReadonlyArray<{
     keys: [],
     why: 'Purges the DEPARTING member’s scoped keys, which the facade cannot address.',
   },
+  {
+    file: 'services/localAccountWipe.ts',
+    keys: [],
+    why:
+      'Account deletion (SS-04, D5): removes the DELETED member’s keys, which the ' +
+      'facade cannot list. It enumerates and deletes only; it never reads a value ' +
+      'or writes one, and it removes only keys ending in that member’s id (plus the ' +
+      'legacy shared keys while isolation is off).',
+  },
 ];
 
 const ALLOWED_FILES = new Set(DEVICE_GLOBAL_ALLOWLIST.map((e) => e.file));

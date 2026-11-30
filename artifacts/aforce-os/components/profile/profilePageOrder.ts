@@ -13,11 +13,12 @@
  *   Devices           connectedDataBlock, hardwareCard
  *   Workspaces        phaseEntryRow: one row to /workspaces (only when a workspace is available, S4)
  *   Internal testing  skinIAEntry (cohort-gated)
- *   Account           settingsBlock (language, coach mode, units, sign out), legalBlock
+ *   Account           settingsBlock (language, coach mode, units, sign out),
+ *                     deleteAccountRow (only when the server offers deletion), legalBlock
  *   Developer         developer0–2 (internal builds only)
  * Not drawn, nothing real behind them: Add photo, Your worlds, Photo
  * preference, Conditions, Captions, AutoPilot, Heat context, Planning
- * switches, skin history, Download my data, Reduced motion, Delete account.
+ * switches, skin history, Download my data, Reduced motion.
  */
 export const PROFILE_PAGE_ORDER = [
   'subscriptionBlock',
@@ -38,6 +39,7 @@ export const PROFILE_PAGE_ORDER = [
   'phaseEntryRow',
   'skinIAEntry',
   'settingsBlock',
+  'deleteAccountRow',
   'legalBlock',
   'developer0',
   'developer1',

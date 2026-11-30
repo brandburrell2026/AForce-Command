@@ -82,15 +82,24 @@ describe('One switch look (D4: Soursop Green, switches only)', () => {
 describe('Rows with nothing behind them are not drawn (D3)', () => {
   it('the page order holds no demo-only rows', () => {
     for (const name of PROFILE_PAGE_ORDER) {
-      expect(name).not.toMatch(/reset|delete|download|captions|autopilot|heat|quiet|tomorrow|reducedMotion|worlds|photoPreference|conditions/i);
+      expect(name).not.toMatch(/reset|download|captions|autopilot|heat|quiet|tomorrow|reducedMotion|worlds|photoPreference|conditions/i);
     }
+  });
+  // Delete account is built (SS-04 stage 4): it has a server behind it, and
+  // the row draws only when that server says deletion is available (D4).
+  it('Delete account sits after settings and sign-out, and only the real row offers it', () => {
+    const at = PROFILE_PAGE_ORDER.indexOf('deleteAccountRow');
+    expect(PROFILE_PAGE_ORDER[at - 1]).toBe('settingsBlock');
+    expect(PROFILE_PAGE_ORDER.filter((n) => /delete/i.test(n))).toEqual(['deleteAccountRow']);
+    const row = readFileSync(join(__dirname, '..', 'DeleteAccountRow.tsx'), 'utf8');
+    expect(row).toContain('if (!userId || !preview?.available) return null;');
   });
   it('no Profile file offers those rows', () => {
     const dir = join(__dirname, '..');
     const files = ['ProfileScreenV2.tsx', 'ProfilePrivacyCard.tsx', 'ProfileHeader.tsx', 'profilePageOrder.ts'];
     for (const f of files) {
       const code = readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-      expect(code, f).not.toMatch(/Reset this demo|Delete account|Download my data|Add photo|Your worlds|Reduced motion|Tell me when Command/);
+      expect(code, f).not.toMatch(/Reset this demo|Download my data|Add photo|Your worlds|Reduced motion|Tell me when Command/);
     }
     expect(readdirSync(dir)).toContain('ProfilePrivacyCard.tsx');
   });
