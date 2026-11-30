@@ -219,7 +219,7 @@
       "title": "Eliminar tu cuenta",
       "body": "Esto elimina tu cuenta de AFORCE y todo lo que contiene: tu perfil, tu historial de hidratación y bebidas, puntuaciones, escaneos, Momentos, conexiones de Círculo y todo lo que compartiste con ellas, los registros de coach y equipo sobre ti, los datos de dispositivos conectados y tu inicio de sesión.",
       "when": "Ocurre ahora. No se puede deshacer.",
-      "kept": "Conservamos los registros de facturación (pagos y facturas) porque la ley nos lo exige.",
+      "kept": "Conservamos los registros de facturación (pagos y facturas) porque estamos obligados a hacerlo.",
       "stripe_active": "Tu suscripción de AFORCE se cancela ahora. No se te volverá a cobrar. No se hace ningún reembolso automático; para consultar sobre uno, escribe a support@aforce.com.",
       "shopify_title": "Cancela tu suscripción de Shopify por tu cuenta",
       "shopify_body": "Tu suscripción comprada en el sitio web de AFORCE la factura Shopify. Eliminar tu cuenta no la cancela. Para cancelarla, inicia sesión en tu cuenta en el sitio web de AFORCE, abre Suscripciones y elige Cancelar suscripción.",
