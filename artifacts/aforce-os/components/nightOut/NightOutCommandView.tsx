@@ -12,7 +12,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { AFReadinessArc } from '@/components/ui';
-import { af, afType } from '@/theme';
+import { af, afLayout, afType, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
 import type { NightOutCommandView as NightOutCommandViewModel } from '@/services/nightOut/commandPresentation';
 import {
   NIGHT_OUT_PUBLIC_NAME,
@@ -43,13 +43,19 @@ export function NightOutCommandView({
   onAdjustPick,
   onNotNow,
 }: NightOutCommandViewProps) {
-  const accent = af.cyan; // restrained cyan for water / active protocol
+  // Proof Blue is the Social colour: the arc, the one primary action and the
+  // live border. Nothing else on the screen takes a colour.
+  const accent = af.blue;
+  const live = view.mode === 'active';
   const { now, hero } = view;
 
   return (
     <View testID="night-out-command-view">
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>{NIGHT_OUT_EYEBROW}</Text>
+        <View style={styles.eyebrowRow}>
+          <View style={styles.socialDot} aria-hidden />
+          <Text style={styles.eyebrow}>{NIGHT_OUT_EYEBROW}</Text>
+        </View>
         <Text style={styles.title} accessibilityRole="header">{NIGHT_OUT_PUBLIC_NAME}</Text>
         <Text style={styles.descriptor}>{NIGHT_OUT_DESCRIPTOR}</Text>
       </View>
@@ -61,7 +67,7 @@ export function NightOutCommandView({
         accessibilityLabel={`HydroState ${hero.score}, ${hero.stateLabel}`}
       >
         <AFReadinessArc score={hero.score} size={220} color={accent} animate={!reducedMotion}>
-          <Text style={styles.score}>{hero.score}</Text>
+          <Text style={styles.score} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>{hero.score}</Text>
           <Text style={styles.stateLabel}>{hero.stateLabel}</Text>
         </AFReadinessArc>
         <Text style={styles.interpretation}>{hero.interpretation}</Text>
@@ -69,7 +75,7 @@ export function NightOutCommandView({
 
       {/* NOW */}
       <Text style={styles.sectionLabel} accessibilityRole="header">NOW</Text>
-      <View style={styles.nowCard} testID={`night-out-now-${view.mode}`}>
+      <View style={[styles.nowCard, live && styles.nowCardLive]} testID={`night-out-now-${view.mode}`}>
         {view.mode === 'no-command' ? (
           <Text style={styles.calm} testID="night-out-calm">{now.calmMessage}</Text>
         ) : view.mode === 'processing' ? (
@@ -92,12 +98,12 @@ export function NightOutCommandView({
                   <Pressable
                     key={oz}
                     onPress={() => onAdjustPick(oz)}
-                    style={[styles.ozChip, selectedDoseOz === oz && { borderColor: accent }]}
+                    style={[styles.ozChip, selectedDoseOz === oz && styles.ozChipSelected]}
                     accessibilityRole="button"
                     accessibilityLabel={`Set ${oz} ounces`}
                     accessibilityState={{ selected: selectedDoseOz === oz }}
                   >
-                    <Text style={[styles.ozChipText, selectedDoseOz === oz && { color: accent }]}>{oz} oz</Text>
+                    <Text style={[styles.ozChipText, selectedDoseOz === oz && styles.ozChipTextSelected]}>{oz} oz</Text>
                   </Pressable>
                 ))}
               </View>
@@ -106,7 +112,7 @@ export function NightOutCommandView({
             {/* One dominant action */}
             <Pressable
               onPress={onPrimary}
-              style={[styles.primaryCta, { backgroundColor: accent }]}
+              style={styles.primaryCta}
               accessibilityRole="button"
               accessibilityLabel={now.cta === 'START WATER' ? 'Start water' : 'Complete water'}
               testID="night-out-primary-cta"
@@ -159,33 +165,48 @@ export function NightOutCommandView({
   );
 }
 
+const label = { ...afType.eyebrow, color: af.textTertiary, textTransform: 'uppercase' as const };
+const panel = {
+  paddingVertical: 18,
+  paddingHorizontal: 18,
+  borderRadius: afLayout.radiusPanel,
+  borderWidth: 1,
+  borderColor: af.border,
+  backgroundColor: af.surface,
+};
+
 export const styles = StyleSheet.create({
-  header: { marginTop: 8, marginBottom: 8, alignItems: 'center', gap: 2 },
-  eyebrow: { ...afType.eyebrow, color: af.textTertiary },
-  title: { ...afType.title1, color: af.textPrimary },
-  descriptor: { ...afType.caption, color: af.textTertiary },
+  header: { marginTop: 8, marginBottom: 8, alignItems: 'center', gap: 6 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  socialDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: af.blue },
+  eyebrow: label,
+  title: { ...afType.title1, color: af.textPrimary, textAlign: 'center' },
+  descriptor: { ...afType.caption, color: af.textSecondary, textAlign: 'center' },
   heroWrap: { alignItems: 'center', marginVertical: 20, gap: 12 },
   score: { ...afType.displayScore, color: af.textPrimary, fontVariant: ['tabular-nums'] },
-  stateLabel: { ...afType.eyebrow, color: af.textTertiary, marginTop: 2 },
+  stateLabel: { ...label, color: af.textSecondary, marginTop: 2 },
   interpretation: { ...afType.body, color: af.textSecondary, textAlign: 'center' },
-  sectionLabel: { ...afType.eyebrow, color: af.textTertiary, marginTop: 20, marginBottom: 8 },
-  nowCard: { padding: 18, borderRadius: 18, borderWidth: 1, borderColor: af.border, backgroundColor: af.surface, gap: 8 },
+  sectionLabel: { ...label, marginTop: 24, marginBottom: 10, marginLeft: 4 },
+  nowCard: { ...panel, gap: 8 },
+  nowCardLive: { borderColor: af.blue },
   calm: { ...afType.title3, color: af.textPrimary, textAlign: 'center', paddingVertical: 12 },
-  processing: { ...afType.title3, color: af.cyan, textAlign: 'center', paddingVertical: 12 },
-  commandTitle: { ...afType.eyebrow, color: af.cyan },
+  processing: { ...afType.title3, color: af.textPrimary, textAlign: 'center', paddingVertical: 12 },
+  commandTitle: { ...label, color: af.blueText },
   commandBody: { ...afType.title2, color: af.textPrimary },
   window: { ...afType.secondary, color: af.textSecondary },
-  reason: { ...afType.secondary, color: af.textTertiary },
+  reason: { ...afType.secondary, color: af.textSecondary },
   telemetry: { ...afType.caption, color: af.textTertiary, marginTop: 4 },
   adjustRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
-  ozChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: af.border, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  ozChipText: { ...afType.caption, color: af.textSecondary },
-  primaryCta: { marginTop: 12, paddingVertical: 16, borderRadius: 16, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  primaryCtaText: { ...afType.bodyStrong, color: af.canvas, letterSpacing: 1 },
+  ozChip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: afLayout.radiusPill, borderWidth: 1, borderColor: af.border, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  ozChipSelected: { backgroundColor: af.primaryFill, borderColor: af.primaryFill },
+  ozChipText: { ...afType.secondary, color: af.textSecondary, fontVariant: ['tabular-nums'] },
+  ozChipTextSelected: { color: af.onPrimaryFill },
+  primaryCta: { marginTop: 12, paddingVertical: 14, paddingHorizontal: 20, borderRadius: afLayout.radiusButton, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: af.blue },
+  primaryCtaText: { ...afType.bodyStrong, color: af.onBlue, letterSpacing: 1, textAlign: 'center' },
   secondaryRow: { flexDirection: 'row', gap: 12, marginTop: 4 },
-  secondaryBtn: { flex: 1, paddingVertical: 12, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: af.border },
-  secondaryText: { ...afType.secondary, color: af.textSecondary },
-  quietCard: { padding: 16, borderRadius: 14, borderWidth: 1, borderColor: af.divider, backgroundColor: af.canvasElevated, gap: 4 },
+  secondaryBtn: { flex: 1, paddingVertical: 12, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: afLayout.radiusButton, borderWidth: 1, borderColor: af.border },
+  secondaryText: { ...afType.secondary, color: af.textPrimary },
+  quietCard: { ...panel, paddingVertical: 16, gap: 4 },
   quietPrimary: { ...afType.body, color: af.textPrimary },
-  quietSub: { ...afType.caption, color: af.textTertiary },
+  quietSub: { ...afType.caption, color: af.textSecondary },
 });
