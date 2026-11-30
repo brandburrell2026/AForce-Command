@@ -43,16 +43,11 @@ describe('Performance blocks keep a home', () => {
   });
 });
 
-describe('Performance wiring in Profile', () => {
-  it('draws the list, or one view with a way back', () => {
-    expect(shell).toContain("<PerformanceHome onOpen={setPerformanceView} onOpenHow={() => router.push('/science')} />");
-    expect(shell).toContain('<PerformanceViewHeader view={performanceView} onBack={() => setPerformanceView(null)} />');
-    expect(shell).toContain('...PERFORMANCE_VIEW_BLOCKS[performanceView].map((name) => performanceBlocks[name])');
-    expect(shell).toMatch(/PERFORMANCE_SECTION_ORDER\.forEach\(\(name, i\) => \{\s*performanceBlocks\[name\] = tabSections\.performance\[i\];/);
-  });
-
-  it('switching section returns Performance to its list', () => {
-    expect(shell).toMatch(/const setProfileTab = useCallback\([\s\S]{0,200}setPerformanceView\(null\);/);
+describe('Performance on the one-page Profile (v7.1 S3, 2026-11-29)', () => {
+  it('places both Performance blocks on the page; the Performance list itself is not drawn', () => {
+    const order = strip(read('profilePageOrder.ts'));
+    for (const name of ['performanceProfileBlock', 'protocolToolsCard']) expect(order.match(new RegExp(`'${name}'`, 'g')), name).toHaveLength(1);
+    expect(shell).not.toContain('<PerformanceHome');
   });
 });
 

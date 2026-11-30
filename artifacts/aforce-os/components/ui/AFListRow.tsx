@@ -6,7 +6,7 @@
 import React from 'react';
 import { View, Text, Pressable, Switch, StyleSheet } from 'react-native';
 import { Icon, type IconName } from '../Icon';
-import { af, afType, afLayout } from '@/theme';
+import { af, afSwitch, afType, afLayout } from '@/theme';
 import { useAFEyebrowType } from '@/hooks/useAFEyebrowType';
 
 export interface AFListRowProps {
@@ -69,9 +69,7 @@ export function AFListRow({
         <Switch
           value={toggle.value}
           onValueChange={toggle.onValueChange}
-          trackColor={{ false: af.surfacePressed, true: af.textPrimary }}
-          thumbColor={toggle.value ? af.canvas : af.textPrimary}
-          ios_backgroundColor={af.surfacePressed}
+          {...afSwitch}
           accessibilityLabel={composedLabel}
         />
       )}

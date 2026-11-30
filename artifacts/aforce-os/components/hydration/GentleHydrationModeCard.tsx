@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { AFCard, AFPrimaryButton, AFSectionLabel } from "@/components/ui";
-import { af, afLayout, afType } from "@/theme";
+import { af, afLayout, afSwitch, afType } from "@/theme";
 import { GENTLE_HYDRATION_COPY as copy } from "@/services/gentleHydrationCopy";
 import {
   DEFAULT_GENTLE_HYDRATION_MODE,
@@ -158,7 +158,7 @@ function SettingRow({
         value={value}
         onValueChange={onChange}
         accessibilityLabel={label}
-        trackColor={{ false: af.border, true: af.red }}
+        {...afSwitch}
       />
     </View>
   );

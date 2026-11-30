@@ -60,41 +60,21 @@ function balancedDeclaration(name: string): string {
   throw new Error(`unbalanced parens in \`${name}\``);
 }
 
+import { PROFILE_PAGE_ORDER } from '../profilePageOrder';
+
 /**
- * tab id -> the block identifiers that render under it.
- * S2-10b(2): `tabSections` wires each tab to a pane render function
- * (`renderXSections(paneCtx)` in panes/<X>Pane.tsx) and each pane's
- * `return [...]` lists its blocks — the map follows that chain, so it still
- * fails if a tab loses its pane or a block is moved, duplicated, or dropped.
+ * v7.1 S3 (2026-11-29): Profile is one long page. The block names each pane
+ * builds, read from its `return [...]`, so the page test fails if a pane
+ * gains, loses or renames a block without the page placing it.
  */
-function tabSectionsMap(): Record<string, string[]> {
-  const start = CODE.indexOf('const tabSections: Record<ProfileTabId, React.ReactNode[]>');
-  if (start === -1) throw new Error('ProfileScreenV2 no longer declares `tabSections`');
-  const body = CODE.slice(start, CODE.indexOf('};', start));
-  const map: Record<string, string[]> = {};
-  for (const [, id, fn] of body.matchAll(/(\w+):\s*(render\w+Sections)\(paneCtx\)/g)) {
-    const fnStart = CODE.indexOf(`export function ${fn}(`);
-    if (fnStart === -1) throw new Error(`pane render function \`${fn}\` is not defined in the scanned panes`);
-    const retStart = CODE.indexOf('return [', fnStart);
-    if (retStart === -1) throw new Error(`\`${fn}\` no longer returns a block array`);
-    const list = CODE.slice(retStart + 'return ['.length, CODE.indexOf(']', retStart));
-    map[id] = list.split(',').map((s) => s.trim()).filter(Boolean);
-  }
-  return map;
+function paneBlocks(fn: string): string[] {
+  const fnStart = CODE.indexOf(`export function ${fn}(`);
+  if (fnStart === -1) throw new Error(`pane render function \`${fn}\` is not defined in the scanned panes`);
+  const retStart = CODE.indexOf('return [', fnStart);
+  return CODE.slice(retStart + 'return ['.length, CODE.indexOf(']', retStart)).split(',').map((x) => x.trim()).filter(Boolean);
 }
-
-/** Tab ids `VISIBLE_PROFILE_TABS` removes when developer controls are off. */
-function developerStrippedTabIds(): string[] {
-  const start = CODE.indexOf('const VISIBLE_PROFILE_TABS');
-  if (start === -1) throw new Error('ProfileScreenV2 no longer declares `VISIBLE_PROFILE_TABS`');
-  return [...CODE.slice(start, CODE.indexOf(';', start)).matchAll(/tab\.id\s*!==\s*'(\w+)'/g)].map(([, id]) => id);
-}
-
-/** Tabs an ordinary production member can actually open. */
-function memberFacingTabs(): Record<string, string[]> {
-  const stripped = new Set(developerStrippedTabIds());
-  return Object.fromEntries(Object.entries(tabSectionsMap()).filter(([id]) => !stripped.has(id)));
-}
+/** Every block an ordinary member's Profile can draw, in page order. */
+const MEMBER_PAGE: string[] = PROFILE_PAGE_ORDER.filter((n) => !/^developer\d$/.test(n));
 
 /**
  * The founder's eight sections, each mapped to the block that owns it and the
@@ -118,47 +98,51 @@ describe('ProfileScreenV2 — every founder section has exactly one headed home'
       expect(decl).toContain(`t('profile.v2.${labelKey}')`);
     });
 
-    it(`${section} appears on exactly one tab (no block is duplicated or homeless)`, () => {
-      const hosts = Object.entries(tabSectionsMap())
-        .filter(([, blocks]) => blocks.includes(block))
-        .map(([id]) => id);
-      expect(hosts, `\`${block}\` hosts`).toHaveLength(1);
+    it(`${section} appears exactly once on the page`, () => {
+      expect(PROFILE_PAGE_ORDER.filter((n) => n === block), `\`${block}\` on the page`).toHaveLength(1);
     });
 
     it(`${section} is reachable without developer controls`, () => {
-      const reachable = Object.entries(memberFacingTabs()).some(([, blocks]) => blocks.includes(block));
-      expect(reachable, `\`${block}\` is only on a developer-gated tab`).toBe(true);
+      expect(MEMBER_PAGE, `\`${block}\` is only behind developer controls`).toContain(block);
     });
   }
 
-  it('the Devices section keeps its one-line promise under the pills', () => {
+  it('every block the member panes build is placed on the page exactly once', () => {
+    const built = [
+      ...paneBlocks('renderPerformanceSections'),
+      ...paneBlocks('renderDevicesSections'),
+      ...paneBlocks('renderAccountSections'),
+      'identityBlock',
+      'gentleEntry',
+      'skinIAEntry',
+    ];
+    for (const name of built) expect(MEMBER_PAGE.filter((n) => n === name), name).toHaveLength(1);
+    expect(new Set(PROFILE_PAGE_ORDER).size).toBe(PROFILE_PAGE_ORDER.length);
+    expect(SHELL_CODE).toContain('const page = PROFILE_PAGE_ORDER.map((name) => blocks[name]);');
+  });
+
+  it('the Devices section keeps its one-line promise', () => {
     // The prototype's Profile has one header for all three sections, so the
     // separate Devices page eyebrow and title are gone; the promise stays.
     expect(SHELL_CODE).toContain("t('profile.v2.devices_promise')");
     expect(SHELL_CODE).not.toContain("t('profile.v2.devices_title')");
   });
 
-  it('CONNECTED DATA still has exactly one reachable tab home', () => {
-    const hosts = Object.entries(tabSectionsMap())
-      .filter(([, blocks]) => blocks.includes('connectedDataBlock'))
-      .map(([id]) => id);
-    expect(hosts).toEqual(['devices']);
-    expect(memberFacingTabs().devices).toContain('connectedDataBlock');
+  it('CONNECTED DATA is on the page once, inside the Devices section', () => {
+    expect(paneBlocks('renderDevicesSections')).toEqual(['connectedDataBlock', 'hardwareCard']);
+    const at = MEMBER_PAGE.indexOf('connectedDataBlock');
+    expect(MEMBER_PAGE.slice(at - 1, at + 3)).toEqual(['devicesHeader', 'connectedDataBlock', 'hardwareCard', 'devicesFooter']);
   });
 
-  it('the prototype header leads every layout; body details follow the Account sections', () => {
-    // One header for all three sections (prototype), drawn above the pills.
+  it('the header leads the page; body details sit with Performance', () => {
     expect(CODE).toContain('<ProfileHeader');
-    expect(CODE.indexOf('<ProfileHeader')).toBeLessThan(CODE.indexOf('const tabBar = ('));
-    // The body-details card keeps its label and content...
+    expect(SHELL_CODE.indexOf('<ProfileHeader')).toBeLessThan(SHELL_CODE.indexOf('const page = PROFILE_PAGE_ORDER'));
     const identity = balancedDeclaration('identityBlock');
     expect(identity).toContain("t('profile.v2.identity_label')");
     expect(identity).toContain('{profileCard}');
-    // ...and now opens from Account → Body details, never above the pills.
-    expect(CODE).toContain('const accountBlocks: Record<string, React.ReactNode> = { identityBlock, gentleEntry, skinIAEntry };');
-    expect(CODE).not.toMatch(/\{identityBlock\}[\s\S]{0,100}\{tabBar\}/);
-    expect(CODE).toMatch(/if \(devicesActive\)[\s\S]*?\{tabBar\}[\s\S]*?activeSections\.map/);
-    for (const blocks of Object.values(tabSectionsMap())) expect(blocks).not.toContain('identityBlock');
+    expect(MEMBER_PAGE.indexOf('identityBlock')).toBe(MEMBER_PAGE.indexOf('protocolToolsCard') + 1);
+    // No pills any more.
+    expect(SHELL_CODE).not.toContain('<ProfileTabBar');
   });
 });
 
@@ -244,35 +228,28 @@ describe('ProfileScreenV2 — UI that was removed rather than restyled', () => {
   });
 });
 
-describe('ProfileScreenV2 — density: fewer equal-weight cards per tab', () => {
-  // Before Wave-5: performance 7, devices 2 (three headed groups), account 6.
-  // These caps are the point of the task — raising one means re-arguing the
-  // founder's "fewer equal-weight cards" lever, not silently absorbing drift.
-  const CAPS: Record<string, number> = { performance: 2, devices: 2, account: 7 };
+describe('ProfileScreenV2 — one page, in the demo order', () => {
+  it('runs Membership first and Legal & support last, with the referral card after the plan', () => {
+    expect(MEMBER_PAGE[0]).toBe('subscriptionBlock');
+    expect(MEMBER_PAGE[MEMBER_PAGE.length - 1]).toBe('legalBlock');
+    expect(MEMBER_PAGE.indexOf('inviteCard')).toBe(MEMBER_PAGE.indexOf('subscriptionBlock') + 1);
+  });
 
-  for (const [tab, cap] of Object.entries(CAPS)) {
-    it(`the ${tab} tab carries at most ${cap} top-level groups`, () => {
-      const blocks = tabSectionsMap()[tab] ?? [];
-      expect(blocks.length, `${tab}: ${blocks.join(', ')}`).toBeLessThanOrEqual(cap);
-    });
-  }
-
-  it('the account tab runs SUBSCRIPTION first and SUPPORT last, with the referral card demoted out of the lead', () => {
-    const account = tabSectionsMap()['account'] ?? [];
-    expect(account[0]).toBe('subscriptionBlock');
-    expect(account[account.length - 1]).toBe('legalBlock');
-    // `inviteCard` used to open this tab: a referral code greeted a member who
-    // came to check their plan.
-    expect(account.indexOf('inviteCard')).toBeGreaterThan(account.indexOf('subscriptionBlock'));
+  it('keeps the demo section order: voice, hydration, performance, privacy, devices, workspaces, account', () => {
+    const order = ['notificationsBlock', 'gentleEntry', 'performanceProfileBlock', 'privacyCard', 'connectedDataBlock', 'phaseEntryRow', 'settingsBlock'];
+    const at = order.map((n) => MEMBER_PAGE.indexOf(n));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
   });
 });
 
 describe('ProfileScreenV2 — internal-only surfaces stay behind the developer strip', () => {
   it('the demo-modes card is developer-only: it activates Night Out against the REAL server session', () => {
-    expect(tabSectionsMap()['developer'] ?? []).toContain('demoModesCard');
-    for (const [id, blocks] of Object.entries(memberFacingTabs())) {
-      expect(blocks, `${id} must not expose demoModesCard`).not.toContain('demoModesCard');
-    }
+    expect(paneBlocks('renderDeveloperSections')).toEqual(['demoAccessCard', 'demoModesCard', 'developerBlock']);
+    expect(PROFILE_PAGE_ORDER.filter((n) => /^developer\d$/.test(n))).toEqual(['developer0', 'developer1', 'developer2']);
+    expect(MEMBER_PAGE).not.toContain('demoModesCard');
+    // The developer blocks are built only when developer controls are available.
+    expect(SHELL_CODE).toContain('developer: developerControlsAvailable() ? renderDeveloperSections(paneCtx) : [],');
   });
 
   it('PerformanceIdentityCard — a self-described internal verification surface — mounts inside the developer block', () => {
@@ -280,9 +257,9 @@ describe('ProfileScreenV2 — internal-only surfaces stay behind the developer s
     expect(balancedDeclaration('settingsBlock')).not.toContain('<PerformanceIdentityCard');
   });
 
-  it('the strip itself is unchanged (SS-01 — this regroup must not widen who sees developer controls)', () => {
-    expect(developerStrippedTabIds()).toEqual(['developer']);
+  it('the gate itself is unchanged (SS-01 — the one page must not widen who sees developer controls)', () => {
     expect(CODE).toMatch(/developerControlsAvailable\(\)\s*\?\s*PROFILE_TABS/);
+    expect(SHELL_CODE.match(/renderDeveloperSections\(/g)).toHaveLength(1);
   });
 });
 

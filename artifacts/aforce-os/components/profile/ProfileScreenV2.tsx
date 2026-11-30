@@ -19,7 +19,6 @@ import { af, withAlpha } from '@/theme';
 import {
   SignOutRow,
   SectionHeader,
-  ProfileTabBar,
   SnapshotCell,
   SettingRow,
   HardwareRow,
@@ -29,22 +28,18 @@ import {
   UnitPreferenceRow,
   SubscriptionPanel,
   TIER_LABELS,
-  PROFILE_TABS,
-  VISIBLE_PROFILE_TABS,
   styles,
   AURA_COLOR,
   voicePickerStyles,
-  type ProfileTabId,
 } from './profileKit';
 import { PERFORMANCE_SECTION_ORDER, renderPerformanceSections } from './panes/PerformancePane';
-import { PERFORMANCE_VIEW_BLOCKS, PerformanceHome, PerformanceViewHeader, type PerformanceViewId } from './PerformanceHome';
 
 export const PROFILE_TRADEMARK_LINE =
   'AFORCE OS™ · Beta preview · AFORCE, AFORCE OS and the N–И mark are trademarks of AFORCE Hydration, Inc.';
-import { deviceSummaries, renderDevicesSections } from './panes/DevicesPane';
-import { DevicesHome, DevicesManageHeader } from './DevicesHome';
+import { renderDevicesSections } from './panes/DevicesPane';
 import { ACCOUNT_SECTION_ORDER, renderAccountSections } from './panes/AccountPane';
-import { ACCOUNT_VIEW_BLOCKS, AccountHome, AccountViewHeader, type AccountViewId } from './AccountHome';
+import { ProfilePrivacyCard } from './ProfilePrivacyCard';
+import { PROFILE_PAGE_ORDER } from './profilePageOrder';
 import { renderDeveloperSections } from './panes/DeveloperPane';
 
 import { AFInlineErrorRow, AFStatPair } from '@/components/ui';
@@ -333,23 +328,9 @@ export function ProfileScreenV2() {
   // itself — no dispatch, no persistence — so the switch it drove reset on
   // every remount and changed nothing in between. The real control is the
   // Notification Preferences screen, one row away in the NOTIFICATIONS group.
-  // Active group on the premium tab bar. Defaults to PERFORMANCE so the
-  // user lands on engine modules / goals on first open.
-  const [profileTab, setProfileTabRaw] = useState<ProfileTabId>('performance');
-  // Which Account view is open; null is the Account list itself. Leaving the
-  // Account section always returns to the list.
-  const [accountView, setAccountView] = useState<AccountViewId | null>(null);
-  // Devices opens on the short list; "Manage devices and apps" shows the
-  // full device cards. Leaving the section returns to the list.
-  const [devicesManaging, setDevicesManaging] = useState(false);
-  // Which Performance view is open; null is the Performance list itself.
-  const [performanceView, setPerformanceView] = useState<PerformanceViewId | null>(null);
-  const setProfileTab = useCallback((tab: ProfileTabId) => {
-    setAccountView(null);
-    setDevicesManaging(false);
-    setPerformanceView(null);
-    setProfileTabRaw(tab);
-  }, []);
+  // Founder demo v7.1 (slice S3): Profile is one long page, so there is no
+  // active tab, Account view or Devices "manage" step any more. Every block
+  // that lived behind them has a section on the page (PROFILE_PAGE_ORDER).
   // Mocked OAuth state for the third-party health platforms shown in
   // the "HEALTH PLATFORMS" card. In a real build, each id would map
   // to its provider SDK / OAuth grant. Here we toggle locally so the
@@ -875,7 +856,6 @@ export function ProfileScreenV2() {
   // flags (Night Out) never make "unlock all" read as incomplete.
   const demoUnlockPayload = demoUnlockAllFlags();
   const allOn = Object.keys(demoUnlockPayload).every((k) => flags[k as keyof FeatureFlags] === demoUnlockPayload[k as keyof FeatureFlags]);
-  const devicesActive = profileTab === 'devices';
 
   return (
     <View style={styles.root}>
@@ -919,6 +899,7 @@ export function ProfileScreenV2() {
               [profileIdentity.city, profileIdentity.country].filter((p) => p.length > 0).join(', '),
               clerkUser?.createdAt ?? null,
             )}
+            email={clerkUser?.primaryEmailAddress?.emailAddress ?? null}
             editLabel={t('profile.v2.edit_a11y')}
             onEdit={() => setIsEditingProfile(true)}
           />
@@ -1188,98 +1169,58 @@ export function ProfileScreenV2() {
               whoopStatusChecked,
               whoopStatusError,
             };
-            const tabSections: Record<ProfileTabId, React.ReactNode[]> = {
+            const sections = {
               performance: renderPerformanceSections(paneCtx),
               devices: renderDevicesSections(paneCtx),
               account: renderAccountSections(paneCtx),
-              developer: renderDeveloperSections(paneCtx),
+              developer: developerControlsAvailable() ? renderDeveloperSections(paneCtx) : [],
             };
-            // Account is the prototype's short list (AccountHome). Every
-            // block that used to sit on the section — and body details,
-            // Gentle hydration and the internal Skin entry — is filed under
-            // one of its views, unchanged.
-            const accountBlocks: Record<string, React.ReactNode> = { identityBlock, gentleEntry, skinIAEntry };
+            // Every block the panes build, by name, so the page can place each
+            // one exactly once (PROFILE_PAGE_ORDER; a test checks the count).
+            const blocks: Record<string, React.ReactNode> = { identityBlock, gentleEntry, skinIAEntry };
             ACCOUNT_SECTION_ORDER.forEach((name, i) => {
-              accountBlocks[name] = tabSections.account[i];
+              blocks[name] = sections.account[i];
             });
-            // Performance is the prototype's short list (PerformanceHome);
-            // its two blocks are filed under its views, unchanged.
-            const performanceBlocks: Record<string, React.ReactNode> = {};
             PERFORMANCE_SECTION_ORDER.forEach((name, i) => {
-              performanceBlocks[name] = tabSections.performance[i];
+              blocks[name] = sections.performance[i];
             });
-            const activeSections =
-              profileTab === 'account'
-                ? accountView
-                  ? [
-                      <AccountViewHeader view={accountView} onBack={() => setAccountView(null)} />,
-                      ...ACCOUNT_VIEW_BLOCKS[accountView].map((name) => accountBlocks[name]),
-                    ]
-                  : [<AccountHome
-                      onOpen={setAccountView}
-                      onOpenCircle={() => router.push('/competition')}
-                      onOpenRemembers={remembersOn ? () => router.push('/remembers' as never) : undefined}
-                      remembersSummary={remembersSummary(lessonState.learningOn, lessonState.lessons.length)}
-                    />]
-                : profileTab === 'performance'
-                  ? performanceView
-                    ? [
-                        <PerformanceViewHeader view={performanceView} onBack={() => setPerformanceView(null)} />,
-                        ...PERFORMANCE_VIEW_BLOCKS[performanceView].map((name) => performanceBlocks[name]),
-                      ]
-                    : [<PerformanceHome onOpen={setPerformanceView} onOpenHow={() => router.push('/science')} />]
-                  : tabSections[profileTab];
-            const tabBar = (
-              <ProfileTabBar active={profileTab} onChange={setProfileTab} />
-            );
-
-            // The approved Devices composition is its own destination, not a
-            // subsection under the Commander identity card. Keep the same
-            // provider truth and tab state, but let Devices lead immediately.
-            if (devicesActive) {
-              return (
-                <>
-                  {tabBar}
-                  {devicesManaging ? (
-                    <>
-                      <DevicesManageHeader onBack={() => setDevicesManaging(false)} />
-                      <Text style={styles.devicePagePromise}>{t('profile.v2.devices_promise')}</Text>
-                      {activeSections.map((node, i) => (
-                        <React.Fragment key={`devices-${i}`}>{node}</React.Fragment>
-                      ))}
-                    </>
-                  ) : (
-                    <DevicesHome
-                      rows={whoopStatusChecked && garminStatusChecked ? deviceSummaries(paneCtx) : null}
-                      onManage={() => setDevicesManaging(true)}
-                    />
-                  )}
-                </>
-              );
-            }
-
-            if (layout.isWide) {
-              // Two-column wide layout: the pills on the left, the active
-              // section's content on the right.
-              return (
-                <View style={styles.twoCol} testID="profile-two-col">
-                  <View style={[styles.col, styles.colLeft]}>{tabBar}</View>
-                  <View style={[styles.col, styles.colRight]} testID="profile-right-col">
-                    {activeSections.map((node, i) => (
-                      <React.Fragment key={`wide-${profileTab}-${i}`}>{node}</React.Fragment>
-                    ))}
-                  </View>
-                </View>
-              );
-            }
-
-            return (
+            const [connectedDataBlock, hardwareCard] = sections.devices;
+            blocks.connectedDataBlock = connectedDataBlock;
+            blocks.hardwareCard = hardwareCard;
+            sections.developer.forEach((node, i) => {
+              blocks[`developer${i}`] = node;
+            });
+            // The v7.1 sections that the panes do not label themselves.
+            blocks.privacyCard = (
               <>
-                {tabBar}
-                {activeSections.map((node, i) => (
-                  <React.Fragment key={`narrow-${profileTab}-${i}`}>{node}</React.Fragment>
-                ))}
+                <SectionHeader label="PRIVACY AND YOUR DATA" />
+                <ProfilePrivacyCard
+                  onOpenCircle={() => router.push('/competition')}
+                  onOpenRemembers={remembersOn ? () => router.push('/remembers' as never) : undefined}
+                  remembersSummary={remembersSummary(lessonState.learningOn, lessonState.lessons.length)}
+                />
               </>
+            );
+            blocks.devicesHeader = (
+              <>
+                <SectionHeader label="DEVICES" />
+                <Text style={styles.devicePagePromise}>{t('profile.v2.devices_promise')}</Text>
+              </>
+            );
+            blocks.devicesFooter = (
+              <Text style={styles.devicePagePromise} testID="profile-devices-zero">
+                Everything works with zero devices.
+              </Text>
+            );
+            blocks.hydrationHeader = gentleEntry ? <SectionHeader label="HYDRATION" /> : null;
+            blocks.workspacesHeader = blocks.phaseEntryRow ? <SectionHeader label="WORKSPACES" /> : null;
+            const page = PROFILE_PAGE_ORDER.map((name) => blocks[name]);
+            return (
+              <View style={layout.isWide ? styles.colRight : undefined} testID="profile-page">
+                {page.map((node, i) => (
+                  <React.Fragment key={`profile-${PROFILE_PAGE_ORDER[i]}`}>{node}</React.Fragment>
+                ))}
+              </View>
             );
           })()}
           {/* Spec v1.8.2 Part 8.6 (decision C5): the one Profile use of the

@@ -22,7 +22,7 @@ import { useRouter } from 'expo-router';
 
 import { GradientBackground } from '@/components/GradientBackground';
 import { WhoopSnapshotCard } from '@/components/WhoopSnapshotCard';
-import { af } from '@/theme';
+import { af, afSwitch } from '@/theme';
 import {
   SignOutRow,
   SectionHeader,
@@ -298,9 +298,7 @@ export function renderAccountSections(ctx: ProfilePaneCtx): React.ReactNode[] {
           <Switch
             value={voiceCoachEnabled}
             onValueChange={setVoiceCoachEnabled}
-            trackColor={{ false: af.surfacePressed, true: af.textPrimary }}
-            thumbColor={voiceCoachEnabled ? af.canvas : af.textPrimary}
-            ios_backgroundColor={af.surfacePressed}
+            {...afSwitch}
             testID="profile-voice-coach-toggle"
             accessibilityLabel={t('profile.voice_section.row_label')}
           />
