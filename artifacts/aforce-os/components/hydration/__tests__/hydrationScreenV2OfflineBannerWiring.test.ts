@@ -36,12 +36,13 @@ describe('HydrationScreenV2 — offline intake outbox visibility (RC-1 Wave-2B, 
     expect(CODE).toMatch(
       /<AFOfflineBanner\s+pendingCount=\{outboxPendingCount\}\s+hasFailedItem=\{outboxHasFailedItem\}\s*\/>/,
     );
-    // Black Issue (PR 3): the screen head is AFMasthead now; slicing from a
-    // literal that no longer exists made this lock pass vacuously.
-    const headStart = CODE.indexOf('<HydrationHero');
-    expect(headStart, 'the screen must open with the HydrationHero head').toBeGreaterThan(-1);
-    const topBarToBanner = CODE.slice(headStart, CODE.indexOf('<AFOfflineBanner'));
-    // Nothing else sits between the top bar and the banner.
-    expect(topBarToBanner).not.toMatch(/<AFCard/);
+    // v7.1 S2 (2026-11-29): the banner is the view's `notice`, drawn right
+    // under the title and above the Confirmed card.
+    const headStart = CODE.indexOf('<HydrationV71');
+    expect(headStart, 'the screen must open with the HydrationV71 view').toBeGreaterThan(-1);
+    expect(CODE.slice(headStart)).toMatch(/^<HydrationV71\s+titleAccessory=\{[^\n]*\}\s+notice=\{<AFOfflineBanner/);
+    const view = readFileSync(join(__dirname, '..', 'HydrationV71.tsx'), 'utf8');
+    expect(view.indexOf('{p.notice}')).toBeGreaterThan(view.indexOf('</Text>'));
+    expect(view.indexOf('{p.notice}')).toBeLessThan(view.indexOf('<AFCard'));
   });
 });

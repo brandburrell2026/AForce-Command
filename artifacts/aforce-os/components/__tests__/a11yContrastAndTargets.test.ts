@@ -148,13 +148,14 @@ describe('charts + rings always leave a text alternative', () => {
     expect(progressRing).not.toMatch(/accessibilityElementsHidden\s*\n\s*importantForAccessibility="no-hide-descendants"/);
   });
 
-  it('the Hydration intake ring names itself', () => {
-    // The only consumer that hid a real reading. Its `{pct}%` was unreachable.
-    const ringBlock = hydration.slice(
-      hydration.indexOf('<HydrationHero'),
-      hydration.indexOf('</HydrationHero>'),
-    );
-    expect(ringBlock).toContain("t('hydration.v2.ring_a11y'");
+  it('the Hydration readings name themselves', () => {
+    // v7.1 S2 (2026-11-29): the tab has no ring now. Its two readings, the
+    // confirmed ounces and the HydroState read-out, each carry a spoken name.
+    const view = read('components/hydration/HydrationV71.tsx');
+    expect(view).toContain('accessibilityLabel={`Confirmed today, ${p.confirmedOz} ounces`}');
+    expect(view).toMatch(/testID="hydration-state-track"/);
+    expect(view).toMatch(/`HydroState \$\{p\.hydroState\.title\}\. One of \$\{segLabel\}\.`/);
+    expect(hydration).toContain('<HydrationV71');
   });
 });
 
