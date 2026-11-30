@@ -31,6 +31,7 @@ import {
   drinkSheetNote,
   hydroStateCard,
   justSavedLine,
+  sheetRoute,
   tileCountsAsWater,
   todayRows,
 } from '../hydrationV71Logic';
@@ -109,9 +110,16 @@ describe('Today list', () => {
 });
 
 describe('Log a drink: honesty lines', () => {
-  it('only Water moves HydroState today (founder decision C1)', () => {
+  it('Water and AFORCE move HydroState; Coffee and Other are saved only (C1; AFORCE decided 2026-11-29)', () => {
     expect(tileCountsAsWater('water')).toBe(true);
-    for (const k of ['aforce', 'coffee', 'other'] as const) expect(tileCountsAsWater(k)).toBe(false);
+    expect(tileCountsAsWater('aforce')).toBe(true);
+    for (const k of ['coffee', 'other'] as const) expect(tileCountsAsWater(k)).toBe(false);
+  });
+  it('AFORCE counts its ounces 1:1 as water, tagged AFORCE; water carries no tag', () => {
+    expect(sheetRoute('aforce', 12)).toEqual({ kind: 'water', oz: 12, tag: { displayNameOverride: 'AFORCE', categoryId: 'aforce' } });
+    expect(sheetRoute('water', 16)).toEqual({ kind: 'water', oz: 16 });
+    expect(sheetRoute('coffee', 8)).toEqual({ kind: 'recorded', categoryId: 'coffee_or_tea', oz: 8 });
+    expect(sheetRoute('other', 200)).toEqual({ kind: 'recorded', categoryId: 'custom', oz: 64 });
   });
   it('says what will happen for the chosen drink, and alcohol only in Social', () => {
     expect(drinkSheetNote('water')).toBe('Logged only when you confirm. Alcohol is logged only in Social, if you choose.');
@@ -119,6 +127,8 @@ describe('Log a drink: honesty lines', () => {
     expect(confirmLabel('water', 12)).toBe('Confirm 12 oz water');
     expect(confirmLabel('aforce', 99)).toBe('Confirm 64 oz AFORCE');
     expect(justSavedLine('coffee', 8)).toBe('8 oz coffee saved to your log. Not counted yet.');
+    expect(justSavedLine('aforce', 12)).toBe('12 oz AFORCE logged.');
+    expect(drinkSheetNote('aforce')).toBe(drinkSheetNote('water'));
   });
   it('the sheet has no alcohol choice', () => {
     const src = readFileSync(join(__dirname, '..', 'hydrationV71Logic.ts'), 'utf8');

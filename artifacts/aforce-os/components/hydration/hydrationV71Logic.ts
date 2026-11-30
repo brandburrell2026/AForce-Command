@@ -11,13 +11,17 @@
  * - D10: no history chart on the tab; a plain row, named by the history
  *   screen's own title, keeps it reachable.
  * - Amounts: 8 / 12 / 16 oz up front, with the ±2 oz stepper (4–64 oz) kept.
+ * - AFORCE from this sheet counts as water (Brandon, 2026-11-29): its ounces
+ *   go to the scored intake 1:1, tagged AFORCE so the log names it. This is
+ *   one of the "own surfaces" `drinkRoute` leaves AFORCE to; the sheet does
+ *   not know which AFORCE product it was, so no product effect is claimed.
  *
  * Nothing here logs, scores or changes a target. No status colour.
  */
 import type { PerformanceLevel } from '@/types';
 import type { HomeEvidenceState } from '@/components/home/homeBaselineState';
 import { homeClock } from '@/components/home/cinematic/homeCinematicLogic';
-import { countsAsWater } from '@/utils/hydration/drinkRoute';
+import { drinkRoute } from '@/utils/hydration/drinkRoute';
 
 // ─── HydroState card ──────────────────────────────────────────────────────────
 
@@ -131,9 +135,9 @@ export const TODAY_EMPTY = 'Nothing logged yet. Logs only count once you confirm
 export type DrinkTileKey = 'water' | 'aforce' | 'coffee' | 'other';
 
 /**
- * The four tiles. `categoryId` is what the drink router reads: only plain
- * water reaches HydroState today (founder decision C1); the others are saved
- * to the drink log until their own rule is approved.
+ * The four tiles. Water and AFORCE reach HydroState; Coffee and Other are
+ * saved to the drink log until their own rule is approved (founder decision
+ * C1). `sheetRoute` decides; nothing else does.
  */
 export const DRINK_TILES: ReadonlyArray<{ key: DrinkTileKey; label: string; categoryId: string; noun: string }> = [
   { key: 'water', label: 'Water', categoryId: 'water', noun: 'water' },
@@ -155,8 +159,20 @@ export function drinkTile(key: DrinkTileKey) {
   return DRINK_TILES.find((t) => t.key === key)!;
 }
 
+export type SheetRoute =
+  | { kind: 'water'; oz: number; tag?: { displayNameOverride: string; categoryId: string } }
+  | { kind: 'recorded'; categoryId: string; oz: number };
+
+/** Which rail a confirmed tile takes. AFORCE counts as water, tagged AFORCE. */
+export function sheetRoute(key: DrinkTileKey, oz: number): SheetRoute {
+  const tile = drinkTile(key);
+  const amount = clampDrinkOz(oz);
+  if (key === 'aforce') return { kind: 'water', oz: amount, tag: { displayNameOverride: tile.label, categoryId: tile.categoryId } };
+  return drinkRoute({ categoryId: tile.categoryId, enteredOz: amount });
+}
+
 /** True when this tile moves HydroState today. */
-export const tileCountsAsWater = (key: DrinkTileKey) => countsAsWater(drinkTile(key).categoryId);
+export const tileCountsAsWater = (key: DrinkTileKey) => sheetRoute(key, DRINK_DEFAULT_OZ).kind === 'water';
 
 export function confirmLabel(key: DrinkTileKey, oz: number): string {
   return `Confirm ${clampDrinkOz(oz)} oz ${drinkTile(key).noun}`;

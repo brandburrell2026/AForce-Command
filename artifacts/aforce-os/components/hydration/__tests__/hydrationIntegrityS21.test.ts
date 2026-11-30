@@ -61,11 +61,12 @@ describe('S2-1.1 — no intake without an explicit quantity', () => {
     }
   });
 
-  it("the screen's ONLY intake write takes the member's sheet amount, routed by drinkRoute", () => {
+  it("the screen's ONLY intake write takes the member's sheet amount, routed by sheetRoute", () => {
     const calls = hydration.match(/logIntake\('water'/g) ?? [];
     expect(calls).toHaveLength(1);
+    // `...route.tag` only names an AFORCE log; the amount is the member's.
     expect(hydration).toMatch(
-      /confirmDrink[\s\S]{0,900}?drinkRoute\(\{ categoryId: choice\.categoryId, enteredOz: oz \}\)[\s\S]{0,600}?logIntake\('water',\s*\{\s*ozOverride:\s*route\.oz,\s*source:\s*'hydration'\s*\}\)/,
+      /confirmDrink[\s\S]{0,900}?sheetRoute\(tile, oz\)[\s\S]{0,600}?logIntake\('water',\s*\{\s*ozOverride:\s*route\.oz,\s*source:\s*'hydration',\s*\.\.\.route\.tag\s*\}\)/,
     );
     // Only Confirm reaches it: the sheet's onConfirm is the one way in.
     expect(hydration).toMatch(/<LogDrinkSheet[\s\S]{0,200}?onConfirm=\{confirmDrink\}/);
@@ -78,8 +79,9 @@ describe('S2-1.2 — Home keeps the canonical picker write; Hydration keeps the 
     expect(home).toMatch(/<WaterAmountModal[\s\S]{0,200}?onConfirm=\{confirmWaterAmount\}/);
   });
 
-  it('a drink that is not plain water never reaches the scored intake', () => {
-    // founder decision C1: only plain water moves HydroState today.
+  it('Coffee and Other never reach the scored intake (AFORCE counts as water)', () => {
+    // founder decision C1; AFORCE from this sheet counts as water (Brandon,
+    // 2026-11-29). The routing itself is unit-tested in hydrationV71.render.
     expect(hydration).toMatch(/if \(route\.kind === 'water'\) \{[\s\S]{0,600}?logIntake\('water'[\s\S]{0,800}?\} else \{[\s\S]{0,200}?postRecordedDrink\(/);
   });
 

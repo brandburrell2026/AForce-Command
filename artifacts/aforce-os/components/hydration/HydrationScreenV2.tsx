@@ -11,11 +11,12 @@
  *
  * Writing rules, unchanged in spirit from S2-1 / RP-6:
  * - Nothing is logged until the member confirms in the sheet.
- * - Plain water goes through the store's one guarded `logIntake`
+ * - Plain water, and AFORCE (counted as water, Brandon 2026-11-29, tagged
+ *   AFORCE), go through the store's one guarded `logIntake`
  *   (`source: 'hydration'`), and its success state is mounted HERE.
- *   Every other drink is saved to the private drink log
- *   (`postRecordedDrink`, idempotent per drink) and never moves HydroState
- *   (founder decision C1, `drinkRoute`).
+ *   Coffee and Other are saved to the private drink log
+ *   (`postRecordedDrink`, idempotent per drink) and never move HydroState
+ *   (founder decision C1). `sheetRoute` decides.
  * - Undo takes back exactly the one save it names: `undoIntake` for water
  *   (server correction, cannot reverse twice), `removeRecordedDrink` for a
  *   saved drink (safe to repeat). An offline-queued water has no server id
@@ -41,7 +42,6 @@ import { useIntakeOutboxStore, selectPendingCount, selectHasFailedItem } from '@
 import { CycleSuccessOverlay } from '@/components/CycleSuccessOverlay';
 import { fireMoment } from '@/services/haptics';
 import { postRecordedDrink, removeRecordedDrink } from '@/services/realApi';
-import { drinkRoute } from '@/utils/hydration/drinkRoute';
 import { countRealHistoryEntries, resolveHomeEvidence } from '@/components/home/homeBaselineState';
 import { isSkinIAAccessAllowed, useSkinIACohortAccess } from '@/services/skiniaCohortAccess';
 import { useRecordedDrinks } from '@/hooks/useRecordedDrinks';
@@ -49,7 +49,7 @@ import type { FluidType } from '@/types';
 import type { IntakeSource } from '@/services/intakeSource';
 import { HydrationV71 } from './HydrationV71';
 import { LogDrinkSheet } from './LogDrinkSheet';
-import { drinkTile, hydroStateCard, justSavedLine, todayRows, type DrinkTileKey } from './hydrationV71Logic';
+import { drinkTile, hydroStateCard, justSavedLine, sheetRoute, todayRows, type DrinkTileKey } from './hydrationV71Logic';
 
 /** Side gutter of the Hydration tab, as in the reference (20pt). */
 export const HYDRATION_GUTTER = 20;
@@ -57,7 +57,14 @@ export const HYDRATION_GUTTER = 20;
 interface HydrationActions {
   logIntake: (
     fluidType: FluidType,
-    opts?: { silent?: boolean; ozOverride?: number; flavorLabel?: string; source?: IntakeSource },
+    opts?: {
+      silent?: boolean;
+      ozOverride?: number;
+      flavorLabel?: string;
+      source?: IntakeSource;
+      displayNameOverride?: string;
+      categoryId?: string;
+    },
   ) => Promise<string | null>;
   undoIntake: (cycleResultId: string) => Promise<boolean>;
   dismissSuccess: () => void;
@@ -120,13 +127,13 @@ export function HydrationScreenV2() {
       savingRef.current = true;
       setSaving(true);
       const choice = drinkTile(tile);
-      const route = drinkRoute({ categoryId: choice.categoryId, enteredOz: oz });
+      const route = sheetRoute(tile, oz);
       try {
         if (route.kind === 'water') {
           confirmInFlightRef.current = true;
           setSheetOpen(false);
           // `silent` deliberately not passed; the success overlay below renders the confirmation.
-          const cycleId = await logIntake('water', { ozOverride: route.oz, source: 'hydration' });
+          const cycleId = await logIntake('water', { ozOverride: route.oz, source: 'hydration', ...route.tag });
           // null: a guard, a failure (the store alerts) or an offline queue
           // (the banner says so). Nothing is claimed here in those cases.
           if (cycleId) {
@@ -227,7 +234,7 @@ export function HydrationScreenV2() {
       id: e.id,
       oz: e.oz,
       loggedAt: e.loggedAt,
-      title: t(`hydration.v2.${FLUID_KEY[e.fluidType] ?? 'fluid_default'}`),
+      title: e.categoryId === 'aforce' ? drinkTile('aforce').label : t(`hydration.v2.${FLUID_KEY[e.fluidType] ?? 'fluid_default'}`),
     })),
     saved: recorded.drinks,
     now: new Date(),
