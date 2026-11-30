@@ -91,7 +91,9 @@ describe('wiring', () => {
   it('the question is optional and skipped entirely where the gate is off', () => {
     expect(ONBOARDING).toContain("const afterName: Step = prepAvailable ? 'prep' : 'goal';");
     expect(ONBOARDING).toContain("step === 'prep' ||");
-    expect(ONBOARDING).toContain("setPrep(selected ? null : opt.value)");
+    // v7.1 S7: tiles (OnboardingV71.PrepTiles); tapping the chosen one clears it.
+    expect(ONBOARDING).toContain('setPrep(v as FirstMomentChoice | null);');
+    expect(readFileSync(join(__dirname, '..', '..', 'components', 'onboarding', 'OnboardingV71.tsx'), 'utf8')).toContain('onPress={() => onChoose(on ? null : tile.value)}');
     expect(ONBOARDING).toMatch(/step === 'prep' && prep == null\s*\? t\('onboarding\.v2\.prep_later'\)/);
   });
 

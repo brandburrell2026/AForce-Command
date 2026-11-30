@@ -9,6 +9,10 @@
  *   - The photograph behind it shows in internal builds only (see
  *     utils/worldPhoto.ts); elsewhere the screen sits on the app's own canvas.
  *   - No word-by-word entrance. The copy is simply there.
+ *   - Founder demo v7.1 (slice S7): the red mono eyebrow, the 37pt title and
+ *     an outlined "I have an account". No Workspaces chips: a signed-out
+ *     person cannot enter one (Brandon, 2026-11-29, D5). The copy is the
+ *     approved copy, unchanged.
  */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -108,10 +112,10 @@ const styles = StyleSheet.create({
   spacer: { flex: 1, minHeight: 24 },
   eyebrow: {
     fontFamily: 'IBMPlexMono_400Regular', fontSize: 11, lineHeight: 14, letterSpacing: 2,
-    color: af.textSecondary, marginBottom: 10,
+    color: af.redText, marginBottom: 10,
   },
   headline: {
-    fontFamily: 'Inter_600SemiBold', fontSize: 36, lineHeight: 39, letterSpacing: -0.72,
+    fontFamily: 'Inter_600SemiBold', fontSize: 37, lineHeight: 38.5, letterSpacing: -1.1,
     color: af.textPrimary,
   },
   sub: {
@@ -123,7 +127,10 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20,
   },
   buttonText: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: af.onPrimaryFill },
-  textButton: { minHeight: 52, alignItems: 'center', justifyContent: 'center' },
+  textButton: {
+    minHeight: 52, borderRadius: 999, borderWidth: 1, borderColor: af.border,
+    alignItems: 'center', justifyContent: 'center', marginTop: 12, marginBottom: 14,
+  },
   textButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: af.textPrimary },
   pressed: { opacity: 0.85 },
   note: {
