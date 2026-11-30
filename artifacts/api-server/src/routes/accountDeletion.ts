@@ -91,8 +91,19 @@ import {
 } from "@workspace/db";
 import {
   destructiveGuards,
+  enforceAllowedOrigin,
   type DestructiveRouteDeps,
 } from "../middlewares/destructiveGuards";
+import { requireRealAuth } from "../middlewares/requireRealAuth";
+import { clerkClient } from "@clerk/express";
+import { getUncachableStripeClient } from "../lib/stripeClient";
+import {
+  createAccountDeletionBilling,
+  createAccountDeletionSignIn,
+  SubscriptionCancelError,
+  type AccountDeletionBilling,
+  type AccountDeletionSignIn,
+} from "../lib/accountDeletionExternal";
 
 /** Minimal token-store surface this route needs — any provider's
  *  `{Whoop,Garmin,Oura,Strava}TokenStore` satisfies this. Re-exported
@@ -159,16 +170,22 @@ export interface AccountDeletionDeps
    * to exactly "true". See `fullAccountDeletionEnabled`.
    */
   fullDeletionEnabled?: () => boolean;
+  /**
+   * Stage 3: Stripe. Read before anything changes, then cancel. Absent means
+   * `POST /delete` answers 503: deletion never runs without the billing step.
+   */
+  billing?: AccountDeletionBilling;
+  /** Stage 3: the Clerk sign-in user. Absent means `POST /delete` answers 503. */
+  signIn?: AccountDeletionSignIn;
 }
 
 /**
  * `POST /delete` stays OFF until this is set to exactly "true".
  *
- * It is off by default on purpose. This endpoint removes the member's data
- * but does not yet delete the sign-in account or cancel a subscription
- * (stage 3), so switching it on early would leave a member with no data and
- * a live subscription. It also waits on the second founder sign-off (K-3)
- * and counsel review of the registry's flagged rows.
+ * It is off by default on purpose. Stage 3 (sign-in deletion and Stripe
+ * cancellation) is built, but switching it on waits on the second founder
+ * sign-off (K-3, Julius) and counsel review of the registry's 14 flagged
+ * rows. Only Brandon sets it.
  */
 export function fullAccountDeletionEnabled(): boolean {
   return process.env["ACCOUNT_FULL_DELETION_ENABLED"] === "true";
@@ -239,10 +256,57 @@ export function buildAccountDeletionRouter(deps: AccountDeletionDeps): IRouter {
     },
   );
 
-  // Full account deletion (SS-04 stage 2). Irreversible. Guarded by the same
-  // origin allow-list, rate limit and real-auth check as the health-data
+  const fullDeletionAvailable = (): boolean =>
+    (deps.fullDeletionEnabled ?? fullAccountDeletionEnabled)() &&
+    Boolean(deps.runFullDeletionInTransaction && deps.billing && deps.signIn);
+
+  // Preview: whether deletion is available, and what it will do to billing,
+  // so the app's confirm screen claims only what will happen. Reads only.
+  router.get(
+    "/delete",
+    enforceAllowedOrigin,
+    deps.destructiveAuth ?? requireRealAuth,
+    async (req, res): Promise<void> => {
+      const userId = req.userId;
+      if (!userId) {
+        res.status(401).json({ error: "unauthorized" });
+        return;
+      }
+      if (!fullDeletionAvailable() || !deps.billing) {
+        res.status(200).json({ available: false });
+        return;
+      }
+      try {
+        const billing = await deps.billing.describe(userId);
+        res.status(200).json({
+          available: true,
+          stripeSubscriptionActive: billing.stripeActive,
+          shopifySubscriptionActive: billing.shopifyActive,
+        });
+      } catch (err) {
+        req.log?.error({ err: errName(err) }, "accountDeletion:preview failed");
+        res.status(502).json({ error: "account_deletion_preview_failed" });
+      }
+    },
+  );
+
+  // Full account deletion (SS-04 stages 2 + 3). Irreversible. Guarded by the
+  // same origin allow-list, rate limit and real-auth check as the health-data
   // purge, with a tighter bucket, an explicit confirmation in the body, and
   // an off-by-default switch.
+  //
+  // Order, and what a failure at each step leaves:
+  //   1. Stripe: cancel live subscriptions. This must come first, because the
+  //      only link to the Stripe customer is the account row step 2 deletes.
+  //      Failure: 502, no data deleted, sign-in kept.
+  //   2. Data: one transaction. Failure: 500, no data deleted; the body says
+  //      whether step 1 already cancelled a subscription.
+  //   3. Clerk: delete the sign-in user. Failure: 502, data deleted, sign-in
+  //      kept. The session is still valid, so the member can retry: step 1
+  //      finds nothing to cancel, step 2 finds nothing to delete, step 3 runs
+  //      again. Clerk answering 404 counts as deleted.
+  // Every body names each step's outcome, so the app never shows a deletion
+  // that did not happen.
   router.post(
     "/delete",
     ...destructiveGuards({
@@ -259,8 +323,9 @@ export function buildAccountDeletionRouter(deps: AccountDeletionDeps): IRouter {
         res.status(401).json({ error: "unauthorized" });
         return;
       }
-      const enabled = (deps.fullDeletionEnabled ?? fullAccountDeletionEnabled)();
-      if (!enabled || !deps.runFullDeletionInTransaction) {
+      const runFull = deps.runFullDeletionInTransaction;
+      const { billing, signIn } = deps;
+      if (!fullDeletionAvailable() || !runFull || !billing || !signIn) {
         res.status(503).json({ error: "account_deletion_unavailable" });
         return;
       }
@@ -269,8 +334,33 @@ export function buildAccountDeletionRouter(deps: AccountDeletionDeps): IRouter {
         res.status(400).json({ error: "confirmation_required" });
         return;
       }
+
+      // 1. Billing. Shopify is read first: its email link goes with the account row.
+      let shopifyActive = false;
+      let cancelled = 0;
       try {
-        const result = await deps.runFullDeletionInTransaction(userId);
+        shopifyActive = (await billing.describe(userId)).shopifyActive;
+        cancelled = (await billing.cancelStripeSubscriptions(userId)).cancelled;
+      } catch (err) {
+        const partial = err instanceof SubscriptionCancelError ? err.cancelled : 0;
+        req.log?.error(
+          { userId, err: errName(err), cancelled: partial },
+          "accountDeletion:delete billing step failed; no data removed",
+        );
+        res.status(502).json({
+          error: "subscription_cancel_failed",
+          subscriptionCancelled: partial > 0,
+          dataDeleted: false,
+          signInAccountDeleted: false,
+        });
+        return;
+      }
+
+      // 2. Data, all-or-nothing.
+      let accountRowDeleted: boolean;
+      try {
+        const result = await runFull(userId);
+        accountRowDeleted = result.accountRowDeleted;
         if (result.skippedTables.length > 0) {
           req.log?.warn(
             { skippedTables: result.skippedTables },
@@ -278,30 +368,54 @@ export function buildAccountDeletionRouter(deps: AccountDeletionDeps): IRouter {
           );
         }
         req.log?.info(
-          {
-            userId,
-            tablesPurged: Object.keys(result.purged).length,
-            accountRowDeleted: result.accountRowDeleted,
-          },
-          "accountDeletion:delete complete",
+          { userId, tablesPurged: Object.keys(result.purged).length, accountRowDeleted },
+          "accountDeletion:delete data removed",
         );
-        res.status(200).json({
-          ok: true,
-          status: "deleted",
-          // False on a repeat call: there was nothing left to remove.
-          accountRowDeleted: result.accountRowDeleted,
-          // Stage 3. Until it ships the sign-in account and any subscription
-          // are untouched, and the response says so rather than implying otherwise.
-          signInAccountDeleted: false,
-          subscriptionCancelled: false,
-        });
       } catch (err) {
         req.log?.error(
           { userId, err: errName(err) },
           "accountDeletion:delete failed; nothing was removed",
         );
-        res.status(500).json({ error: "account_delete_failed" });
+        res.status(500).json({
+          error: "account_delete_failed",
+          subscriptionCancelled: cancelled > 0,
+          dataDeleted: false,
+          signInAccountDeleted: false,
+        });
+        return;
       }
+
+      // 3. Sign-in.
+      try {
+        const outcome = await signIn.deleteUser(userId);
+        req.log?.info({ userId, outcome }, "accountDeletion:delete sign-in removed");
+      } catch (err) {
+        req.log?.error(
+          { userId, err: errName(err) },
+          "accountDeletion:delete sign-in step failed; data already removed",
+        );
+        res.status(502).json({
+          error: "sign_in_delete_failed",
+          subscriptionCancelled: cancelled > 0,
+          dataDeleted: true,
+          signInAccountDeleted: false,
+          shopifySubscriptionActive: shopifyActive,
+        });
+        return;
+      }
+
+      res.status(200).json({
+        ok: true,
+        status: "deleted",
+        // False on a repeat call: there was nothing left to remove.
+        accountRowDeleted,
+        dataDeleted: true,
+        signInAccountDeleted: true,
+        // True only when this request cancelled a Stripe subscription.
+        subscriptionCancelled: cancelled > 0,
+        // Not cancelled by this server (D3); the app tells the member.
+        shopifySubscriptionActive: shopifyActive,
+      });
     },
   );
 
@@ -403,6 +517,11 @@ export function buildDefaultAccountDeletionDeps(
     authStateDb: createAccountDeletionAuthStateDb(db),
     healthRecordsRepo: createHealthRecordsRepo(db),
     log,
+    billing: createAccountDeletionBilling({
+      db,
+      stripeSubscriptions: async () => (await getUncachableStripeClient()).subscriptions,
+    }),
+    signIn: createAccountDeletionSignIn(() => clerkClient.users),
     // All-or-nothing: every step below runs against `tx`, so a step
     // throwing rolls back everything already done in the same call.
     // `runAccountDeletionCascade` (`@workspace/db`) is the single
