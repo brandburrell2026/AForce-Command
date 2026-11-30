@@ -47,11 +47,12 @@ export function AFCard({
     return (
       <Pressable
         onPress={onPress}
+        disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ selected, disabled }}
         testID={testID}
-        style={({ pressed }) => [base, pressed && styles.pressed]}
+        style={({ pressed }) => [base, pressed && !disabled && styles.pressed]}
       >
         {children}
       </Pressable>

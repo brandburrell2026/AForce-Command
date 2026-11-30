@@ -107,5 +107,5 @@ const styles = StyleSheet.create({
   title: { ...afType.body, color: af.textPrimary },
   subtitle: { ...afType.caption, color: af.textTertiary },
   // Trailing meta is mono furniture ("32 OZ", "11:00 AM") in the Black Issue.
-  value: { ...afType.eyebrow, color: af.textSecondary },
+  value: { ...afType.eyebrow, color: af.textSecondary, maxWidth: '40%', flexShrink: 1, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });
