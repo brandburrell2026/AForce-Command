@@ -12,7 +12,9 @@
  *
  * Locked here, per the founder's S2-1 requirements:
  *   1. No intake can be created without an explicit member-chosen quantity.
- *   2. Hydration and Home use the same canonical write behavior.
+ *   2. Hydration and Home use the same canonical write behavior. (v7.1 S2,
+ *      2026-11-29: Hydration's amount comes from LogDrinkSheet instead of
+ *      WaterAmountModal; the guarantees below are the same.)
  *   3. A success state cannot strand Home's CTA: every non-silent intake
  *      writer mounts the overlay that renders and dismisses that state.
  *   4. One confirmation creates one durable event (synchronous double-tap
@@ -46,38 +48,41 @@ describe('S2-1.1 — no intake without an explicit quantity', () => {
     expect(hydration).not.toMatch(/engine\.command\.action/);
   });
 
-  it('the manual-log button opens the picker and writes nothing', () => {
-    // The button lives in HydrationHero now (prototype layout); the screen
-    // hands it the open-only picker and nothing else.
-    const hero = hydration.slice(hydration.indexOf('<HydrationHero'), hydration.indexOf('</HydrationHero>'));
-    expect(read('components/hydration/cinematic/HydrationHero.tsx')).toContain('testID="hydration-log-manually"');
-    expect(hero).toContain('onLog={openWaterPicker}');
-    expect(hero).not.toContain('logIntake');
-    expect(read('components/hydration/cinematic/HydrationHero.tsx')).not.toContain('logIntake');
+  it('the log button opens the drink sheet and writes nothing', () => {
+    // v7.1 (S2): the button lives in HydrationV71 and the amount sheet is
+    // LogDrinkSheet. The screen hands the view the open-only handler.
+    const view = stripComments(read('components/hydration/HydrationV71.tsx'));
+    const sheet = stripComments(read('components/hydration/LogDrinkSheet.tsx'));
+    const mount = hydration.slice(hydration.indexOf('<HydrationV71'), hydration.indexOf('</AFScreen>'));
+    expect(view).toContain('testID="hydration-log-drink"');
+    expect(mount).toContain('onLog={openSheet}');
+    for (const src of [mount, view, sheet]) {
+      expect(src).not.toMatch(/logIntake|postRecordedDrink|undoIntake|removeRecordedDrink/);
+    }
   });
 
-  it("the screen's ONLY intake write takes the member's picker amount", () => {
+  it("the screen's ONLY intake write takes the member's sheet amount, routed by sheetRoute", () => {
     const calls = hydration.match(/logIntake\('water'/g) ?? [];
     expect(calls).toHaveLength(1);
+    // `...route.tag` only names an AFORCE log; the amount is the member's.
     expect(hydration).toMatch(
-      /confirmWaterAmount[\s\S]{0,500}?logIntake\('water',\s*\{\s*ozOverride:\s*oz,\s*source:\s*'hydration'\s*\}\)/,
+      /confirmDrink[\s\S]{0,900}?sheetRoute\(tile, oz\)[\s\S]{0,600}?logIntake\('water',\s*\{\s*ozOverride:\s*route\.oz,\s*source:\s*'hydration',\s*\.\.\.route\.tag\s*\}\)/,
     );
+    // Only Confirm reaches it: the sheet's onConfirm is the one way in.
+    expect(hydration).toMatch(/<LogDrinkSheet[\s\S]{0,200}?onConfirm=\{confirmDrink\}/);
   });
 });
 
-describe('S2-1.2 — Hydration and Home share the canonical write behavior', () => {
-  it('both screens commit through the same picker → guarded confirm shape', () => {
-    for (const [src, source] of [
-      [hydration, 'hydration'],
-      [home, 'home'],
-    ] as const) {
-      expect(src).toMatch(
-        new RegExp(
-          String.raw`logIntake\('water',\s*\{\s*ozOverride:\s*oz,\s*source:\s*'${source}'\s*\}\)`,
-        ),
-      );
-      expect(src).toMatch(/<WaterAmountModal[\s\S]{0,200}?onConfirm=\{confirmWaterAmount\}/);
-    }
+describe('S2-1.2 — Home keeps the canonical picker write; Hydration keeps the same guarantees', () => {
+  it('Home still commits through the picker → guarded confirm shape', () => {
+    expect(home).toMatch(/logIntake\('water',\s*\{\s*ozOverride:\s*oz,\s*source:\s*'home'\s*\}\)/);
+    expect(home).toMatch(/<WaterAmountModal[\s\S]{0,200}?onConfirm=\{confirmWaterAmount\}/);
+  });
+
+  it('Coffee and Other never reach the scored intake (AFORCE counts as water)', () => {
+    // founder decision C1; AFORCE from this sheet counts as water (Brandon,
+    // 2026-11-29). The routing itself is unit-tested in hydrationV71.render.
+    expect(hydration).toMatch(/if \(route\.kind === 'water'\) \{[\s\S]{0,600}?logIntake\('water'[\s\S]{0,800}?\} else \{[\s\S]{0,200}?postRecordedDrink\(/);
   });
 
   it('neither member-initiated log is silent (the confirmation must render)', () => {
@@ -162,22 +167,27 @@ describe("S2-1.3 — a success state cannot strand Home's CTA", () => {
 
 describe('S2-1.4 — one confirmation creates one durable event', () => {
   it('the confirm handler carries the synchronous in-flight guard, set before the write', () => {
-    const handler =
-      /const confirmWaterAmount = React\.useCallback\(([\s\S]*?)\[logIntake/.exec(hydration)?.[1] ??
-      '';
-    expect(handler).toMatch(
-      /if \(confirmInFlightRef\.current \|\| isCompletingCycle \|\| showCycleSuccess\) return;/,
-    );
-    const setIdx = handler.indexOf('confirmInFlightRef.current = true');
-    const writeIdx = handler.indexOf("logIntake('water'");
+    const handler = /const confirmDrink = React\.useCallback\(([\s\S]*?)\[logIntake/.exec(hydration)?.[1] ?? '';
+    expect(handler).toMatch(/if \(savingRef\.current \|\| isCompletingCycle \|\| showCycleSuccess\) return;/);
+    const setIdx = handler.indexOf('savingRef.current = true');
     expect(setIdx).toBeGreaterThan(-1);
-    expect(writeIdx).toBeGreaterThan(setIdx);
+    expect(handler.indexOf("logIntake('water'")).toBeGreaterThan(setIdx);
+    expect(handler.indexOf('postRecordedDrink(')).toBeGreaterThan(setIdx);
+    // …and released only once the write has settled.
+    expect(handler).toMatch(/finally \{\s*savingRef\.current = false;/);
   });
 
-  it('the picker cannot reopen while a write is in flight or unacknowledged', () => {
+  it('the sheet cannot reopen while a write is in flight or unacknowledged', () => {
     expect(hydration).toMatch(
-      /openWaterPicker[\s\S]{0,200}?if \(isCompletingCycle \|\| confirmInFlightRef\.current \|\| showCycleSuccess\) return;/,
+      /openSheet[\s\S]{0,200}?if \(isCompletingCycle \|\| savingRef\.current \|\| showCycleSuccess\) return;/,
     );
+  });
+
+  it('Undo takes back exactly the one save it names, once', () => {
+    const undo = /const undoLast = React\.useCallback\(([\s\S]*?)\[justSaved/.exec(hydration)?.[1] ?? '';
+    expect(undo).toMatch(/if \(!justSaved \|\| undone \|\| undoRef\.current \|\| justSaved\.handle == null\) return;/);
+    expect(undo).toContain('undoIntake(justSaved.handle)');
+    expect(undo).toContain('removeRecordedDrink(justSaved.handle)');
   });
 
   it('the in-flight guard clears only on the settled cycle (same contract as Home)', () => {

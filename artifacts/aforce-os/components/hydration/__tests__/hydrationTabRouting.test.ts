@@ -114,17 +114,24 @@ describe('Hydration tab — the tab root IS the hydration experience', () => {
     // log affordances or the week strip. The history's own failure states live
     // entirely on the destination screen.
     expect(HYDRATION).not.toContain('fetchJournalRollups');
-    expect(HYDRATION).not.toContain('@/services/realApi');
     expect(HYDRATION).not.toContain('JournalRollup');
+    // v7.1 S2 (2026-11-29): the tab saves and undoes non-water drinks through
+    // realApi, and reads today's drink log through useRecordedDrinks, which
+    // shows nothing extra unless the read succeeded. Neither is a history
+    // read, and neither can blank the tab.
+    expect(HYDRATION).not.toMatch(/import \{[^}]*\b(getRecordedDrinks|fetchJournal\w*)\b[^}]*\} from '@\/services\/realApi'/);
+    expect(readFileSync(join(PKG, 'hooks', 'useRecordedDrinks.ts'), 'utf8')).toContain('drinks: query.isSuccess ? query.data : []');
   });
 
   it('keeps the logging affordances the tab exists for', () => {
     // The user-visible loss in Build 60, stated positively.
-    expect(HYDRATION).toContain("t('hydration.v2.scan_a_drink')");
-    expect(HYDRATION).toContain("t('hydration.v2.log_manually')");
-    expect(HYDRATION).toContain('<HydrationHero');
-    expect(HYDRATION).toContain('ring={hero.ring}');
-    expect(HYDRATION).toContain('<HydrationHistory');
+    // v7.1 S2 (2026-11-29): "Log a drink" · "Scan" on the Confirmed card,
+    // the HydroScan card, and the history row.
+    expect(HYDRATION).toContain('<HydrationV71');
+    expect(HYDRATION).toContain('onLog={openSheet}');
+    expect(HYDRATION).toContain("onScan={() => router.push('/scan')}");
+    expect(HYDRATION).toContain("onHistory={() => router.push('/performance-signal')}");
+    expect(HYDRATION).toContain('<LogDrinkSheet');
   });
 });
 
@@ -159,11 +166,11 @@ describe('Performance Signal — still reachable, as a push destination', () => 
   });
 
   it('is pushed from the Hydration root by an obvious, labelled affordance', () => {
-    expect(HYDRATION).toContain("onOpen={() => router.push('/performance-signal')}");
-    expect(HYDRATION).toContain('openTestID="hydration-v2-history-link"');
-    // The prototype has no separate history row, so the History chart itself
-    // is the control: one labelled button that opens the full history.
-    expect(HYDRATION).toMatch(/<HydrationHistory[\s\S]{0,500}?hydration-v2-history-link/);
+    // v7.1 S2 (D10, 2026-11-29): the chart left the tab; a labelled row opens
+    // the full history.
+    expect(HYDRATION).toContain("onHistory={() => router.push('/performance-signal')}");
+    const view = readFileSync(join(PKG, 'components', 'hydration', 'HydrationV71.tsx'), 'utf8');
+    expect(view).toMatch(/onPress=\{p\.onHistory\}[\s\S]{0,200}?accessibilityRole="button"[\s\S]{0,200}?testID="hydration-history-link"/);
   });
 
   it('names its destination in the row, using the destination screen\'s own title', () => {

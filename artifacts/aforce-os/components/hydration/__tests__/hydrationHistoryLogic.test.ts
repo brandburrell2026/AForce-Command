@@ -73,10 +73,11 @@ describe('the History section', () => {
     expect(src).not.toMatch(/postJson|logIntake|putJson|deleteJson/);
     expect(src).not.toContain('return null;');
   });
-  it('is not switched off by any setting on the Hydration tab', () => {
-    const block = screen.slice(screen.indexOf('{/* History, as in the approved prototype'), screen.indexOf('</AFScreen>'));
-    expect(block).toContain('<HydrationHistory');
-    expect(block).not.toMatch(/pauseStreakDisplay \?|\? \(\s*<HydrationHistory/);
+  it('the Hydration tab always offers the way to history, under no setting', () => {
+    // v7.1 S2 (D10, 2026-11-29): the chart left the tab; its row did not.
+    const block = screen.slice(screen.indexOf('<HydrationV71'), screen.indexOf('</AFScreen>'));
+    expect(block).toContain("onHistory={() => router.push('/performance-signal')}");
+    expect(block).not.toMatch(/pauseStreakDisplay|gentleHydrationMode/);
   });
   it('red is used only for the Moment mark; missed days are not flagged', () => {
     expect(src.match(/af\.red\b/g) ?? []).toHaveLength(1);

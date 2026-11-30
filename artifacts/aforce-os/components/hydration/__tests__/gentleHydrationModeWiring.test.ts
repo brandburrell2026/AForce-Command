@@ -12,11 +12,13 @@ describe("Gentle Hydration Mode wiring", () => {
       /gentle_hydration_mode_enabled: false/,
     );
   });
-  it("does not touch the Hydration tab: the History chart is not a streak and is never hidden by it", () => {
+  it("does not touch the Hydration tab: the history row is never hidden by it", () => {
+    // v7.1 S2 (D10, 2026-11-29): the tab has no History chart; a plain row
+    // opens the history screen, and no Gentle setting reaches it.
     const hydration = read("components", "hydration", "HydrationScreenV2.tsx");
     expect(hydration).not.toContain("pauseStreakDisplay");
     expect(hydration).not.toContain("gentleHydrationMode");
-    expect(hydration).toContain("<HydrationHistory");
+    expect(hydration).toContain("onHistory={() => router.push('/performance-signal')}");
   });
   it("keeps its controls off the Hydration tab and on their own screen, opened from Profile", () => {
     const hydration = read("components", "hydration", "HydrationScreenV2.tsx");
@@ -30,9 +32,9 @@ describe("Gentle Hydration Mode wiring", () => {
     expect(profile).toContain("router.push('/gentle-hydration' as never)");
     expect(profile).toContain("flags.gentle_hydration_mode_enabled ? (");
   });
-  it("writes the Recent day word with a capital, as the reference does", () => {
-    const hydration = read("components", "hydration", "HydrationScreenV2.tsx");
-    expect(hydration).toContain("when.text.charAt(0).toUpperCase() + when.text.slice(1)");
+  it("lists Today's entries by clock time (the v7.1 Today list replaces Recent)", () => {
+    const logic = read("components", "hydration", "hydrationV71Logic.ts");
+    expect(logic).toContain("when: homeClock(at)");
   });
   it("does not touch protected scoring or status files", () => {
     const protectedFiles = ["utils/scoringEngine.ts", "theme/statusColor.ts"];

@@ -1,89 +1,72 @@
 /**
- * HydrationScreenV2 — the Phase 2 · S5 Hydration redesign (spec §8.2), rendered
- * when `spec_hydration` is on. A live hydration dashboard (vs. the legacy
- * Performance Timeline): intake ring → water/target + electrolytes + recovery →
- * Scan a drink / Log manually → recent intake → a 7-day strip → the row that
- * pushes to Performance Signal (`/performance-signal`).
+ * HydrationScreenV2 — the Hydration TAB (rendered when `spec_hydration` is on).
  *
- * Same store data as everywhere else; logging goes through the sanctioned
- * `logIntake` action (no scoring change). The legacy Performance Timeline is
- * PRESERVED behind the flag-off path (founder ruling: relocate, never delete).
+ * Founder demo v7.1 layout (slice S2, docs/visual-parity/v7-1): Confirmed
+ * today · HydroState · estimate · HydroScan · Skin (where SkinIA is allowed) ·
+ * Today · See history. The view is `HydrationV71`; this file wires it.
  *
- * S2-1 (Stage-1-severity carryover, world-class-release audit): "Log
- * manually" used to be tap-is-the-commit with a dose scraped from command
- * copy — a fabricated amount, no picker, no confirmation, and (because the
- * write was non-silent with no local overlay mount) a stranded
- * `showCycleSuccess` that disabled Home's primary CTA. It now runs the
- * exact Home path: WaterAmountModal (explicit member-chosen amount) → one
- * guarded `logIntake` → CycleSuccessOverlay mounted HERE, so the success
- * state a Hydration log raises is rendered and dismissible on Hydration.
- * `source: 'hydration'` is preserved; no scoring change.
+ * Decisions (Brandon, 2026-11-29): D9 engine state words in sentence case;
+ * D10 no history chart, a row (named by the history screen's own title) to the history screen; the drink
+ * sheet keeps the ±2 oz stepper beside 8 / 12 / 16 oz.
  *
- * BUILD-61: this screen is the Hydration TAB again. It shipped unreachable in
- * Build 60 because `app/(tabs)/journal.tsx` returned PerformanceSignalV3 ahead
- * of it; that history screen is now the pushed destination of the last row
- * here. This screen reads only the store — no network — so the root stays
- * useful even when that history cannot load.
+ * Writing rules, unchanged in spirit from S2-1 / RP-6:
+ * - Nothing is logged until the member confirms in the sheet.
+ * - Plain water, and AFORCE (counted as water, Brandon 2026-11-29, tagged
+ *   AFORCE), go through the store's one guarded `logIntake`
+ *   (`source: 'hydration'`), and its success state is mounted HERE.
+ *   Coffee and Other are saved to the private drink log
+ *   (`postRecordedDrink`, idempotent per drink) and never move HydroState
+ *   (founder decision C1). `sheetRoute` decides.
+ * - Undo takes back exactly the one save it names: `undoIntake` for water
+ *   (server correction, cannot reverse twice), `removeRecordedDrink` for a
+ *   saved drink (safe to repeat). An offline-queued water has no server id
+ *   yet, so it offers no Undo.
+ * - No scoring change; the HydroState card only displays the level the
+ *   engine already resolved. No status colour.
  *
- * BLACK ISSUE (2026-10-07, PR 3): restyled to the Figma reference — masthead
- * + "HYDRATION / TODAY" breadcrumb, intake card, red Scan CTA, hairline
- * Recent intake rows, seven-dot week strip. PRESENTATION ONLY: every value is
- * the one this screen already derived; the Recovery reading stays an honest
- * em dash (the reference's "74 · HRV 58 MS" has no source here and is not
- * invented). The "Ask Concierge" entry that used to ride the top bar is kept
- * as a small control on the masthead's free right side (same hook, same
- * action, still absent while ai_concierge_enabled is off).
+ * The history screen (`/performance-signal`) stays the pushed destination;
+ * this screen reads the store plus the drink log, and a failed drink-log read
+ * shows nothing extra rather than a guess.
  */
 import React from 'react';
-import { WorldPhotoHero } from '@/components/world/WorldPhoto';
-import { worldPhoto } from '@/components/world/worldPhotoSources';
-import { HYDRATION_SCENE } from '@/utils/worldPhoto';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { DAILY_TARGET_IS_PERSONAL } from '@/config/hydroStateModel';
-import { useTranslation } from 'react-i18next';
+import { Alert, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ProfileEntryButton } from '@/components/profile/ProfileEntryButton';
 import { useAskConciergeActions } from '@/components/concierge/AskConciergeAction';
-
-import {
-  AFScreen,
-  AFMasthead,
-  AFCard,
-  AFProgressRing,
-  AFPrimaryButton,
-  AFSecondaryButton,
-  AFSectionLabel,
-  AFListRow,
-  AFEmptyState,
-  AFOfflineBanner,
-} from '@/components/ui';
-import { af, afType, afLayout, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
-import { Icon } from '@/components/Icon';
-import { useAFEyebrowType } from '@/hooks/useAFEyebrowType';
-import { HydrationHero, HydrationRecentRow, HydrationEyebrow } from './cinematic/HydrationHero';
-import { HydrationHistory } from './cinematic/HydrationHistory';
-import { dayKey } from './cinematic/hydrationHistoryLogic';
-import { hydrationHero } from './cinematic/hydrationCinematicLogic';
-import { homeStatusLine } from '@/components/home/cinematic/homeCinematicLogic';
-import { useMomentsData } from '@/components/moments/useMomentsData';
+import { AFScreen, AFOfflineBanner } from '@/components/ui';
+import { useTranslation } from 'react-i18next';
+import { useAppStore, useFeatureFlags } from '@/store/useAppStore';
+import { useCycleSlice, useEngineSlice, useActionsSlice, useHistorySlice } from '@/store/slices';
+import { useTabBarClearance } from '@/hooks/useTabBarClearance';
+import { useIntakeOutboxStore, selectPendingCount, selectHasFailedItem } from '@/services/intakeOutbox';
+import { CycleSuccessOverlay } from '@/components/CycleSuccessOverlay';
+import { fireMoment } from '@/services/haptics';
+import { postRecordedDrink, removeRecordedDrink } from '@/services/realApi';
+import { countRealHistoryEntries, resolveHomeEvidence } from '@/components/home/homeBaselineState';
+import { isSkinIAAccessAllowed, useSkinIACohortAccess } from '@/services/skiniaCohortAccess';
+import { useRecordedDrinks } from '@/hooks/useRecordedDrinks';
+import type { FluidType } from '@/types';
+import type { IntakeSource } from '@/services/intakeSource';
+import { HydrationV71 } from './HydrationV71';
+import { LogDrinkSheet } from './LogDrinkSheet';
+import { drinkTile, hydroStateCard, justSavedLine, sheetRoute, todayRows, type DrinkTileKey } from './hydrationV71Logic';
 
 /** Side gutter of the Hydration tab, as in the reference (20pt). */
 export const HYDRATION_GUTTER = 20;
-import { useAppStore, useFeatureFlags } from '@/store/useAppStore';
-import { useCycleSlice, useEngineSlice, useActionsSlice } from '@/store/slices';
-import { useTabBarClearance } from '@/hooks/useTabBarClearance';
-import { useIntakeOutboxStore, selectPendingCount, selectHasFailedItem } from '@/services/intakeOutbox';
-import { WaterAmountModal } from '@/components/WaterAmountModal';
-import { CycleSuccessOverlay } from '@/components/CycleSuccessOverlay';
-import { fireMoment } from '@/services/haptics';
-import type { FluidType, IntakeEvent } from '@/types';
-import type { IntakeSource } from '@/services/intakeSource';
 
 interface HydrationActions {
   logIntake: (
     fluidType: FluidType,
-    opts?: { silent?: boolean; ozOverride?: number; flavorLabel?: string; source?: IntakeSource },
-  ) => Promise<void>;
+    opts?: {
+      silent?: boolean;
+      ozOverride?: number;
+      flavorLabel?: string;
+      source?: IntakeSource;
+      displayNameOverride?: string;
+      categoryId?: string;
+    },
+  ) => Promise<string | null>;
+  undoIntake: (cycleResultId: string) => Promise<boolean>;
   dismissSuccess: () => void;
 }
 
@@ -96,79 +79,116 @@ const FLUID_KEY: Record<FluidType, string> = {
   aforce_bulk_bag: 'fluid_aforce_bulk_bag',
 };
 
-/**
- * "TODAY · 9:12 AM" — the logged moment as a clock reading. Derived from the
- * event's own `loggedAt`; calendar-day comparison, never an elapsed-time guess.
- * Returns the day word and the time separately so the caller can tell whether
- * every shown entry is from today.
- */
-function intakeWhen(
-  loggedAt: Date | string | number,
-  lang: string,
-  words: { today: string; yesterday: string },
-): { text: string; isToday: boolean } {
-  const at = new Date(loggedAt);
-  const now = new Date();
-  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const dayDiff = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000);
-  let time: string;
-  try {
-    time = at.toLocaleTimeString(lang, { hour: 'numeric', minute: '2-digit' });
-  } catch {
-    time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  }
-  let day: string;
-  if (dayDiff === 0) day = words.today;
-  else if (dayDiff === 1) day = words.yesterday;
-  else {
-    try {
-      day = at.toLocaleDateString(lang, { weekday: 'short' });
-    } catch {
-      day = at.toLocaleDateString([], { weekday: 'short' });
-    }
-  }
-  return { text: `${day} · ${time}`, isToday: dayDiff === 0 };
-}
+type JustSaved =
+  | { kind: 'water'; tile: DrinkTileKey; oz: number; handle: string | null }
+  | { kind: 'recorded'; tile: DrinkTileKey; oz: number; handle: number };
 
 export function HydrationScreenV2() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
-  const askConcierge = useAskConciergeActions('hydration');
-  const { state } = useAppStore();
+  // Kept for the Concierge entry contract; renders nothing while ai_concierge_enabled is off.
+  useAskConciergeActions('hydration');
+  const { state, isHydrated } = useAppStore();
   const engine = useEngineSlice();
+  const history = useHistorySlice();
   const flags = useFeatureFlags();
-  const { logIntake, dismissSuccess } = useActionsSlice<HydrationActions>();
+  const { logIntake, undoIntake, dismissSuccess } = useActionsSlice<HydrationActions>();
   const { userState } = state;
   const { showCycleSuccess, lastCycleResult, isCompletingCycle } = useCycleSlice();
-  const [waterPickerOpen, setWaterPickerOpen] = React.useState(false);
+  const recorded = useRecordedDrinks();
 
-  // Synchronous double-tap guard — same reasoning as HomeScreenV2: two taps in
-  // one frame both close over a pre-render `logIntake` whose own
-  // `isCompletingCycle` guard has not seen the first tap yet.
+  const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [justSaved, setJustSaved] = React.useState<JustSaved | null>(null);
+  const [undoBusy, setUndoBusy] = React.useState(false);
+  const [undone, setUndone] = React.useState(false);
+
+  // Synchronous guards: two taps in one frame both close over a pre-render
+  // handler whose state guard has not seen the first tap yet.
+  const savingRef = React.useRef(false);
+  const undoRef = React.useRef(false);
   const confirmInFlightRef = React.useRef(false);
 
-  // Opening the logger is NOT logging: no intake, no score, no haptic moment.
-  const openWaterPicker = React.useCallback(() => {
-    if (isCompletingCycle || confirmInFlightRef.current || showCycleSuccess) return;
-    setWaterPickerOpen(true);
+  // Opening the sheet is NOT logging: no intake, no score, no haptic moment.
+  const openSheet = React.useCallback(() => {
+    if (isCompletingCycle || savingRef.current || showCycleSuccess) return;
+    setSheetOpen(true);
   }, [isCompletingCycle, showCycleSuccess]);
 
-  const cancelWaterPicker = React.useCallback(() => {
-    setWaterPickerOpen(false);
+  const closeSheet = React.useCallback(() => {
+    if (savingRef.current) return;
+    setSheetOpen(false);
   }, []);
 
-  // THE ONLY PLACE THIS SCREEN LOGS. The amount is the member's explicit
-  // picker choice — never scraped from command copy. `silent` deliberately
-  // not passed; the success overlay below renders the confirmation locally.
-  const confirmWaterAmount = React.useCallback(
-    (oz: number) => {
-      if (confirmInFlightRef.current || isCompletingCycle || showCycleSuccess) return;
-      confirmInFlightRef.current = true;
-      setWaterPickerOpen(false);
-      void logIntake('water', { ozOverride: oz, source: 'hydration' });
+  // THE ONLY PLACE THIS SCREEN SAVES. One save per confirm.
+  const confirmDrink = React.useCallback(
+    async ({ tile, oz }: { tile: DrinkTileKey; oz: number }) => {
+      if (savingRef.current || isCompletingCycle || showCycleSuccess) return;
+      savingRef.current = true;
+      setSaving(true);
+      const choice = drinkTile(tile);
+      const route = sheetRoute(tile, oz);
+      try {
+        if (route.kind === 'water') {
+          confirmInFlightRef.current = true;
+          setSheetOpen(false);
+          // `silent` deliberately not passed; the success overlay below renders the confirmation.
+          const cycleId = await logIntake('water', { ozOverride: route.oz, source: 'hydration', ...route.tag });
+          // null: a guard, a failure (the store alerts) or an offline queue
+          // (the banner says so). Nothing is claimed here in those cases.
+          if (cycleId) {
+            setJustSaved({ kind: 'water', tile, oz: route.oz, handle: cycleId });
+            setUndone(false);
+          }
+        } else {
+          const saved = await postRecordedDrink({
+            categoryId: route.categoryId,
+            displayName: choice.label,
+            ozAmount: route.oz,
+            entrySource: 'hydration',
+          });
+          setSheetOpen(false);
+          if (typeof saved?.id === 'number') {
+            setJustSaved({ kind: 'recorded', tile, oz: route.oz, handle: saved.id });
+            setUndone(false);
+          }
+          recorded.refresh();
+        }
+      } catch {
+        // Never claim a save that did not land. The sheet stays open to try again.
+        Alert.alert('Not saved', 'Your drink was not saved. Try again.');
+      } finally {
+        savingRef.current = false;
+        setSaving(false);
+      }
     },
-    [logIntake, isCompletingCycle, showCycleSuccess],
+    [logIntake, isCompletingCycle, showCycleSuccess, recorded],
   );
+
+  const undoLast = React.useCallback(async () => {
+    if (!justSaved || undone || undoRef.current || justSaved.handle == null) return;
+    undoRef.current = true;
+    setUndoBusy(true);
+    try {
+      let ok = false;
+      if (justSaved.kind === 'water') {
+        // The store reports its own failure.
+        ok = await undoIntake(justSaved.handle);
+      } else {
+        try {
+          ok = await removeRecordedDrink(justSaved.handle);
+        } catch {
+          ok = false;
+        }
+        if (!ok) Alert.alert('Not undone', 'That drink is still in your log. Try again.');
+        else recorded.refresh();
+      }
+      if (ok) setUndone(true);
+    } finally {
+      undoRef.current = false;
+      setUndoBusy(false);
+    }
+  }, [justSaved, undone, undoIntake, recorded]);
 
   // COMMAND COMPLETED on the CONFIRMED write only — settled cycle state, not
   // the promise, is the honest success signal (same contract as Home).
@@ -189,80 +209,36 @@ export function HydrationScreenV2() {
   const outboxPendingCount = flags.offline_intake_outbox_enabled ? selectPendingCount(outboxState) : 0;
   const outboxHasFailedItem = flags.offline_intake_outbox_enabled ? selectHasFailedItem(outboxState) : false;
 
-  const pct =
-    userState.ozTarget > 0
-      ? Math.max(0, Math.min(1, userState.ozConsumedToday / userState.ozTarget))
-      : 0;
-  const momentsData = useMomentsData();
-  const nextMoment = momentsData.hydrated ? momentsData.next ?? null : null;
-  const statusLine = homeStatusLine(momentsData.hydrated ? momentsData.surfaced : [], nextMoment);
-  const momentDays = React.useMemo(() => {
-    const set = new Set<string>();
-    if (momentsData.hydrated) {
-      for (const m of momentsData.surfaced) {
-        const d = new Date(m.startAtIso);
-        if (!Number.isNaN(d.getTime())) set.add(dayKey(d));
-      }
-    }
-    return set;
-  }, [momentsData.hydrated, momentsData.surfaced]);
-  const hero = hydrationHero(
-    userState.ozConsumedToday,
-    userState.ozTarget,
-    (userState.intakeEvents?.length ?? 0) > 0 ? new Date(userState.lastIntakeTime) : null,
-    DAILY_TARGET_IS_PERSONAL,
-  );
-  const recent: IntakeEvent[] = (userState.intakeEvents ?? []).slice(0, 4);
-  const streak = Math.max(0, Math.min(7, userState.complianceStreak));
-  const todayIdx = new Date(userState.lastIntakeTime).getDay();
+  // Same evidence gate as Home: no reading is shown before there is one.
+  const intakeEvents = userState.intakeEvents ?? [];
+  const evidence = resolveHomeEvidence({
+    intakeEventCount: intakeEvents.length,
+    loggedDayCount: isHydrated ? countRealHistoryEntries(history) : null,
+  });
+  const hydroState = hydroStateCard({
+    evidence,
+    level: engine.performanceState?.level,
+    lastLoggedAt: intakeEvents.length > 0 ? new Date(userState.lastIntakeTime) : null,
+    hasConnectedSignals: userState.biometrics != null,
+  });
 
-  // Locale-aware weekday initials, Sunday-indexed to match getDay(). 2023-01-01
-  // was a Sunday; English narrow → S M T W T F S (unchanged), other locales
-  // localize. Falls back to English initials if Intl narrow is unavailable.
-  const weekdayInitials = React.useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, i) => {
-        try {
-          return new Date(2023, 0, 1 + i).toLocaleDateString(i18n.language, { weekday: 'narrow' });
-        } catch {
-          return ['S', 'M', 'T', 'W', 'T', 'F', 'S'][i];
-        }
-      }),
-    [i18n.language],
-  );
+  const skinCohort = useSkinIACohortAccess(flags.advanced_visual_intelligence_enabled);
+  const skinAllowed = isSkinIAAccessAllowed({
+    featureEnabled: flags.advanced_visual_intelligence_enabled,
+    internalTestflight: process.env['EXPO_PUBLIC_INTERNAL_TESTFLIGHT'] === 'true',
+    cohort: skinCohort,
+  });
 
-  // Locale-aware full weekday names for screen readers — the narrow initial
-  // ("S"/"M") is ambiguous spoken aloud.
-  const weekdayLabels = React.useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, i) => {
-        try {
-          return new Date(2023, 0, 1 + i).toLocaleDateString(i18n.language, { weekday: 'long' });
-        } catch {
-          return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i];
-        }
-      }),
-    [i18n.language],
-  );
-
-  const eyebrowType = useAFEyebrowType();
-  const intakeRows = recent.map((e) => ({
-    event: e,
-    when: intakeWhen(e.loggedAt, i18n.language, {
-      today: t('common.today'),
-      yesterday: t('hydration.v2.when_yesterday'),
-    }),
-  }));
-  const allRecentToday = intakeRows.length > 0 && intakeRows.every((r) => r.when.isToday);
-  const recentMeta =
-    intakeRows.length === 0
-      ? undefined
-      : [
-          t('hydration.v2.recent_meta', { count: intakeRows.length }),
-          allRecentToday ? t('common.today') : null,
-        ]
-          .filter(Boolean)
-          .join(' · ');
+  const today = todayRows({
+    water: intakeEvents.map((e) => ({
+      id: e.id,
+      oz: e.oz,
+      loggedAt: e.loggedAt,
+      title: e.categoryId === 'aforce' ? drinkTile('aforce').label : t(`hydration.v2.${FLUID_KEY[e.fluidType] ?? 'fluid_default'}`),
+    })),
+    saved: recorded.drinks,
+    now: new Date(),
+  });
 
   return (
     <View style={styles.root}>
@@ -271,76 +247,34 @@ export function HydrationScreenV2() {
         padded={false}
         contentContainerStyle={{ paddingBottom: tabClearance, paddingHorizontal: HYDRATION_GUTTER }}
       >
-      {/* Top of the tab, laid out as in the approved prototype (App Spec
-          v1.8.2 · Hydration tab): today's ounces, the status line, the ring
-          card and the two actions. Values are the member's own. */}
-      <WorldPhotoHero source={worldPhoto(HYDRATION_SCENE)} bleed={HYDRATION_GUTTER} height={340} dim testID="hydration-photo" />
-      <HydrationHero
-        topRight={
-          <ProfileEntryButton testID="hydration-profile-entry" />
-        }
-        amount={hero.amount}
-        line={hero.line}
-        statusLine={statusLine}
-        ring={hero.ring}
-        ringAccessibilityLabel={t('hydration.v2.ring_a11y', { pct: Math.round(pct * 100) })}
-        percentLine={hero.percentLine}
-        sourceLine={hero.sourceLine}
-        targetExplanation={DAILY_TARGET_IS_PERSONAL ? null : (t('hydration.v2.target_starting_point', { target: userState.ozTarget }))}
-        scanLabel={t('hydration.v2.scan_a_drink')}
-        onScan={() => router.push('/scan')}
-        logLabel={t('hydration.v2.log_manually')}
-        onLog={openWaterPicker}
-      >
-        {/* RC-1 Wave-2B (item 1) — offline intake outbox visibility. */}
-        <AFOfflineBanner pendingCount={outboxPendingCount} hasFailedItem={outboxHasFailedItem} />
-      </HydrationHero>
-
-      {/* Recent intake */}
-      <View style={styles.section}>
-        <HydrationEyebrow label="Recent" />
-        {recent.length === 0 ? (
-          <AFCard>
-            <Text style={styles.emptyNote}>Nothing logged yet.</Text>
-          </AFCard>
-        ) : (
-          <View testID="hydration-recent-list">
-            {intakeRows.map(({ event: e, when }, i) => (
-              <HydrationRecentRow
-                key={e.id}
-                title={t(`hydration.v2.${FLUID_KEY[e.fluidType] ?? 'fluid_default'}`)}
-                when={when.text.charAt(0).toUpperCase() + when.text.slice(1)}
-                amount={t('hydration.v2.oz_value', { oz: Math.round(e.oz) })}
-                last={i === intakeRows.length - 1}
-              />
-            ))}
-          </View>
-        )}
-      </View>
-
-      {/* History, as in the approved prototype: a bar per day against the
-          starting target, always drawn. (It used to be hidden by Gentle
-          hydration's "Pause streak display"; a chart of what was logged is
-          not a streak, so that switch no longer touches it.) */}
-      <HydrationHistory
-        targetOz={userState.ozTarget}
-        todayOz={userState.ozConsumedToday}
-        momentDays={momentDays}
-        onOpen={() => router.push('/performance-signal')}
-        openLabel={`${t('hydration.v2.history_title')}. ${t('hydration.v2.history_subtitle')}`}
-        openTestID="hydration-v2-history-link"
-      />
-
+        <HydrationV71
+          titleAccessory={<ProfileEntryButton testID="hydration-profile-entry" />}
+          notice={<AFOfflineBanner pendingCount={outboxPendingCount} hasFailedItem={outboxHasFailedItem} />}
+          confirmedOz={Math.max(0, Math.round(userState.ozConsumedToday || 0))}
+          justSaved={
+            justSaved
+              ? {
+                  line: justSavedLine(justSaved.tile, justSaved.oz),
+                  onUndo: justSaved.handle != null ? undoLast : undefined,
+                  undoBusy,
+                  undone,
+                }
+              : null
+          }
+          onLog={openSheet}
+          logBusy={saving || isCompletingCycle}
+          onScan={() => router.push('/scan')}
+          hydroState={hydroState}
+          skin={skinAllowed ? { onPress: () => router.push('/skinia') } : null}
+          today={today}
+          onHistory={() => router.push('/performance-signal')}
+          historyTitle={t('hydration.v2.history_title')}
+          historySubtitle={t('hydration.v2.history_subtitle')}
+        />
       </AFScreen>
 
-      {/* Amount is an explicit member choice; cancel/backdrop/hardware-back
-          all write nothing (WaterAmountModal routes them to one handler). */}
-      <WaterAmountModal
-        visible={waterPickerOpen}
-        accentColor={af.red}
-        onCancel={cancelWaterPicker}
-        onConfirm={confirmWaterAmount}
-      />
+      {/* Nothing is written by opening, choosing or closing; only Confirm saves. */}
+      <LogDrinkSheet visible={sheetOpen} busy={saving} onCancel={closeSheet} onConfirm={confirmDrink} />
 
       {/* Rendered from the cycle slice's own settled result, so it can only
           appear for a write the store committed — and because it is mounted
@@ -353,79 +287,6 @@ export function HydrationScreenV2() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  const eyebrowType = useAFEyebrowType();
-  return (
-    <View style={styles.stat} accessible accessibilityLabel={`${label} ${value}`}>
-      <Text style={[styles.statLabel, eyebrowType]}>{label.toUpperCase()}</Text>
-      <Text style={styles.statValue}>{value}</Text>
-    </View>
-  );
-}
-
-
 const styles = StyleSheet.create({
-  emptyNote: { ...afType.secondary, color: af.textSecondary },
   root: { flex: 1 },
-  mastheadWrap: { position: 'relative' },
-  // Free right side of the wordmark row. 44pt target centred on the 20pt
-  // wordmark line (top = (20 - 44) / 2).
-  conciergeSlot: { position: 'absolute', top: -12, right: -12, flexDirection: 'row' },
-  conciergeBtn: {
-    width: afLayout.controlMinHeight,
-    height: afLayout.controlMinHeight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: afLayout.controlMinHeight / 2,
-  },
-  conciergePressed: { backgroundColor: af.surfacePressed },
-  mainCard: { marginTop: 24 },
-  ringRow: { flexDirection: 'row', alignItems: 'center', gap: 24 },
-  ringPct: { ...afType.title3, color: af.textPrimary, fontVariant: ['tabular-nums'] },
-  stats: { flex: 1, gap: 12 },
-  stat: { gap: 2 },
-  statLabel: { ...afType.eyebrow, color: af.textTertiary },
-  statValue: { ...afType.title3, color: af.textPrimary, fontVariant: ['tabular-nums'] },
-  statCaption: { ...afType.caption, color: af.textTertiary, marginTop: -6 },
-  actions: { marginTop: 20, gap: 12 },
-  section: { marginTop: 28, gap: 12 },
-  recentCard: { paddingHorizontal: 16 },
-  intakeRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 10 },
-  intakeRowRuled: { borderBottomWidth: afLayout.hairline, borderBottomColor: af.divider },
-  intakeDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: af.textTertiary,
-  },
-  intakeText: { flex: 1, gap: 2 },
-  intakeTitle: { ...afType.body, color: af.textPrimary },
-  intakeWhen: { ...afType.eyebrow, color: af.textTertiary },
-  intakeAmount: { ...afType.eyebrow, color: af.textSecondary, flexShrink: 0 },
-  strip: { flexDirection: 'row', justifyContent: 'space-between' },
-  dayCol: { alignItems: 'center', gap: 6, flex: 1, minHeight: 44 },
-  // Ring slot: always 20pt so the strip never shifts when today moves.
-  dayMark: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayMarkToday: { borderColor: af.textPrimary },
-  dayDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: af.textTertiary,
-    backgroundColor: 'transparent',
-  },
-  // Screen Upgrade v1.1: warm-white filled = goal met, outline = not.
-  dayDotFilled: { backgroundColor: af.textPrimary, borderColor: af.textPrimary },
-  dayLabel: { ...afType.eyebrow, color: af.textTertiary },
-  dayLabelToday: { color: af.textPrimary },
 });

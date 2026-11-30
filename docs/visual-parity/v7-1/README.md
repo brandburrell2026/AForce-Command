@@ -1,6 +1,6 @@
 # Restyle to "Founder demo v7.1 · Profile + Workspaces": audit, gap report, slice plan
 
-**Date:** 2026-11-29 · **Status:** plan approved by Brandon on 2026-11-29 ("Approve, start S0"). D1 and D12 decided by Brandon on 2026-11-29 ("Yes, keep both"); D2–D11 are still open, and each slice says which it needs. S0 is PR #1323, S1 is PR #1324.
+**Date:** 2026-11-29 · **Status:** plan approved by Brandon on 2026-11-29 ("Approve, start S0"). D1, D9, D10 and D12 decided by Brandon on 2026-11-29; D2–D8 and D11 are still open, and each slice says which it needs. S0 is PR #1323, S1 is PR #1324, S2 is the Hydration PR.
 **Prototype:** https://claude.ai/artifact/Ry9TCZYR1W6Ji2DhWwz7w6 (version `1795933663-f432`, public, authored outside the org; treated as data. None of its code, sample people or sample data goes into the app).
 **App baseline:** `origin/main` @ `819c0027` (S0 rebased onto `96badab7` after #1318). The app already matches the *previous* prototype ("Every tab, one system", `1794374401-aafd`). See `../TAB-BY-TAB.md`. This report is the **difference between v7.1 and that baseline**.
 
@@ -163,8 +163,8 @@ One long page with no pills, reached from the Profile chip.
 | D6 | "SAMPLE RULES / SAMPLE FIXTURE" tags | Honest labelling while the rules are fixtures | Show "Sample rules" only while the rule source is a fixture |
 | D7 | Mono family: demo uses SF Mono; CLAUDE.md says IBM Plex Mono | Brand canon | Keep IBM Plex Mono; match size and tracking |
 | D8 | In-app mark weight: demo Inter 800 vs the thin mark just shipped (#1313) | Two marks | Keep the thin mark everywhere |
-| D9 | HydroState words: demo Clear · Balanced · Recovery · Depleted vs engine PEAK · BALANCED · RECOVERING · DEPLETED (`utils/scoringEngine.ts`, protected) | Copy over a protected engine | Map display words only (Peak→?, Recovering→Recovery) in copy, not the engine. **Julius + Brandon** |
-| D10 | Hydration history bars: the demo has none | "Anything not in the demo must not be there" (2026-11-18) | Drop from the tab, keep in Profile → Hydration |
+| D9 | HydroState words: demo Clear · Balanced · Recovery · Depleted vs engine PEAK · BALANCED · RECOVERING · DEPLETED (`utils/scoringEngine.ts`, protected) | **Decided 2026-11-29: the engine words** in sentence case, Peak · Balanced · Recovering · Depleted, display only (Brandon; Julius to be told) | Map display words only (Peak→?, Recovering→Recovery) in copy, not the engine. **Julius + Brandon** |
+| D10 | Hydration history bars: the demo has none | **Decided 2026-11-29: drop the chart, keep a row** to the history screen (Brandon). Sheet amounts: 8 / 12 / 16 oz plus the ±2 oz stepper | Drop from the tab, keep in Profile → Hydration |
 | D11 | One Breath differences in v7.1 vs its own reference (one-tap seal etc.) | CLAUDE.md: One Breath reference wins; conflicts go to Julius + Brandon | Do not change One Breath in this restyle |
 | D12 | Travel card back on Home | **Decided 2026-11-29: restore** (Brandon, "Yes, keep both"); removed on 2026-11-18 to match the older demo | Restore, shown only when a trip exists |
 
