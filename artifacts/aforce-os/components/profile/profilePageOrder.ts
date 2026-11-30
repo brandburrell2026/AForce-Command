@@ -11,7 +11,7 @@
  *   Performance       performanceProfileBlock, protocolToolsCard, identityBlock (body details)
  *   Privacy           privacyCard (v7.1 rows), privacyBlock (analytics consent, memory)
  *   Devices           connectedDataBlock, hardwareCard
- *   Workspaces        phaseEntryRow (only with Clutch/Guardian on)
+ *   Workspaces        phaseEntryRow: one row to /workspaces (only when a workspace is available, S4)
  *   Internal testing  skinIAEntry (cohort-gated)
  *   Account           settingsBlock (language, coach mode, units, sign out), legalBlock
  *   Developer         developer0–2 (internal builds only)

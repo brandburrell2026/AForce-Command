@@ -29,6 +29,8 @@ export interface AFPhotoCardProps {
   /** Shown under the text (buttons, a sharing sentence). */
   children?: React.ReactNode;
   minHeight?: number;
+  /** 'large' sets the title at 32pt, as the Workspaces cards are (v7.1 S4). Default 20pt. */
+  titleSize?: 'default' | 'large';
   onPress?: () => void;
   testID?: string;
 }
@@ -42,6 +44,7 @@ export function AFPhotoCard({
   trailing,
   children,
   minHeight = 140,
+  titleSize = 'default',
   onPress,
   testID,
 }: AFPhotoCardProps) {
@@ -62,7 +65,7 @@ export function AFPhotoCard({
       <View style={styles.foot}>
         <View style={styles.text}>
           {eyebrow ? <Text style={styles.eyebrow}>{eyebrow.toUpperCase()}</Text> : null}
-          <Text style={styles.title}>{title}</Text>
+          <Text style={[styles.title, titleSize === 'large' && styles.titleLarge]}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
         {trailing ? <View>{trailing}</View> : null}
@@ -108,6 +111,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 4 },
   eyebrow: { ...afType.eyebrow, color: withAlpha(af.textPrimary, 0.75) },
   title: { fontFamily: Typography.fonts.semibold, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: af.textPrimary },
+  titleLarge: { fontSize: 32, lineHeight: 36, letterSpacing: -1 },
   subtitle: { fontFamily: Typography.fonts.regular, fontSize: 13.5, lineHeight: 19, color: af.textSecondary },
   children: { marginTop: 14 },
 });

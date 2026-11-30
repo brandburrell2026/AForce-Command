@@ -1213,7 +1213,7 @@ export function ProfileScreenV2() {
               </Text>
             );
             blocks.hydrationHeader = gentleEntry ? <SectionHeader label="HYDRATION" /> : null;
-            blocks.workspacesHeader = blocks.phaseEntryRow ? <SectionHeader label="WORKSPACES" /> : null;
+            blocks.workspacesHeader = blocks.phaseEntryRow ? <SectionHeader label="WORKSPACES · RESTRICTED" /> : null;
             const page = PROFILE_PAGE_ORDER.map((name) => blocks[name]);
             return (
               <View style={layout.isWide ? styles.colRight : undefined} testID="profile-page">
