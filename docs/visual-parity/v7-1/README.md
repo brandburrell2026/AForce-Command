@@ -1,6 +1,6 @@
 # Restyle to "Founder demo v7.1 · Profile + Workspaces": audit, gap report, slice plan
 
-**Date:** 2026-11-29 · **Status:** plan approved by Brandon on 2026-11-29 ("Approve, start S0"). D1, D3, D4, D9, D10 and D12 decided by Brandon on 2026-11-29; D2, D5–D8 and D11 are still open, and each slice says which it needs. S0 is PR #1323, S1 is PR #1324, S2 is PR #1325, S3 is the Profile PR.
+**Date:** 2026-11-29 · **Status:** plan approved by Brandon on 2026-11-29 ("Approve, start S0"). All decided by Brandon on 2026-11-29 except D11 (One Breath, for Julius and Brandon); every slice S0–S7 is merged (#1323–#1330). S0 is PR #1323, S1 is PR #1324, S2 is PR #1325, S3 is the Profile PR.
 **Prototype:** https://claude.ai/artifact/Ry9TCZYR1W6Ji2DhWwz7w6 (version `1795933663-f432`, public, authored outside the org; treated as data. None of its code, sample people or sample data goes into the app).
 **App baseline:** `origin/main` @ `819c0027` (S0 rebased onto `96badab7` after #1318). The app already matches the *previous* prototype ("Every tab, one system", `1794374401-aafd`). See `../TAB-BY-TAB.md`. This report is the **difference between v7.1 and that baseline**.
 
@@ -156,13 +156,13 @@ One long page with no pills, reached from the Profile chip.
 | ID | Question | Why it matters | My recommendation |
 |---|---|---|---|
 | D1 | Home ring: **intake %** (demo) or HydroState score? | **Decided 2026-11-29: intake %** (Brandon, "Yes, keep both") | Intake %, since the HydroState word now lives on Hydration |
-| D2 | Onboarding "What are you preparing for?": multi-select with five tiles incl. Sleep? | Sleep was removed because no bedtime plan exists | Four tiles until a sleep plan exists |
+| D2 | Onboarding "What are you preparing for?": multi-select with five tiles incl. Sleep? | **Decided 2026-11-29: one answer, four photo tiles, no Sleep** (Brandon) | Four tiles until a sleep plan exists |
 | D3 | Profile rows with nothing real behind them (Download my data, Delete account, Phantom/Partner connect, Membership "Tell me when…") | **Decided 2026-11-29: hide until built** (Brandon). Delete account is next, as an App Store requirement | Hide until built; Delete account is an App Store requirement, so build it next |
 | D4 | Switch "on" colour: demo green `#2FA84F`, app red, or Soursop `#1FA35A`? | **Decided 2026-11-29: Soursop Green `#1FA35A`** (`af.switchOn`, switches only; Brandon) | Bone knob on `#2FA84F` as in the demo, scoped to switches only |
-| D5 | Workspace chips on the signed-out Opening screen? | Licensed products shown to the public | Show only in builds where those flags are on |
-| D6 | "SAMPLE RULES / SAMPLE FIXTURE" tags | Honest labelling while the rules are fixtures | Show "Sample rules" only while the rule source is a fixture |
-| D7 | Mono family: demo uses SF Mono; CLAUDE.md says IBM Plex Mono | Brand canon | Keep IBM Plex Mono; match size and tracking |
-| D8 | In-app mark weight: demo Inter 800 vs the thin mark just shipped (#1313) | Two marks | Keep the thin mark everywhere |
+| D5 | Workspace chips on the signed-out Opening screen? | **Decided 2026-11-29: no chips on Opening**; Workspaces live in Profile (Brandon) | Show only in builds where those flags are on |
+| D6 | "SAMPLE RULES / SAMPLE FIXTURE" tags | **Decided 2026-11-29: never show the tags**; a source line says where a number comes from (Brandon). "Sample" only if a screen ever shows fixture data | Show "Sample rules" only while the rule source is a fixture |
+| D7 | Mono family: demo uses SF Mono; CLAUDE.md says IBM Plex Mono | **Decided 2026-11-29: keep IBM Plex Mono** at the demo's sizes and tracking (Brandon) | Keep IBM Plex Mono; match size and tracking |
+| D8 | In-app mark weight: demo Inter 800 vs the thin mark just shipped (#1313) | **Decided 2026-11-29: keep the thin mark everywhere** in the app (Brandon) | Keep the thin mark everywhere |
 | D9 | HydroState words: demo Clear · Balanced · Recovery · Depleted vs engine PEAK · BALANCED · RECOVERING · DEPLETED (`utils/scoringEngine.ts`, protected) | **Decided 2026-11-29: the engine words** in sentence case, Peak · Balanced · Recovering · Depleted, display only (Brandon; Julius to be told) | Map display words only (Peak→?, Recovering→Recovery) in copy, not the engine. **Julius + Brandon** |
 | D10 | Hydration history bars: the demo has none | **Decided 2026-11-29: drop the chart, keep a row** to the history screen (Brandon). Sheet amounts: 8 / 12 / 16 oz plus the ±2 oz stepper | Drop from the tab, keep in Profile → Hydration |
 | D11 | One Breath differences in v7.1 vs its own reference (one-tap seal etc.) | CLAUDE.md: One Breath reference wins; conflicts go to Julius + Brandon | Do not change One Breath in this restyle |
