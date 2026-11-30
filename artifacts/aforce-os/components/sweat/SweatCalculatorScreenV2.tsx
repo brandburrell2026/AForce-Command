@@ -409,7 +409,7 @@ export function SweatCalculatorScreenV2() {
 
             {validationError && (
               <View style={styles.errorRow} accessibilityLiveRegion="polite">
-                <Icon name="alert-circle" size={14} color={af.red} />
+                <Icon name="alert-circle" size={16} color={af.redText} />
                 <Text style={styles.errorText}>{validationError}</Text>
               </View>
             )}
@@ -424,7 +424,7 @@ export function SweatCalculatorScreenV2() {
               <Icon
                 name="droplet"
                 size={16}
-                color={canCalculate ? af.onRed : af.textTertiary}
+                color={canCalculate ? af.onPrimaryFill : af.textTertiary}
               />
               <Text style={[styles.calcBtnText, !canCalculate && styles.calcBtnTextDisabled]}>
                 {t('sweat.v2.calculate')}
@@ -447,8 +447,8 @@ export function SweatCalculatorScreenV2() {
             >
               <Icon
                 name={showCitations ? 'chevron-up' : 'chevron-down'}
-                size={14}
-                color={af.textTertiary}
+                size={16}
+                color={af.textSecondary}
               />
               <Text style={styles.citationToggleText}>
                 {showCitations ? t('sweat.v2.methodology_hide') : t('sweat.v2.methodology_show')}
