@@ -1,27 +1,26 @@
 /**
- * MomentsCinematic — the Moments tab laid out as the approved prototype:
+ * MomentsCinematic — the Moments tab, Founder demo v7.1 layout (slice S5,
+ * docs/visual-parity/v7-1):
  *
- *   top row   mark + "Moments", the member photo
- *   hero      the live or next Moment: when, its name in 40pt, its state
- *   status    the one status line
- *   action    "Plan a Moment · say it" (warm white)
- *   lists     Upcoming, Done — hairline rows with a small state pill
- *   links     Calendar, Protocols
+ *   title      "Moments" and the Profile entry
+ *   Coming up  one card per upcoming Moment: its name, "Today · 2:00 PM",
+ *              and a chevron, or a red dot and "· Sealed" once it is sealed
+ *   Done       the same cards, quieter
+ *   Playbook   "your approved lessons", only where that screen exists
+ *   More       Calendar, Protocols, Travel
  *
- * Presentation only: every string and row arrives as a prop. The hero takes a
- * World photograph when the build may show one (`photo`); without it the
- * hero is drawn on AFORCE Black, as before.
+ * Decisions (Brandon, 2026-11-29): no worlds strip (there is no worlds
+ * feature yet), and no hero or "Plan a Moment" button: the Breath orb plans.
+ * With nothing planned, the empty card keeps one way to plan.
+ *
+ * Red is used once, for the sealed dot: sealed is the Lock-In state, and
+ * Lock-In is the brand's red word. It is never a status colour.
+ * Presentation only: every string and row arrives as a prop.
  */
 import React from 'react';
-import { type ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { WorldPhotoImage } from '@/components/world/WorldPhoto';
-import { AFMark } from '@/components/ui/AFMark';
-import { af, withAlpha, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { af, afLayout, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
 import type { MomentRowModel } from './momentsCinematicLogic';
-
-/** The screen's side gutter, which the photograph bleeds past. */
-const MOMENTS_PHOTO_BLEED = 20;
 
 export interface MomentsLink {
   title: string;
@@ -32,38 +31,36 @@ export interface MomentsLink {
 
 export interface MomentsCinematicProps {
   profileEntry?: React.ReactNode;
-  hero: { eyebrow: string; title: string; sub: string };
-  /** The World photograph behind the top row and hero. Optional. */
-  photo?: ImageSourcePropType;
-  onPressHero?: () => void;
-  statusLine: { left: string; right: string } | null;
-  planLabel: string;
-  onPlan: () => void;
   upcoming: MomentRowModel[];
   done: MomentRowModel[];
   onPressRow: (id: string) => void;
+  /** Shown only when nothing is coming up. */
+  empty: { title: string; sub: string; actionLabel: string; onPlan: () => void };
+  /** "Playbook · your approved lessons": only where /remembers exists. */
+  playbook?: { line: string; onPress: () => void } | null;
   links: MomentsLink[];
-  /** Anything the container keeps between the action and the lists (flag-gated entries). */
+  /** Flag-gated entries the container keeps above the lists. */
   children?: React.ReactNode;
 }
 
-function Row({ row, onPress, last, muted }: { row: MomentRowModel; onPress: () => void; last: boolean; muted?: boolean }) {
+function Card({ row, onPress, muted }: { row: MomentRowModel; onPress: () => void; muted?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${row.title}. ${row.sub}`}
-      style={({ pressed }) => [styles.row, !last && styles.rowRuled, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       testID={`moments-row-${row.id}`}
     >
-      <View style={styles.rowText}>
-        <Text style={[styles.rowTitle, muted && styles.rowTitleMuted]}>{row.title}</Text>
-        <Text style={styles.rowSub}>{row.sub}</Text>
+      <View style={styles.cardText}>
+        <Text style={[styles.cardTitle, muted && styles.cardTitleMuted]}>{row.title}</Text>
+        <Text style={styles.cardSub}>{row.sub}</Text>
       </View>
-      {row.pill ? (
-        <View style={[styles.pill, row.pill !== 'Plan' && styles.pillOk]}>
-          <Text style={[styles.pillText, row.pill !== 'Plan' && styles.pillTextOk]}>{row.pill}</Text>
-        </View>
+      {row.sealed ? (
+        <View style={styles.sealedDot} testID={`moments-row-${row.id}-sealed`} />
+      ) : row.pill === 'Done' ? (
+      // Upcoming rows carry a chevron (or the sealed dot); only Done keeps its word.
+        <Text style={styles.pillText}>{row.pill}</Text>
       ) : (
         <Text style={styles.chev}>›</Text>
       )}
@@ -72,86 +69,36 @@ function Row({ row, onPress, last, muted }: { row: MomentRowModel; onPress: () =
 }
 
 export function MomentsCinematic(p: MomentsCinematicProps) {
-  const top = (
-    <>
-      <View style={styles.topRow}>
-        <View style={styles.markRow}>
-          <AFMark size={15} decorative />
-          <Text style={styles.eyebrowBright}>MOMENTS</Text>
-        </View>
+  return (
+    <View testID="moments-cinematic">
+      <View style={styles.titleRow}>
+        <Text accessibilityRole="header" style={styles.title} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
+          Moments
+        </Text>
         {p.profileEntry}
       </View>
 
-      <Pressable
-        onPress={p.onPressHero}
-        disabled={!p.onPressHero}
-        accessibilityRole={p.onPressHero ? 'button' : undefined}
-        accessibilityLabel={`${p.hero.title}. ${p.hero.eyebrow}. ${p.hero.sub}`}
-        style={styles.hero}
-        testID="moments-hero"
-      >
-        <Text style={styles.eyebrowBright}>{p.hero.eyebrow.toUpperCase()}</Text>
-        <Text accessibilityRole="header" style={styles.heroTitle} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
-          {p.hero.title}
-        </Text>
-        <Text style={styles.heroSub}>{p.hero.sub}</Text>
-      </Pressable>
-    </>
-  );
-  return (
-    <View testID="moments-cinematic">
-      {p.photo ? (
-        <View style={styles.photo} testID="moments-hero-photo">
-          <WorldPhotoImage source={p.photo} style={StyleSheet.absoluteFill} />
-          <LinearGradient
-            pointerEvents="none"
-            colors={[withAlpha(af.canvas, 0.6), withAlpha(af.canvas, 0.1), withAlpha(af.canvas, 0), withAlpha(af.canvas, 0.55), af.canvas]}
-            locations={[0, 0.24, 0.44, 0.7, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-          {top}
-        </View>
-      ) : (
-        top
-      )}
-
-      {p.statusLine ? (
-        <View style={styles.statusLine}>
-          <View style={styles.statusLeft}>
-            <View style={styles.statusDot} />
-            <Text style={styles.statusText}>{p.statusLine.left.toUpperCase()}</Text>
-          </View>
-          <Text style={[styles.statusText, styles.statusRight]}>{p.statusLine.right.toUpperCase()}</Text>
-        </View>
-      ) : null}
-
-      <Pressable
-        onPress={p.onPlan}
-        accessibilityRole="button"
-        accessibilityLabel={p.planLabel}
-        style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
-        testID="moments-plan"
-      >
-        <Text style={styles.primaryLabel}>{p.planLabel}</Text>
-      </Pressable>
-
       {p.children}
 
+      <Text style={styles.eyebrow}>COMING UP</Text>
       {p.upcoming.length > 0 ? (
-        <>
-          <Text style={styles.eyebrow}>UPCOMING</Text>
-          <View style={styles.list}>
-            {p.upcoming.map((r, i) => (
-              <Row key={r.id} row={r} last={i === p.upcoming.length - 1} onPress={() => p.onPressRow(r.id)} />
-            ))}
-          </View>
-        </>
+        <View style={styles.list}>
+          {p.upcoming.map((r) => (
+            <Card key={r.id} row={r} onPress={() => p.onPressRow(r.id)} />
+          ))}
+        </View>
       ) : (
-        <View style={styles.emptyCard} testID="moments-empty">
-          <Text style={styles.eyebrowCard}>NOTHING PLANNED YET</Text>
-          <Text style={styles.emptyBody}>
-            Sealed Moments show up here, then a one-question Replay after each one.
-          </Text>
+        <View style={styles.empty} testID="moments-empty">
+          <Text style={styles.emptyTitle}>{p.empty.title}</Text>
+          <Text style={styles.emptySub}>{p.empty.sub}</Text>
+          <Pressable
+            onPress={p.empty.onPlan}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
+            testID="moments-plan"
+          >
+            <Text style={styles.primaryLabel}>{p.empty.actionLabel}</Text>
+          </Pressable>
         </View>
       )}
 
@@ -159,32 +106,51 @@ export function MomentsCinematic(p: MomentsCinematicProps) {
         <>
           <Text style={styles.eyebrow}>DONE</Text>
           <View style={styles.list}>
-            {p.done.map((r, i) => (
-              <Row key={r.id} row={r} muted last={i === p.done.length - 1} onPress={() => p.onPressRow(r.id)} />
+            {p.done.map((r) => (
+              <Card key={r.id} row={r} muted onPress={() => p.onPressRow(r.id)} />
             ))}
           </View>
         </>
       ) : null}
 
+      {p.playbook ? (
+        <>
+          <Text style={styles.eyebrow}>PLAYBOOK · YOUR APPROVED LESSONS</Text>
+          <Pressable
+            onPress={p.playbook.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={`Playbook. ${p.playbook.line}`}
+            style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+            testID="moments-playbook"
+          >
+            <Text style={[styles.cardSub, styles.playbookLine]}>{p.playbook.line}</Text>
+            <Text style={styles.chev}>›</Text>
+          </Pressable>
+        </>
+      ) : null}
+
       {p.links.length > 0 ? (
-        <View style={styles.linkCard}>
-          {p.links.map((l, i) => (
-            <Pressable
-              key={l.title}
-              onPress={l.onPress}
-              accessibilityRole="button"
-              accessibilityLabel={`${l.title}. ${l.sub}`}
-              style={({ pressed }) => [styles.row, i < p.links.length - 1 && styles.rowRuled, pressed && styles.pressed]}
-              testID={l.testID}
-            >
-              <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>{l.title}</Text>
-                <Text style={styles.rowSub}>{l.sub}</Text>
-              </View>
-              <Text style={styles.chev}>›</Text>
-            </Pressable>
-          ))}
-        </View>
+        <>
+          <Text style={styles.eyebrow}>MORE</Text>
+          <View style={styles.list}>
+            {p.links.map((l) => (
+              <Pressable
+                key={l.title}
+                onPress={l.onPress}
+                accessibilityRole="button"
+                accessibilityLabel={`${l.title}. ${l.sub}`}
+                style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+                testID={l.testID}
+              >
+                <View style={styles.cardText}>
+                  <Text style={styles.cardTitle}>{l.title}</Text>
+                  <Text style={styles.cardSub}>{l.sub}</Text>
+                </View>
+                <Text style={styles.chev}>›</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
       ) : null}
     </View>
   );
@@ -193,72 +159,49 @@ export function MomentsCinematic(p: MomentsCinematicProps) {
 const MONO = 'IBMPlexMono_400Regular';
 
 const styles = StyleSheet.create({
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 },
-  markRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  eyebrowBright: { fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: af.textPrimary, opacity: 0.92 },
-  eyebrow: { fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: af.textSecondary, marginBottom: 6 },
-  eyebrowCard: { fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: af.textSecondary },
-  hero: { paddingTop: 44, paddingBottom: 30 },
-  // The prototype's tall hero: the photograph runs edge to edge behind the
-  // top row, with the Moment's words at its foot.
-  photo: { minHeight: 460, marginHorizontal: -MOMENTS_PHOTO_BLEED, paddingHorizontal: MOMENTS_PHOTO_BLEED, justifyContent: 'space-between', overflow: 'hidden' },
-  heroTitle: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 40,
-    lineHeight: 41,
-    letterSpacing: -0.8,
-    color: af.textPrimary,
-    marginTop: 8,
-  },
-  heroSub: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, color: af.textPrimary, opacity: 0.92, marginTop: 8 },
-  statusLine: {
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginTop: 12, marginBottom: 18 },
+  title: { fontFamily: 'Inter_600SemiBold', fontSize: 32, lineHeight: 38, letterSpacing: -1, color: af.textPrimary },
+  eyebrow: { fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: af.textSecondary, marginTop: 18, marginBottom: 10 },
+  list: { gap: 10 },
+  card: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     gap: 12,
-    borderWidth: 1,
-    borderColor: af.border,
-    borderRadius: 14,
+    minHeight: 66,
     paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginBottom: 14,
+    paddingHorizontal: 16,
+    borderRadius: afLayout.radiusTile,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
+    backgroundColor: af.surface,
   },
-  statusLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
-  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: af.textTertiary },
-  statusText: { fontFamily: MONO, fontSize: 9.5, letterSpacing: 1.5, color: af.textSecondary },
-  statusRight: { color: af.textPrimary },
+  pressed: { opacity: 0.72 },
+  cardText: { flex: 1, gap: 3 },
+  cardTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: af.textPrimary },
+  cardTitleMuted: { color: af.textSecondary },
+  cardSub: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 18, color: af.textSecondary },
+  playbookLine: { flex: 1 },
+  sealedDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: af.red, marginRight: 4 },
+  chev: { fontFamily: 'Inter_400Regular', fontSize: 20, color: af.textSecondary },
+  pillText: { fontFamily: 'Inter_400Regular', fontSize: 12, color: af.textSecondary },
+  empty: {
+    backgroundColor: af.surface,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
+    borderRadius: afLayout.radiusPanel,
+    padding: 18,
+    gap: 6,
+  },
+  emptyTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 20, color: af.textPrimary },
+  emptySub: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, color: af.textSecondary },
   primary: {
-    minHeight: 52,
-    borderRadius: 999,
+    minHeight: 48,
+    borderRadius: 24,
     backgroundColor: af.primaryFill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
-    marginBottom: 22,
+    marginTop: 10,
   },
   primaryLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: af.onPrimaryFill },
-  pressed: { opacity: 0.72 },
-  list: { marginBottom: 22 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
-  rowRuled: { borderBottomWidth: 1, borderBottomColor: af.divider },
-  rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontFamily: 'Inter_400Regular', fontSize: 15, color: af.textPrimary },
-  rowTitleMuted: { color: af.textSecondary },
-  rowSub: { fontFamily: 'Inter_400Regular', fontSize: 12.5, lineHeight: 17, color: af.textSecondary },
-  pill: { borderWidth: 1, borderColor: af.border, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10 },
-  pillOk: { borderColor: af.surfacePressed },
-  pillText: { fontFamily: 'Inter_400Regular', fontSize: 12, color: af.textSecondary },
-  pillTextOk: { color: af.textPrimary },
-  chev: { fontFamily: 'Inter_400Regular', fontSize: 20, color: af.textTertiary },
-  emptyCard: {
-    backgroundColor: af.surface,
-    borderWidth: 1,
-    borderColor: af.border,
-    borderRadius: 20,
-    padding: 18,
-    gap: 8,
-    marginBottom: 22,
-  },
-  emptyBody: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, color: af.textSecondary },
-  linkCard: { backgroundColor: af.surface, borderWidth: 1, borderColor: af.border, borderRadius: 20, paddingHorizontal: 18 },
 });

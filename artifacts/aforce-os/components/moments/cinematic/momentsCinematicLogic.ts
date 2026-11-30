@@ -50,6 +50,8 @@ export interface MomentRowModel {
   title: string;
   sub: string;
   pill: 'Sealed' | 'Plan' | 'Done' | null;
+  /** v7.1 (S5): drawn as the red sealed dot. */
+  sealed?: boolean;
 }
 
 export interface MomentsModel {
@@ -91,10 +93,10 @@ export function momentsModel(moments: readonly Moment[], now: Date, privateLabel
       return {
         id: m.id,
         title: title(m, privateLabel),
-        sub: sealed
-          ? `${momentWhenShort(m.startAtIso, now)} · sealed`
-          : `${momentWhenShort(m.startAtIso, now)} · not prepared · plan it in one breath`,
+        // v7.1 (S5): the demo's rows — when, and "· Sealed" once sealed.
+        sub: sealed ? `${momentWhenShort(m.startAtIso, now)} · Sealed` : momentWhenShort(m.startAtIso, now),
         pill: sealed ? 'Sealed' : 'Plan',
+        sealed,
       };
     }),
     done: done

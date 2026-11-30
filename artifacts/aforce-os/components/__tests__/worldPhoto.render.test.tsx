@@ -106,12 +106,11 @@ describe('the slow drift', () => {
     render(<WorldPhotoImage source={SRC} testID="img" />);
     expect(host.querySelector('[data-testid="img"]')).toBeTruthy();
     expect(read('components/home/cinematic/HomeCinematic.tsx')).toMatch(/heroPhoto: \{[^}]*overflow: 'hidden'/);
-    expect(read('components/moments/cinematic/MomentsCinematic.tsx')).toMatch(/photo: \{[^}]*overflow: 'hidden'/);
   });
 
-  it('Home and Moments use the drifting picture; the small squares do not move', () => {
+  it('Home uses the drifting picture (Moments has none since v7.1 S5); the small squares do not move', () => {
     expect(read('components/home/cinematic/HomeCinematic.tsx')).toContain('<WorldPhotoImage source={props.photo!}');
-    expect(read('components/moments/cinematic/MomentsCinematic.tsx')).toContain('<WorldPhotoImage source={p.photo}');
+    expect(read('components/moments/cinematic/MomentsCinematic.tsx')).not.toContain('WorldPhotoImage');
     const thumb = piece.slice(piece.indexOf('export function WorldPhotoThumb'));
     expect(thumb).not.toContain('Animated');
   });

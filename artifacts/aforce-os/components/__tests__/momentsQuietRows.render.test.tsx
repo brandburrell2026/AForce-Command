@@ -29,9 +29,9 @@ function render() { act(() => root.render(<EditorialMomentsScreen tabRoot />)); 
 function row(id: string) { return host.querySelector(`[data-testid="editorial-moment-row-${id}"]`)!; }
 beforeEach(() => { h.internal = true; h.action = true; h.moments = [7, 8, 9, 14].map((hour, index) => ({ id: String(index), title: ['Gym workout', 'Meeting with Julius', 'One Breath test', 'Meeting with Kendra'][index], startAtIso: `2026-11-03T${String(hour + 5).padStart(2, '0')}:00:00Z`, type: 'personal' })); host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
-// The internal Moments tab is laid out as the approved prototype since 2026-11-18:
-// a hero for the next Moment, "Plan a Moment · say it", then Upcoming and Done as
-// quiet rows. The engine's instruction is not repeated on the list (it lives on the
+// The internal Moments tab is laid out as the Founder demo v7.1 since S5
+// (2026-11-29): no hero and no Plan button (the Breath orb plans), then Coming up
+// and Done as quiet cards. The engine's instruction is not repeated on the list (it lives on the
 // Moment's own screen); the public layout is unchanged.
 function proto(id: string) { return host.querySelector(`[data-testid="moments-row-${id}"]`)!; }
 describe('internal Moments tab (prototype layout)', () => {
@@ -40,25 +40,25 @@ describe('internal Moments tab (prototype layout)', () => {
     expect(host.textContent).not.toContain('Canonical preparation action');
     for (const [id, title] of [['0', 'Gym workout'], ['1', 'Meeting with Julius'], ['2', 'One Breath test'], ['3', 'Meeting with Kendra']] as const) {
       expect(proto(id).textContent).toContain(title);
-      expect(proto(id).getAttribute('aria-label')).toContain('not prepared');
-      expect(proto(id).textContent).toContain('Plan');
+      // Not sealed: a when line and a chevron, no sealed dot.
+      expect(proto(id).getAttribute('aria-label')).not.toContain('Sealed');
+      expect(host.querySelector(`[data-testid="moments-row-${id}-sealed"]`)).toBeNull();
     }
-    expect(host.textContent).toContain('UPCOMING');
-    expect(host.textContent).toContain('Plan a Moment · say it');
+    expect(host.textContent).toContain('COMING UP');
+    expect(host.querySelector('[data-testid="moments-plan"]')).toBeNull();
   });
-  it('leads with the next Moment in the hero', () => {
+  it('leads Coming up with the next Moment (there is no hero)', () => {
     render();
-    const hero = host.querySelector('[data-testid="moments-hero"]')!;
-    expect(hero.textContent).toContain('Gym workout');
-    expect(hero.textContent).toContain('NEXT');
+    expect(host.querySelector('[data-testid="moments-hero"]')).toBeNull();
+    const rows = Array.from(host.querySelectorAll('[data-testid^="moments-row-"]')).filter((el) => !/-sealed$/.test(el.getAttribute('data-testid')!));
+    expect(rows[0].textContent).toContain('Gym workout');
   });
   it('moves a returned Moment to Done and keeps it quiet', () => {
     h.moments[0].preparation = { sealedAtIso: '2026-11-02T10:00:00Z', returnedAtIso: '2026-11-02T11:00:00Z' };
     render();
     expect(host.textContent).toContain('DONE');
     expect(proto('0').getAttribute('aria-label')).toContain('Replay ready');
-    expect(proto('0').getAttribute('aria-label')).not.toContain('not prepared');
-    expect(host.querySelector('[data-testid="moments-hero"]')!.textContent).toContain('Meeting with Julius');
+    expect(proto('0').getAttribute('aria-label')).not.toContain('Sealed');
   });
   it('shows the first-Moment hero and an empty note when nothing is planned', () => {
     h.moments = []; render();
