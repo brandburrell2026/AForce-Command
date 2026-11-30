@@ -107,6 +107,11 @@ async function harness(opts: Opts = {}) {
       return { purged: 0 };
     },
     runFullDeletionInTransaction: run,
+    billing: {
+      describe: async () => ({ stripeActive: false, shopifyActive: false }),
+      cancelStripeSubscriptions: async () => ({ cancelled: 0 }),
+    },
+    signIn: { deleteUser: async () => "deleted" },
     fullDeletionEnabled: opts.enabled === "env" ? undefined : () => opts.enabled ?? true,
     destructiveAuth: opts.auth,
     destructiveRateLimit: opts.limit ? { limit: opts.limit } : undefined,
@@ -235,7 +240,7 @@ describe("POST /account/delete behaviour", () => {
     }
   });
 
-  it("says plainly that sign-in and billing are not handled yet", async () => {
+  it("reports each step's outcome on success", async () => {
     const h = await harness({ auth: authAs(USER_A) });
     try {
       const res = await h.post(CONFIRM);
@@ -243,8 +248,10 @@ describe("POST /account/delete behaviour", () => {
         ok: true,
         status: "deleted",
         accountRowDeleted: true,
-        signInAccountDeleted: false,
+        dataDeleted: true,
+        signInAccountDeleted: true,
         subscriptionCancelled: false,
+        shopifySubscriptionActive: false,
       });
     } finally {
       await h.close();
@@ -282,7 +289,12 @@ describe("POST /account/delete behaviour", () => {
     try {
       const res = await h.post(CONFIRM);
       expect(res.status).toBe(500);
-      expect(await res.json()).toEqual({ error: "account_delete_failed" });
+      expect(await res.json()).toEqual({
+        error: "account_delete_failed",
+        subscriptionCancelled: false,
+        dataDeleted: false,
+        signInAccountDeleted: false,
+      });
     } finally {
       await h.close();
     }

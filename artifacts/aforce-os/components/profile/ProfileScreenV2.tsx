@@ -40,6 +40,7 @@ import { renderDevicesSections } from './panes/DevicesPane';
 import { ACCOUNT_SECTION_ORDER, renderAccountSections } from './panes/AccountPane';
 import { ProfilePrivacyCard } from './ProfilePrivacyCard';
 import { PROFILE_PAGE_ORDER } from './profilePageOrder';
+import { DeleteAccountRow } from './DeleteAccountRow';
 import { renderDeveloperSections } from './panes/DeveloperPane';
 
 import { AFInlineErrorRow, AFStatPair } from '@/components/ui';
@@ -1212,6 +1213,8 @@ export function ProfileScreenV2() {
                 Everything works with zero devices.
               </Text>
             );
+            // Renders nothing unless the server offers deletion (D4).
+            blocks.deleteAccountRow = <DeleteAccountRow />;
             blocks.hydrationHeader = gentleEntry ? <SectionHeader label="HYDRATION" /> : null;
             blocks.workspacesHeader = blocks.phaseEntryRow ? <SectionHeader label="WORKSPACES · RESTRICTED" /> : null;
             const page = PROFILE_PAGE_ORDER.map((name) => blocks[name]);

@@ -41,6 +41,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'components/onboarding/OnboardingScreenV2.tsx': { count: 1, why: 'step dot' },
   'components/scan/hydroscan/HydroScanFilm.tsx': { count: 2, why: '5pt and 6pt Locked dots on the HydroScan camera (film layout)' },
   'components/concierge/conciergeKit.tsx': { count: 1, why: 'concierge avatar' },
+  'components/profile/DeleteAccountScreen.tsx': { count: 1, why: 'the Delete my account button: the one irreversible action, armed only after typing DELETE' },
   // Selected states — not primary buttons. Reviewed with the segmented-control
   // step (gap report V9), not here.
   'components/journal/JournalRangePicker.tsx': { count: 1, why: 'selected range (V9)' },

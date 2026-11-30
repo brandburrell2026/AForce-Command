@@ -50,9 +50,10 @@ const SCHEDULED_TAG_PREFIXES = ['aforce.moment.', 'aforce.cadence.day'];
 // O-2: the base keys the calendar surface persists (scopedStorage suffixes
 // them with `:${userId}`); on sign-out the signing-out user's scoped copies
 // are removed for shared-device hygiene.
-const CALENDAR_SCOPED_KEYS = ['@aforce/calendarPrefs', '@aforce/momentPrepared'] as const;
+export const CALENDAR_SCOPED_KEYS = ['@aforce/calendarPrefs', '@aforce/momentPrepared'] as const;
 
-async function wipeWhoopTokens(): Promise<void> {
+/** Exported for account deletion (`services/localAccountWipe.ts`). */
+export async function wipeWhoopTokens(): Promise<void> {
   try {
     const mod: unknown = await Function('s', 'return import(s)')('expo-secure-store');
     const SecureStore = (mod as { default?: unknown }).default ?? mod;
@@ -65,7 +66,8 @@ async function wipeWhoopTokens(): Promise<void> {
   }
 }
 
-async function cancelScopedNotifications(): Promise<void> {
+/** Exported for account deletion (`services/localAccountWipe.ts`). */
+export async function cancelScopedNotifications(): Promise<void> {
   try {
     const mod: unknown = await Function('s', 'return import(s)')('expo-notifications');
     const Notif = mod as {
