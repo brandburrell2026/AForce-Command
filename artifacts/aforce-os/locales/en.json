@@ -1133,7 +1133,13 @@
       "cta_enter_a11y": "Enter AForce",
       "cta_continue_a11y": "Continue",
       "cta_enter": "ENTER AFORCE",
-      "cta_continue": "CONTINUE"
+      "cta_continue": "CONTINUE",
+      "turning_title": "Turning on.",
+      "turning_moments": "Moments · ready",
+      "turning_hydration": "Hydration · counts only what you confirm",
+      "turning_playbook": "Playbook · empty until you approve a lesson",
+      "turning_devices": "Devices · connect later, only if you want",
+      "turning_note": "Nothing is read or shared until you choose."
     }
   },
   "voiceCheckIn": {
