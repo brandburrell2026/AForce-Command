@@ -292,7 +292,8 @@ describe('no approved functionality became unreachable', () => {
     expect(layout).not.toMatch(/name="night-out"/);
   });
 
-  it('the Profile DEVELOPER tab clamp is unchanged — this correction reused it, it did not widen it', () => {
-    expect(profile).toMatch(/developerControlsAvailable\(\)\s*\?\s*PROFILE_TABS/);
+  it('the Profile developer gate is unchanged — this correction reused it, it did not widen it', () => {
+    // v7.1 (2026-11-29): Profile is one page; the developer blocks are built only behind the same gate.
+    expect(profile).toContain('developer: developerControlsAvailable() ? renderDeveloperSections(paneCtx) : [],');
   });
 });

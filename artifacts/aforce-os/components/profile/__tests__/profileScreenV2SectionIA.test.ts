@@ -258,8 +258,10 @@ describe('ProfileScreenV2 — internal-only surfaces stay behind the developer s
   });
 
   it('the gate itself is unchanged (SS-01 — the one page must not widen who sees developer controls)', () => {
-    expect(CODE).toMatch(/developerControlsAvailable\(\)\s*\?\s*PROFILE_TABS/);
+    expect(SHELL_CODE).toContain('developer: developerControlsAvailable() ? renderDeveloperSections(paneCtx) : [],');
     expect(SHELL_CODE.match(/renderDeveloperSections\(/g)).toHaveLength(1);
+    // The old tab strip is gone, so nothing else can expose a developer tab.
+    expect(CODE).not.toMatch(/PROFILE_TABS|ProfileTabBar/);
   });
 });
 

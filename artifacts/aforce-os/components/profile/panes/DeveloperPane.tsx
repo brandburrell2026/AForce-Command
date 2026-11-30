@@ -26,7 +26,6 @@ import { af, afSwitch } from '@/theme';
 import {
   SignOutRow,
   SectionHeader,
-  ProfileTabBar,
   SnapshotCell,
   SettingRow,
   HardwareRow,
@@ -36,12 +35,9 @@ import {
   UnitPreferenceRow,
   SubscriptionPanel,
   TIER_LABELS,
-  PROFILE_TABS,
-  VISIBLE_PROFILE_TABS,
   styles,
   AURA_COLOR,
   voicePickerStyles,
-  type ProfileTabId,
 } from '../profileKit';
 import { AFInlineErrorRow, AFStatPair } from '@/components/ui';
 import { ProviderSectionSkeleton } from '../ProviderSectionSkeleton';
@@ -466,7 +462,7 @@ export function renderDeveloperSections(ctx: ProfilePaneCtx): React.ReactNode[] 
   // review and `docs/COMPLIANCE_FRAMEWORK.md` both assume it. This
   // block therefore belongs to a tab ordinary users can open; it
   // must NEVER live under `developer`, which production builds strip
-  // (see VISIBLE_PROFILE_TABS). Guarded by
+  // (ProfileScreenV2 builds it only when developerControlsAvailable()). Guarded by
   // `profileScreenV2LegalReachability.test.ts`.
 
   return [demoAccessCard, demoModesCard, developerBlock];

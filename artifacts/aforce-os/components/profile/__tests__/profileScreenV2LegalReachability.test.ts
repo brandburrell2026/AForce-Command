@@ -60,13 +60,6 @@ function balancedDeclaration(name: string): string {
  * `return [...]` lists its blocks — the map follows that chain, so it still
  * fails if a tab loses its pane or a block is moved, duplicated, or dropped.
  */
-/** Tab ids `VISIBLE_PROFILE_TABS` removes when developer controls are off. */
-function developerStrippedTabIds(): string[] {
-  const start = CODE.indexOf('const VISIBLE_PROFILE_TABS');
-  if (start === -1) throw new Error('ProfileScreenV2 no longer declares `VISIBLE_PROFILE_TABS`');
-  const decl = CODE.slice(start, CODE.indexOf(';', start));
-  return [...decl.matchAll(/tab\.id\s*!==\s*'(\w+)'/g)].map(([, id]) => id);
-}
 
 /**
  * The four destinations App Review and the compliance framework require a
@@ -124,9 +117,10 @@ describe('ProfileScreenV2 — legal/support is reachable without developer contr
 });
 
 describe('ProfileScreenV2 — the developer gate itself is untouched by the compliance fix', () => {
-  it('still strips the `developer` tab when developerControlsAvailable() is false (SS-01)', () => {
-    expect(developerStrippedTabIds()).toEqual(['developer']);
-    expect(CODE).toMatch(/developerControlsAvailable\(\)\s*\?\s*PROFILE_TABS/);
+  it('still leaves the developer blocks out when developerControlsAvailable() is false (SS-01)', () => {
+    // v7.1 (2026-11-29): one page, no tabs; the same gate decides whether the blocks are built at all.
+    expect(CODE).toContain('developer: developerControlsAvailable() ? renderDeveloperSections(paneCtx) : [],');
+    expect(CODE.match(/renderDeveloperSections\(/g)).toHaveLength(2); // its definition and the one gated call
   });
 
   it('keeps the developer-only contents in the developer pane', () => {

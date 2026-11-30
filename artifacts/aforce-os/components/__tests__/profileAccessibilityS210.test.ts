@@ -38,16 +38,16 @@ describe('S2-10 — AA on red, everywhere on this screen', () => {
     expect(code).not.toContain("'#000000'");
   });
 
-  it('the active tab label and invite controls take af.onRed', () => {
-    // The selected pill is warm white since the prototype rebuild, so its label is black.
-    expect(code).toMatch(/tabPillLabelActive: \{[\s\S]{0,200}?color: af\.onPrimaryFill,/);
+  it('the invite controls take af.onRed (the tab pills are gone since the v7.1 one-page Profile)', () => {
     expect(code).toContain('color={af.onRed}');
+    expect(code).not.toMatch(/tabPill/);
   });
 });
 
 describe('S2-10 — targets', () => {
   it('the primary internal navigation meets the 44pt floor', () => {
-    expect(code).toMatch(/tabPill: \{\s*minHeight: 44,/);
+    // v7.1: Profile navigates by rows, not pills; every row keeps the floor.
+    expect(code).toMatch(/settingRow: \{[\s\S]{0,200}?minHeight: (4[4-9]|[5-9]\d)/);
   });
 
   // Dynamic Type on this screen is governed by the STANDING Correction-7

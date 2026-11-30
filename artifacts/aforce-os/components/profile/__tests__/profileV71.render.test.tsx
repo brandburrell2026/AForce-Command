@@ -95,3 +95,28 @@ describe('Rows with nothing behind them are not drawn (D3)', () => {
     expect(readdirSync(dir)).toContain('ProfilePrivacyCard.tsx');
   });
 });
+
+// Rules carried over from the tests of the old Account/Devices/Performance
+// lists, removed with those lists in the v7.1 cleanup (2026-11-29).
+describe('carried over from the old Profile lists', () => {
+  const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, '');
+  it('"What AFORCE remembers" is offered only where Replay exists, and its page is closed otherwise', () => {
+    const shell = read('ProfileScreenV2.tsx');
+    expect(shell).toContain('const remembersOn = preparationPreviewEnabled();');
+    expect(shell).toMatch(/onOpenRemembers=\{remembersOn \? \(\) => router\.push\('\/remembers' as never\) : undefined\}/);
+    const route = readFileSync(join(__dirname, '..', '..', '..', 'app', 'remembers.tsx'), 'utf8');
+    expect(route).toContain('if (!preparationPreviewEnabled()) return <Redirect href="/" />;');
+    expect(route).toContain('if (!isSignedIn) return <Redirect href="/(auth)/sign-in" />;');
+  });
+  it('device cards still read their status through the one resolver', () => {
+    const pane = read('panes/DevicesPane.tsx');
+    expect(pane).toContain('export function deviceStatusResolver(ctx: ProfilePaneCtx)');
+    expect(pane.match(/const statusFor = deviceStatusResolver\(ctx\);/g)).toHaveLength(1);
+    expect(pane.match(/deriveProviderRowStatus\(\{/g)).toHaveLength(1);
+  });
+  it('the old list screens and tab strip are gone, not just unused', () => {
+    const dir = readdirSync(join(__dirname, '..'));
+    for (const f of ['AccountHome.tsx', 'PerformanceHome.tsx', 'DevicesHome.tsx']) expect(dir).not.toContain(f);
+    expect(read('profileKit.tsx')).not.toMatch(/ProfileTabBar|PROFILE_TABS|tabPill/);
+  });
+});

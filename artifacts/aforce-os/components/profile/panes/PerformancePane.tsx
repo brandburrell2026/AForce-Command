@@ -26,7 +26,6 @@ import { af } from '@/theme';
 import {
   SignOutRow,
   SectionHeader,
-  ProfileTabBar,
   SnapshotCell,
   SettingRow,
   HardwareRow,
@@ -36,12 +35,9 @@ import {
   UnitPreferenceRow,
   SubscriptionPanel,
   TIER_LABELS,
-  PROFILE_TABS,
-  VISIBLE_PROFILE_TABS,
   styles,
   AURA_COLOR,
   voicePickerStyles,
-  type ProfileTabId,
 } from '../profileKit';
 import { AFInlineErrorRow, AFStatPair } from '@/components/ui';
 import { ProviderSectionSkeleton } from '../ProviderSectionSkeleton';
@@ -125,9 +121,9 @@ import {
 import type { ProfilePaneCtx } from './types';
 
 /**
- * The order of the blocks `renderPerformanceSections` returns. Profile files
- * each one under a named view by this order
- * (components/profile/PerformanceHome.tsx); a test keeps the two in step.
+ * The order of the blocks `renderPerformanceSections` returns. The one-page
+ * Profile places each one by this order
+ * (components/profile/profilePageOrder.ts); a test keeps the two in step.
  */
 export const PERFORMANCE_SECTION_ORDER = ['performanceProfileBlock', 'protocolToolsCard'] as const;
 
