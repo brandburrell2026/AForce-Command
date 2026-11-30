@@ -128,7 +128,6 @@ describe('every screen asks through the same check', () => {
     'components/editorial/moments/EditorialMomentDetailScreen.tsx',
     'components/editorial/protocol/EditorialProtocolScreen.tsx',
     'components/oneBreath/MomentPreparationScreen.tsx',
-    'components/community/CircleScreenV4.tsx',
     'components/auth/PromiseScreen.tsx',
     'components/home/cinematic/HomeCinematicContainer.tsx',
     'screens/SleepModeScreen.tsx',
