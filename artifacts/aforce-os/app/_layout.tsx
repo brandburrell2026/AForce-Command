@@ -182,6 +182,7 @@ function RootLayoutNav() {
       <Stack.Screen name="phantom" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="travel" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="cruise" options={{ headerShown: false, presentation: 'card' }} />
+      <Stack.Screen name="workspaces" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="ring" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="ring/session" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="notifications" options={{ headerShown: false, presentation: 'card' }} />
