@@ -59,16 +59,16 @@ describe('NO-b — route wiring (gated entry, safe redirects, no loops)', () => 
     // Build-61: same Protocol → Circle move as `/night-out` above.
     expect(social).toMatch(/Redirect href="\/\(tabs\)\/competition"/);
     expect(social).not.toMatch(/Redirect href="\/\(tabs\)\/protocol"/);
-    // no self-loop
+    // no self-loop back to a Night Out alias
     expect(social).not.toMatch(/Redirect href="\/social/);
-    // CONSCIOUS REPIN (founder ruling 2026-11-30): the authorized branch used
-    // to mount the older Social Mode screen, and this test forbade a redirect
-    // to `/night-out`. The alias now redirects there, the same way
-    // `/social-v2` does. It is not a loop: `/night-out` is pinned above to
-    // never redirect to `/social`.
-    expect(social).toMatch(/NIGHT_OUT_HREF = '\/night-out'/);
-    expect(social).toMatch(/<Redirect href=\{NIGHT_OUT_HREF\} \/>/);
-    expect(social).not.toMatch(/import .*SocialModeV2Screen/); // no longer mounts the older screen
+    expect(social).not.toMatch(/Redirect href="\/night-out"/);
+    // Founder ruling 2026-11-30: the authorized branch renders the Night Out
+    // command screen, not the older Social Mode screen. It must not redirect
+    // to `/night-out` in any spelling: a Redirect out of `(tabs)` replaces the
+    // tab navigator and Night Out has no exit of its own.
+    expect(social).toMatch(/return <NightOutCommandScreen \/>;/);
+    expect(social).not.toMatch(/NIGHT_OUT_HREF|href=\{/);
+    expect(social).not.toMatch(/import .*SocialModeV2Screen/);
   });
 
   it('social-legacy is dev-gated and redirects to Protocol when not in Developer Mode', () => {

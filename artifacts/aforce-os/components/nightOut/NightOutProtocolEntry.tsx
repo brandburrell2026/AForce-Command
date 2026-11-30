@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   textCol: { flex: 1, gap: 4 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   socialDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: af.blue },
-  eyebrow: { ...afType.eyebrow, color: af.textTertiary, textTransform: 'uppercase' },
+  eyebrow: { ...afType.eyebrow, color: af.textTertiary, textTransform: 'uppercase', flexShrink: 1 },
   title: { ...afType.bodyStrong, color: af.textPrimary },
   descriptor: { ...afType.caption, color: af.textSecondary },
 });

@@ -179,7 +179,7 @@ export const styles = StyleSheet.create({
   header: { marginTop: 8, marginBottom: 8, alignItems: 'center', gap: 6 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   socialDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: af.blue },
-  eyebrow: label,
+  eyebrow: { ...label, flexShrink: 1 },
   title: { ...afType.title1, color: af.textPrimary, textAlign: 'center' },
   descriptor: { ...afType.caption, color: af.textSecondary, textAlign: 'center' },
   heroWrap: { alignItems: 'center', marginVertical: 20, gap: 12 },
