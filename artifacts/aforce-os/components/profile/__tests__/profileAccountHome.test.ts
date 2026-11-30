@@ -69,20 +69,12 @@ describe('Account blocks keep a home', () => {
   });
 });
 
-describe('Account wiring in Profile', () => {
-  it('draws the list, or one view with a way back', () => {
-    expect(shell).toMatch(/<AccountHome\s+onOpen=\{setAccountView\}\s+onOpenCircle=\{\(\) => router\.push\('\/competition'\)\}/);
-    expect(shell).toContain('<AccountViewHeader view={accountView} onBack={() => setAccountView(null)} />');
-    expect(shell).toContain('...ACCOUNT_VIEW_BLOCKS[accountView].map((name) => accountBlocks[name])');
-  });
-
-  it('builds the views from the same blocks, by declared order', () => {
-    expect(shell).toContain('const accountBlocks: Record<string, React.ReactNode> = { identityBlock, gentleEntry, skinIAEntry };');
-    expect(shell).toMatch(/ACCOUNT_SECTION_ORDER\.forEach\(\(name, i\) => \{\s*accountBlocks\[name\] = tabSections\.account\[i\];/);
-  });
-
-  it('switching section returns Account to its list', () => {
-    expect(shell).toMatch(/const setProfileTab = useCallback\(\(tab: ProfileTabId\) => \{\s*setAccountView\(null\);[\s\S]{0,80}setProfileTabRaw\(tab\);/);
+describe('Account blocks on the one-page Profile (v7.1 S3, 2026-11-29)', () => {
+  it('every Account block is placed on the page once; the Account list itself is not drawn', () => {
+    const order = strip(read('profilePageOrder.ts'));
+    for (const name of sectionOrder()) expect(order.match(new RegExp(`'${name}'`, 'g')), name).toHaveLength(1);
+    expect(shell).not.toContain('<AccountHome');
+    expect(shell).toContain('ACCOUNT_SECTION_ORDER.forEach((name, i) => {');
   });
 });
 

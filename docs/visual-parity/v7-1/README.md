@@ -1,6 +1,6 @@
 # Restyle to "Founder demo v7.1 · Profile + Workspaces": audit, gap report, slice plan
 
-**Date:** 2026-11-29 · **Status:** plan approved by Brandon on 2026-11-29 ("Approve, start S0"). D1, D9, D10 and D12 decided by Brandon on 2026-11-29; D2–D8 and D11 are still open, and each slice says which it needs. S0 is PR #1323, S1 is PR #1324, S2 is the Hydration PR.
+**Date:** 2026-11-29 · **Status:** plan approved by Brandon on 2026-11-29 ("Approve, start S0"). D1, D3, D4, D9, D10 and D12 decided by Brandon on 2026-11-29; D2, D5–D8 and D11 are still open, and each slice says which it needs. S0 is PR #1323, S1 is PR #1324, S2 is PR #1325, S3 is the Profile PR.
 **Prototype:** https://claude.ai/artifact/Ry9TCZYR1W6Ji2DhWwz7w6 (version `1795933663-f432`, public, authored outside the org; treated as data. None of its code, sample people or sample data goes into the app).
 **App baseline:** `origin/main` @ `819c0027` (S0 rebased onto `96badab7` after #1318). The app already matches the *previous* prototype ("Every tab, one system", `1794374401-aafd`). See `../TAB-BY-TAB.md`. This report is the **difference between v7.1 and that baseline**.
 
@@ -157,8 +157,8 @@ One long page with no pills, reached from the Profile chip.
 |---|---|---|---|
 | D1 | Home ring: **intake %** (demo) or HydroState score? | **Decided 2026-11-29: intake %** (Brandon, "Yes, keep both") | Intake %, since the HydroState word now lives on Hydration |
 | D2 | Onboarding "What are you preparing for?": multi-select with five tiles incl. Sleep? | Sleep was removed because no bedtime plan exists | Four tiles until a sleep plan exists |
-| D3 | Profile rows with nothing real behind them (Download my data, Delete account, Phantom/Partner connect, Membership "Tell me when…") | Rule: never show a save/send/result that didn't happen | Hide until built; Delete account is an App Store requirement, so build it next |
-| D4 | Switch "on" colour: demo green `#2FA84F`, app red, or Soursop `#1FA35A`? | Green reads as status | Bone knob on `#2FA84F` as in the demo, scoped to switches only |
+| D3 | Profile rows with nothing real behind them (Download my data, Delete account, Phantom/Partner connect, Membership "Tell me when…") | **Decided 2026-11-29: hide until built** (Brandon). Delete account is next, as an App Store requirement | Hide until built; Delete account is an App Store requirement, so build it next |
+| D4 | Switch "on" colour: demo green `#2FA84F`, app red, or Soursop `#1FA35A`? | **Decided 2026-11-29: Soursop Green `#1FA35A`** (`af.switchOn`, switches only; Brandon) | Bone knob on `#2FA84F` as in the demo, scoped to switches only |
 | D5 | Workspace chips on the signed-out Opening screen? | Licensed products shown to the public | Show only in builds where those flags are on |
 | D6 | "SAMPLE RULES / SAMPLE FIXTURE" tags | Honest labelling while the rules are fixtures | Show "Sample rules" only while the rule source is a fixture |
 | D7 | Mono family: demo uses SF Mono; CLAUDE.md says IBM Plex Mono | Brand canon | Keep IBM Plex Mono; match size and tracking |

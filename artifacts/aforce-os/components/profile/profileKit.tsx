@@ -22,7 +22,7 @@ import { useRouter } from 'expo-router';
 
 import { GradientBackground } from '@/components/GradientBackground';
 import { WhoopSnapshotCard } from '@/components/WhoopSnapshotCard';
-import { af } from '@/theme';
+import { af, afSwitch } from '@/theme';
 import { AFInlineErrorRow, AFStatPair } from '@/components/ui';
 import { ProviderSectionSkeleton } from './ProviderSectionSkeleton';
 import { AppleHealthRefreshControl } from './AppleHealthRefreshControl';
@@ -335,10 +335,8 @@ export function FlagRow({
       <Switch
         value={value}
         onValueChange={() => onToggle(flag)}
-        // One look for every switch: warm-white when on, with an ink thumb.
-        trackColor={{ false: af.surfacePressed, true: af.textPrimary }}
-        thumbColor={value ? af.canvas : af.textPrimary}
-        ios_backgroundColor={af.surfacePressed}
+        // One look for every switch (v7.1 D4): Soursop Green when on.
+        {...afSwitch}
         accessibilityLabel={label}
       />
     </View>

@@ -1,21 +1,23 @@
 /**
- * ProfileHeader — the top of Profile, laid out as the approved prototype:
- * "Back" and the word "Profile", an 84pt photo with a warm-white ring, the
- * member's name at 34pt, one line for where and since when, and one quiet
- * link under it.
+ * ProfileHeader — the top of Profile, Founder demo v7.1 layout (slice S3):
+ * "Back" and the word "Profile", a 76pt photo inside the same red→blue ring
+ * as Home's Profile chip, the name at 28pt, the email, one line for where and
+ * since when, and one quiet Edit link.
  *
  * Presentation only. It shows the member's own photo when they have one,
- * otherwise their initials — never a stand-in face.
+ * otherwise their initials — never a stand-in face. The demo's "Add photo"
+ * and "Signed in with …" are not drawn: there is no photo upload yet, and the
+ * sign-in method is not something the app reads (decision D3).
  */
 import React from 'react';
-import { WorldPhotoHero } from '@/components/world/WorldPhoto';
-import { worldPhoto } from '@/components/world/worldPhotoSources';
-import { PROFILE_SCENE } from '@/utils/worldPhoto';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { af, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
 
-export const PROFILE_PHOTO_SIZE = 84;
+export const PROFILE_PHOTO_SIZE = 76;
+/** The ring around the photo, the same two colours as Home's Profile chip. */
+export const PROFILE_RING_COLORS = [af.red, af.blue] as const;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -39,6 +41,8 @@ export interface ProfileHeaderProps {
   initials: string;
   name: string;
   memberLine: string;
+  /** The signed-in email, when the account has one. */
+  email?: string | null;
   editLabel: string;
   onEdit: () => void;
 }
@@ -48,7 +52,6 @@ export function ProfileHeader(p: ProfileHeaderProps) {
   const showPhoto = typeof p.photoUri === 'string' && p.photoUri.length > 0 && !failed;
   return (
     <View testID="profile-header">
-      <WorldPhotoHero source={worldPhoto(PROFILE_SCENE)} bleed={40} lift={80} height={320} dim testID="profile-photo" />
       <View style={styles.topRow}>
         <Pressable
           onPress={p.onBack}
@@ -65,17 +68,27 @@ export function ProfileHeader(p: ProfileHeaderProps) {
       </View>
 
       <View style={styles.body}>
-        <View style={styles.photo} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {showPhoto ? (
-            <Image source={{ uri: p.photoUri! }} style={styles.photoImage} onError={() => setFailed(true)} />
-          ) : (
-            <Text style={styles.initials} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>{p.initials}</Text>
-          )}
-        </View>
+        <LinearGradient
+          colors={PROFILE_RING_COLORS}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.ring}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <View style={styles.photo}>
+            {showPhoto ? (
+              <Image source={{ uri: p.photoUri! }} style={styles.photoImage} onError={() => setFailed(true)} />
+            ) : (
+              <Text style={styles.initials} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>{p.initials}</Text>
+            )}
+          </View>
+        </LinearGradient>
         <View style={styles.text}>
           <Text accessibilityRole="header" style={styles.name} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
             {p.name}
           </Text>
+          {p.email ? <Text style={styles.email} numberOfLines={1}>{p.email}</Text> : null}
           {p.memberLine ? <Text style={styles.memberLine}>{p.memberLine}</Text> : null}
           <Pressable
             onPress={p.onEdit}
@@ -98,14 +111,20 @@ const styles = StyleSheet.create({
   back: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   backText: { fontFamily: 'Inter_400Regular', fontSize: 15, color: af.textPrimary },
   eyebrow: { fontFamily: 'IBMPlexMono_400Regular', fontSize: 11, letterSpacing: 2, color: af.textPrimary, opacity: 0.92 },
-  // The prototype leaves a tall quiet space above the photo.
-  body: { flexDirection: 'row', alignItems: 'flex-end', gap: 16, marginTop: 110 },
+  body: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 16, marginBottom: 8 },
+  ring: {
+    width: PROFILE_PHOTO_SIZE + 6,
+    height: PROFILE_PHOTO_SIZE + 6,
+    borderRadius: (PROFILE_PHOTO_SIZE + 6) / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   photo: {
     width: PROFILE_PHOTO_SIZE,
     height: PROFILE_PHOTO_SIZE,
     borderRadius: PROFILE_PHOTO_SIZE / 2,
     borderWidth: 2,
-    borderColor: af.textPrimary,
+    borderColor: af.canvas,
     backgroundColor: af.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -114,8 +133,9 @@ const styles = StyleSheet.create({
   photoImage: { width: PROFILE_PHOTO_SIZE, height: PROFILE_PHOTO_SIZE },
   initials: { fontFamily: 'Inter_600SemiBold', fontSize: 26, color: af.textPrimary },
   text: { flex: 1 },
-  name: { fontFamily: 'Inter_600SemiBold', fontSize: 34, lineHeight: 35, letterSpacing: -0.68, color: af.textPrimary },
-  memberLine: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, color: af.textPrimary, opacity: 0.92, marginTop: 6 },
+  name: { fontFamily: 'Inter_600SemiBold', fontSize: 28, lineHeight: 32, letterSpacing: -0.8, color: af.textPrimary },
+  email: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 20, color: af.textPrimary, opacity: 0.85, marginTop: 2 },
+  memberLine: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, color: af.textSecondary, marginTop: 4 },
   editHit: { minHeight: 28, justifyContent: 'center', alignSelf: 'flex-start' },
   edit: { fontFamily: 'Inter_400Regular', fontSize: 13, color: af.textPrimary, opacity: 0.92, textDecorationLine: 'underline' },
 });

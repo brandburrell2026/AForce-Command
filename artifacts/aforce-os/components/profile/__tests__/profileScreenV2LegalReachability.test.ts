@@ -19,6 +19,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { PROFILE_PAGE_ORDER } from '../profilePageOrder';
 
 // S2-10b(1): the shared primitives + StyleSheet moved verbatim to
 // profileKit.tsx; both files are scanned so every assertion keeps its
@@ -59,22 +60,6 @@ function balancedDeclaration(name: string): string {
  * `return [...]` lists its blocks — the map follows that chain, so it still
  * fails if a tab loses its pane or a block is moved, duplicated, or dropped.
  */
-function tabSectionsMap(): Record<string, string[]> {
-  const start = CODE.indexOf('const tabSections: Record<ProfileTabId, React.ReactNode[]>');
-  if (start === -1) throw new Error('ProfileScreenV2 no longer declares `tabSections`');
-  const body = CODE.slice(start, CODE.indexOf('};', start));
-  const map: Record<string, string[]> = {};
-  for (const [, id, fn] of body.matchAll(/(\w+):\s*(render\w+Sections)\(paneCtx\)/g)) {
-    const fnStart = CODE.indexOf(`export function ${fn}(`);
-    if (fnStart === -1) throw new Error(`pane render function \`${fn}\` is not defined in the scanned panes`);
-    const retStart = CODE.indexOf('return [', fnStart);
-    if (retStart === -1) throw new Error(`\`${fn}\` no longer returns a block array`);
-    const list = CODE.slice(retStart + 'return ['.length, CODE.indexOf(']', retStart));
-    map[id] = list.split(',').map((s) => s.trim()).filter(Boolean);
-  }
-  return map;
-}
-
 /** Tab ids `VISIBLE_PROFILE_TABS` removes when developer controls are off. */
 function developerStrippedTabIds(): string[] {
   const start = CODE.indexOf('const VISIBLE_PROFILE_TABS');
@@ -96,30 +81,24 @@ const REQUIRED_DESTINATIONS: ReadonlyArray<{ testID: string; target: string }> =
 ];
 
 describe('ProfileScreenV2 — legal/support is reachable without developer controls', () => {
-  it('assigns `legalBlock` to a tab that survives the developer strip (THE regression: it used to live under `developer`)', () => {
-    const sections = tabSectionsMap();
-    const stripped = developerStrippedTabIds();
-    const hostTabs = Object.entries(sections)
-      .filter(([, blocks]) => blocks.includes('legalBlock'))
-      .map(([id]) => id);
-
-    expect(hostTabs.length).toBeGreaterThan(0);
-    const reachable = hostTabs.filter((id) => !stripped.includes(id));
-    expect(
-      reachable,
-      `legalBlock is only reachable from developer-gated tab(s): ${hostTabs.join(', ')}`,
-    ).not.toHaveLength(0);
+  // v7.1 S3 (2026-11-29): Profile is one page. The rule is unchanged: legal
+  // and support are on the page every member sees, never only behind
+  // developer controls.
+  it('places `legalBlock` on the member page (THE regression: it used to live under `developer`)', () => {
+    const member = PROFILE_PAGE_ORDER.filter((n) => !/^developer\d$/.test(n));
+    expect(member).toContain('legalBlock');
   });
 
-  it('never lists `legalBlock` under the `developer` tab', () => {
-    expect(tabSectionsMap()['developer'] ?? []).not.toContain('legalBlock');
+  it('never builds `legalBlock` in the developer pane', () => {
+    const dev = CODE.slice(CODE.indexOf('export function renderDeveloperSections('));
+    const ret = dev.slice(dev.indexOf('return ['), dev.indexOf(']', dev.indexOf('return [')));
+    expect(ret).not.toContain('legalBlock');
   });
 
-  it('hosts legal/support on ACCOUNT, alongside subscription + settings (founder Profile brief grouping)', () => {
-    const account = tabSectionsMap()['account'] ?? [];
-    expect(account).toContain('legalBlock');
-    expect(account).toContain('subscriptionBlock');
-    expect(account).toContain('settingsBlock');
+  it('hosts legal/support in the Account section, after the settings and sign-out block', () => {
+    const at = PROFILE_PAGE_ORDER.indexOf('legalBlock');
+    expect(PROFILE_PAGE_ORDER[at - 1]).toBe('settingsBlock');
+    expect(PROFILE_PAGE_ORDER).toContain('subscriptionBlock');
   });
 
   it('renders legal/support as its own headed group rather than appended to a neighbouring card', () => {
@@ -150,10 +129,11 @@ describe('ProfileScreenV2 — the developer gate itself is untouched by the comp
     expect(CODE).toMatch(/developerControlsAvailable\(\)\s*\?\s*PROFILE_TABS/);
   });
 
-  it('keeps the developer-only contents on the developer tab', () => {
-    const developer = tabSectionsMap()['developer'] ?? [];
-    expect(developer).toContain('demoAccessCard');
-    expect(developer).toContain('developerBlock');
+  it('keeps the developer-only contents in the developer pane', () => {
+    const dev = CODE.slice(CODE.indexOf('export function renderDeveloperSections('));
+    const ret = dev.slice(dev.indexOf('return ['), dev.indexOf(']', dev.indexOf('return [')));
+    expect(ret).toContain('demoAccessCard');
+    expect(ret).toContain('developerBlock');
   });
 });
 

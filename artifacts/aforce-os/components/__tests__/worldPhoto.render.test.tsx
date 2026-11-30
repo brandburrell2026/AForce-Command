@@ -133,7 +133,6 @@ describe('every screen asks through the same check', () => {
     'components/auth/PromiseScreen.tsx',
     'components/home/cinematic/HomeCinematicContainer.tsx',
     'screens/SleepModeScreen.tsx',
-    'components/profile/ProfileHeader.tsx',
     'components/moments/cinematic/MomentsCalendarScreen.tsx',
     'components/travel/TravelIntelligenceScreen.tsx',
   ];
