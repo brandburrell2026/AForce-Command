@@ -106,12 +106,11 @@ describe('the slow drift', () => {
     render(<WorldPhotoImage source={SRC} testID="img" />);
     expect(host.querySelector('[data-testid="img"]')).toBeTruthy();
     expect(read('components/home/cinematic/HomeCinematic.tsx')).toMatch(/heroPhoto: \{[^}]*overflow: 'hidden'/);
-    expect(read('components/moments/cinematic/MomentsCinematic.tsx')).toMatch(/photo: \{[^}]*overflow: 'hidden'/);
   });
 
-  it('Home and Moments use the drifting picture; the small squares do not move', () => {
+  it('Home uses the drifting picture (Moments has none since v7.1 S5); the small squares do not move', () => {
     expect(read('components/home/cinematic/HomeCinematic.tsx')).toContain('<WorldPhotoImage source={props.photo!}');
-    expect(read('components/moments/cinematic/MomentsCinematic.tsx')).toContain('<WorldPhotoImage source={p.photo}');
+    expect(read('components/moments/cinematic/MomentsCinematic.tsx')).not.toContain('WorldPhotoImage');
     const thumb = piece.slice(piece.indexOf('export function WorldPhotoThumb'));
     expect(thumb).not.toContain('Animated');
   });
@@ -129,12 +128,9 @@ describe('every screen asks through the same check', () => {
     'components/editorial/moments/EditorialMomentDetailScreen.tsx',
     'components/editorial/protocol/EditorialProtocolScreen.tsx',
     'components/oneBreath/MomentPreparationScreen.tsx',
-    'components/community/CircleScreenV4.tsx',
     'components/auth/PromiseScreen.tsx',
     'components/home/cinematic/HomeCinematicContainer.tsx',
     'screens/SleepModeScreen.tsx',
-    'components/hydration/HydrationScreenV2.tsx',
-    'components/profile/ProfileHeader.tsx',
     'components/moments/cinematic/MomentsCalendarScreen.tsx',
     'components/travel/TravelIntelligenceScreen.tsx',
   ];

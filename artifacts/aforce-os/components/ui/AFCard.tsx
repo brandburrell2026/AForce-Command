@@ -4,13 +4,14 @@
  *
  * Variants: standard | raised | interactive (pressable) | warning | alert | editorial.
  * `alert` is the Black Issue red-tinted card (depleted / critical rows); `warning`
- * keeps the amber caution edge.
+ * keeps the amber caution edge. `panel` is the Founder demo v7.1 card
+ * (docs/visual-parity/v7-1): radius 22, 16/18 padding.
  */
 import React from 'react';
 import { View, Pressable, StyleSheet, type ViewStyle, type StyleProp } from 'react-native';
 import { af, afLayout } from '@/theme';
 
-export type AFCardVariant = 'standard' | 'raised' | 'interactive' | 'warning' | 'alert' | 'editorial';
+export type AFCardVariant = 'standard' | 'raised' | 'interactive' | 'warning' | 'alert' | 'editorial' | 'panel';
 
 export interface AFCardProps {
   children: React.ReactNode;
@@ -37,7 +38,7 @@ export function AFCard({
 }: AFCardProps) {
   const base: StyleProp<ViewStyle> = [
     styles.card,
-    padded && styles.padded,
+    padded && (variant === 'panel' ? styles.paddedPanel : styles.padded),
     VARIANT[variant],
     style,
   ];
@@ -88,6 +89,7 @@ const VARIANT: Record<AFCardVariant, ViewStyle> = {
     borderColor: af.border,
     borderRadius: afLayout.radiusHero,
   },
+  panel: { backgroundColor: af.surface, borderColor: af.border, borderRadius: afLayout.radiusPanel },
 };
 
 const styles = StyleSheet.create({
@@ -96,5 +98,6 @@ const styles = StyleSheet.create({
     borderWidth: afLayout.hairline,
   },
   padded: { padding: afLayout.cardPadding },
+  paddedPanel: { paddingVertical: 16, paddingHorizontal: 18 },
   pressed: { backgroundColor: af.surfacePressed },
 });

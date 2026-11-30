@@ -40,20 +40,12 @@ describe('one status resolver for the list and the cards', () => {
   });
 });
 
-describe('Devices wiring in Profile', () => {
-  it('opens on the list and waits for the connection checks', () => {
-    expect(shell).toContain('rows={whoopStatusChecked && garminStatusChecked ? deviceSummaries(paneCtx) : null}');
-    expect(home).toContain('Checking your connections…');
-  });
-
-  it('Manage shows every device block that existed before, with a way back', () => {
-    expect(shell).toMatch(/\{devicesManaging \? \([\s\S]*?<DevicesManageHeader onBack=\{\(\) => setDevicesManaging\(false\)\} \/>[\s\S]*?activeSections\.map/);
-    expect(pane).toContain('return [connectedDataBlock, hardwareCard];');
-    expect(home.match(/onPress=\{onManage\}/g)).toHaveLength(2);
-  });
-
-  it('switching section returns Devices to its list', () => {
-    expect(shell).toMatch(/const setProfileTab = useCallback\(\(tab: ProfileTabId\) => \{\s*setAccountView\(null\);\s*setDevicesManaging\(false\);/);
+describe('Devices on the one-page Profile (v7.1 S3, 2026-11-29)', () => {
+  it('shows both device blocks directly, under its promise and with the zero-devices line', () => {
+    expect(shell).not.toContain('<DevicesHome');
+    expect(shell).toContain('const [connectedDataBlock, hardwareCard] = sections.devices;');
+    expect(shell).toContain("t('profile.v2.devices_promise')");
+    expect(shell).toContain('Everything works with zero devices.');
   });
 });
 

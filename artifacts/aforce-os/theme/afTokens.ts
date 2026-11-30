@@ -136,6 +136,12 @@ export const af = {
   green: Colors.states.PEAK.primary, //      #1FA35A — verified positive / connected
   amber: Colors.states.RECOVERING.primary, // #FFA01E — caution / pending
   cyan: Colors.states.BALANCED.primary, //    #00E5C8 — informational sensor
+
+  // A switch that is on (Founder demo v7.1, decision D4, Brandon 2026-11-29):
+  // Soursop Green from the brand system v2.2.0. It names a control state,
+  // not a hydration state, and it is used by switches only. statusColor.ts is
+  // not involved.
+  switchOn: '#1FA35A',
 } as const;
 
 // ─── Typography (spec §3.2) ──────────────────────────────────────────────────
@@ -174,6 +180,18 @@ export const afType = {
 
 // ─── Layout: spacing, radius, sizing (spec §3.3, §4.3) ───────────────────────
 // Spacing steps reference the shared 4pt scale so there is one source of truth.
+/**
+ * One look for every switch (v7.1, D4): Soursop Green when on, the quiet
+ * pressed surface when off, a bone thumb either way. Spread onto <Switch>.
+ */
+export const afSwitch = {
+  trackColor: { false: af.surfacePressed, true: af.switchOn },
+  thumbColor: af.textPrimary,
+  // react-native-web draws the "on" thumb from this prop instead.
+  activeThumbColor: af.textPrimary,
+  ios_backgroundColor: af.surfacePressed,
+} as const;
+
 export const afLayout = {
   screenPaddingX: Spacing[8], //          32 — standard phone gutter (Black Issue, D6)
   screenPaddingXCompact: Spacing[6], //   24 — compact width (≤375pt)
@@ -188,6 +206,12 @@ export const afLayout = {
   radiusHero: 24, //                      hero / sheet radius (was 14)
   radiusButton: 26, //                    button radius: a pill at buttonHeight 52 (was 10)
   radiusPill: Radii.full, //              9999 — compact filters / statuses only
+  // Founder demo v7.1 shapes (docs/visual-parity/v7-1). Opt-in: screens move
+  // to them one slice at a time; radiusCard stays 20 until every card moves.
+  radiusPanel: 22, //                     v7.1 card / panel
+  radiusTile: 18, //                      v7.1 worlds tile, list row
+  radiusTrack: 16, //                     v7.1 segmented track (segments are radiusTrack - 4)
+  radiusSheet: 30, //                     v7.1 bottom sheet, top corners
   hairline: 1, //                         1pt borders
   maxContentWidth: 640, //                tablet operational column max width
 } as const;

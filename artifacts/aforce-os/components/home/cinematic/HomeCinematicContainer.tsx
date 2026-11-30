@@ -23,14 +23,16 @@ import { useFirstMomentAvailable } from '@/hooks/useFirstMomentAvailable';
 import { readFirstMomentChoice } from '@/services/firstMomentChoice';
 import { firstMomentCard, type FirstMomentChoice } from '@/utils/firstMoment';
 import { homeBeforeCard, homeReturnCard } from './homeMomentCardsLogic';
+import { HomeTravelCard } from './HomeTravelCard';
 import {
+  HOME_RING_SOURCE,
   homeClock,
-  homeDateLine,
   homeGreeting,
   homeIntakeNote,
+  homeIntakeRing,
   homeMomentHero,
   homeRing,
-  homeStatusLine,
+  homeRingA11yLabel,
   type HomeEvidence,
 } from './homeCinematicLogic';
 
@@ -38,6 +40,8 @@ export interface HomeCinematicContainerProps {
   now: Date;
   firstName?: string | null;
   profileEntry?: React.ReactNode;
+  /** The one-time tip under the Profile chip; the screen decides when it shows. */
+  profileTip?: React.ReactNode;
   evidence: HomeEvidence;
   /** HydroState 0–100, already resolved by the scoring engine. */
   score: number;
@@ -47,7 +51,6 @@ export interface HomeCinematicContainerProps {
   targetOz: number;
   /** Null when nothing has been logged in the current window. */
   lastLoggedAt: Date | null;
-  confidenceLine?: string;
   sourceLabel?: string;
   sourceFetchedAtMs?: number | null;
   notice?: string;
@@ -70,7 +73,9 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
 
   const next = data.hydrated ? data.next ?? null : null;
   const hero = homeMomentHero(next, props.now, t('moments.private_event'));
-  const ring = homeRing(props.evidence, props.score);
+  // D1: the ring reads today's intake (v7.1); HOME_RING_SOURCE flips it back.
+  const ring =
+    HOME_RING_SOURCE === 'intake' ? homeIntakeRing(props.consumedOz, props.targetOz) : homeRing(props.evidence, props.score);
   // The prototype's two Moment cards. They appear only when they apply and
   // only open the Moment's own screen.
   const [skippedReturns, setSkippedReturns] = React.useState<ReadonlySet<string>>(() => new Set());
@@ -108,23 +113,22 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
 
   return (
     <HomeCinematic
-      dateLine={homeDateLine(props.now)}
       greeting={homeGreeting(props.now, props.firstName)}
       profileEntry={props.profileEntry}
+      profileTip={props.profileTip}
       // The Moment's World photograph: internal builds only, else no photo.
       photo={worldPhotoForMoment(next)}
       momentEyebrow={hero.eyebrow}
       momentTitle={hero.title}
       momentStatus={hero.status}
-      onPressMoment={() => router.push(hero.target === 'moments' ? '/moments-tab' : '/one-breath')}
-      statusLine={homeStatusLine(data.hydrated ? data.surfaced : [], next)}
-      ring={ring}
-      ringAccessibilityLabel={
-        ring.label === 'Collecting' ? 'HydroState. Collecting.' : `HydroState ${ring.value} out of 100`
+      momentActionLabel={hero.actionLabel}
+      onPressMoment={() =>
+        router.push(hero.target === 'moment' && hero.momentId ? `/moment/${hero.momentId}` : '/one-breath')
       }
+      ring={ring}
+      ringAccessibilityLabel={homeRingA11yLabel(HOME_RING_SOURCE, ring)}
       moveTitle={props.moveTitle}
       intakeNote={homeIntakeNote(props.consumedOz, props.targetOz, props.lastLoggedAt)}
-      readingNote={ring.label === 'HydroState' ? props.confidenceLine : undefined}
       logLabel={props.logLabel}
       onLog={props.onLog}
       logBusy={props.logBusy}
@@ -134,6 +138,8 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
       sourceLine={source}
       notice={props.notice}
     >
+      {/* D12: the trip card returns under the panel, only while a trip is active. */}
+      {props.fixtureMoments ? null : <HomeTravelCard now={props.now} />}
       <HomeFirstMomentCard
         card={firstCard}
         onPlan={() => router.push('/one-breath')}

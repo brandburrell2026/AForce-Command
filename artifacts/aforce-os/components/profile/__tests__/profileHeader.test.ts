@@ -27,11 +27,14 @@ describe('Profile header', () => {
     expect(header).toContain('return `${where} · member since ${since}`;');
   });
 
-  it('has the prototype parts: Back, "Profile", an 84pt ringed photo, the name at 34pt', () => {
+  it('has the v7.1 parts: Back, "Profile", a 76pt photo in the chip ring, the name at 28pt, the email', () => {
     expect(header).toContain('>PROFILE</Text>');
-    expect(header).toContain('PROFILE_PHOTO_SIZE = 84');
-    expect(header).toContain('borderColor: af.textPrimary');
-    expect(header).toContain('fontSize: 34');
+    expect(header).toContain('PROFILE_PHOTO_SIZE = 76');
+    expect(header).toContain('export const PROFILE_RING_COLORS = [af.red, af.blue] as const;');
+    expect(header).toContain('fontSize: 28');
+    expect(header).toContain('{p.email ? <Text style={styles.email}');
+    // No photo upload and no sign-in method are drawn (D3: nothing behind them).
+    expect(header.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/Add photo|Signed in with/);
   });
 
   it("shows the member's own photo or their initials, never a stand-in", () => {
@@ -39,8 +42,8 @@ describe('Profile header', () => {
     expect(header).toContain('{p.initials}');
   });
 
-  it('uses no red', () => {
-    expect(header).not.toMatch(/af\.red(Text)?\b/);
+  it('uses red only in the photo ring (the same ring as the Home Profile chip)', () => {
+    expect(header.match(/af\.red(Text)?\b/g)).toHaveLength(1);
   });
 });
 
@@ -61,8 +64,8 @@ describe('Profile screen', () => {
   it('no rank, streak or aura chips', () => {
     expect(screen).not.toMatch(/<IdentityChip/);
   });
-  it('every feature that sat above the pills is still reachable, from Account', () => {
-    expect(screen).toContain('const accountBlocks: Record<string, React.ReactNode> = { identityBlock, gentleEntry, skinIAEntry };');
-    expect(screen).toContain('...ACCOUNT_VIEW_BLOCKS[accountView].map((name) => accountBlocks[name])');
+  it('every feature that sat above the pills is still on the page (v7.1 S3)', () => {
+    expect(screen).toContain('const blocks: Record<string, React.ReactNode> = { identityBlock, gentleEntry, skinIAEntry };');
+    expect(screen).toContain('const page = PROFILE_PAGE_ORDER.map((name) => blocks[name]);');
   });
 });

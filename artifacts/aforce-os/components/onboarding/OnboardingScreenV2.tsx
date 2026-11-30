@@ -70,6 +70,10 @@ import { useAppStore } from '@/store/useAppStore';
 import { useFirstMomentAvailable } from '@/hooks/useFirstMomentAvailable';
 import { writeFirstMomentChoice } from '@/services/firstMomentChoice';
 import { FIRST_MOMENT_OPTIONS, type FirstMomentChoice } from '@/utils/firstMoment';
+import { PrepTiles, TurningOn } from './OnboardingV71';
+import { worldPhoto } from '@/components/world/worldPhotoSources';
+import { FIRST_MOMENT_SCENES } from '@/utils/worldPhoto';
+import { preparationPreviewEnabled } from '@/services/preparationAccess';
 import { useProfileIdentitySlice } from '@/store/slices';
 import { saveProfileVersion } from '@/services/profileSyncService';
 import { af } from '@/theme';
@@ -214,6 +218,11 @@ export function OnboardingScreenV2() {
   const afterName: Step = prepAvailable ? 'prep' : 'goal';
   const [prep, setPrep] = React.useState<FirstMomentChoice | null>(null);
   const accountFirstName = clerkUser?.firstName ?? '';
+  // "Google" or "Apple" when the account was made with one; nothing otherwise.
+  const accountProvider = (() => {
+    const p = clerkUser?.externalAccounts?.[0]?.provider ?? '';
+    return p.includes('google') ? 'Google' : p.includes('apple') ? 'Apple' : '';
+  })();
   React.useEffect(() => {
     if (!nameTouched && accountFirstName) setFirstName(accountFirstName);
   }, [accountFirstName, nameTouched]);
@@ -504,7 +513,12 @@ export function OnboardingScreenV2() {
             <View testID="onboarding-name">
               <Text accessibilityRole="header" style={styles.nameTitle}>{t('onboarding.v2.name_title')}</Text>
               <Text style={styles.nameSub}>{t('onboarding.v2.name_sub')}</Text>
-              <Text style={styles.nameLabel}>{t('onboarding.v2.name_label')}</Text>
+              {/* v7.1 S7: says where a prefilled name came from, only when it did. */}
+              <Text style={styles.nameLabel}>
+                {accountFirstName && !nameTouched && accountProvider
+                  ? `${t('onboarding.v2.name_label')} · from ${accountProvider}`
+                  : t('onboarding.v2.name_label')}
+              </Text>
               <TextInput
                 style={styles.nameInput}
                 value={firstName}
@@ -536,28 +550,19 @@ export function OnboardingScreenV2() {
             <View testID="onboarding-prep">
               <Text accessibilityRole="header" style={styles.nameTitle}>{t('onboarding.v2.prep_title')}</Text>
               <Text style={styles.nameSub}>{t('onboarding.v2.prep_sub')}</Text>
-              <View style={styles.prepList} accessibilityRole="radiogroup">
-                {FIRST_MOMENT_OPTIONS.map((opt) => {
-                  const selected = prep === opt.value;
-                  const label = t(`onboarding.v2.prep_${opt.value}`);
-                  return (
-                    <Pressable
-                      key={opt.value}
-                      onPress={() => {
-                        tap();
-                        setPrep(selected ? null : opt.value);
-                      }}
-                      style={[styles.prepRow, selected && styles.prepRowOn]}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      accessibilityLabel={label}
-                      testID={`onboarding-prep-${opt.value}`}
-                    >
-                      <Text style={styles.prepRowText}>{label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              {/* v7.1 S7 (D2): one answer, four photo tiles, no Sleep. */}
+              <PrepTiles
+                tiles={FIRST_MOMENT_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: t(`onboarding.v2.prep_${opt.value}`),
+                  photo: worldPhoto(FIRST_MOMENT_SCENES[opt.value]),
+                }))}
+                selected={prep}
+                onChoose={(v) => {
+                  tap();
+                  setPrep(v as FirstMomentChoice | null);
+                }}
+              />
             </View>
           )}
 
@@ -948,14 +953,17 @@ export function OnboardingScreenV2() {
           )}
 
           {step === 'ready' && (
-            <View style={styles.ready}>
-              <Icon name="check-circle" size={56} color={af.red} />
-              <Text style={styles.readyTitle}>{t('onboarding.v2.ready_title')}</Text>
-              <Text style={styles.readyLede}>
-                {t('onboarding.v2.ready_lede')}
-              </Text>
-              <Text style={styles.mantra}>{t('onboarding.v2.mantra')}</Text>
-            </View>
+            // v7.1 S7: "Turning on." Every line is true for this build.
+            <TurningOn
+              title={t('onboarding.v2.turning_title')}
+              note={t('onboarding.v2.turning_note')}
+              lines={[
+                { key: 'moments', text: t('onboarding.v2.turning_moments'), ready: true },
+                { key: 'hydration', text: t('onboarding.v2.turning_hydration'), ready: true },
+                ...(preparationPreviewEnabled() ? [{ key: 'playbook', text: t('onboarding.v2.turning_playbook'), ready: true }] : []),
+                { key: 'devices', text: t('onboarding.v2.turning_devices'), ready: false },
+              ]}
+            />
           )}
         </KeyboardAwareScrollViewCompat>
 
@@ -1038,13 +1046,6 @@ const styles = StyleSheet.create({
     backgroundColor: af.canvas, paddingHorizontal: 14,
     color: af.textPrimary, fontFamily: 'Inter_400Regular', fontSize: 16,
   },
-  prepList: { gap: 8 },
-  prepRow: {
-    minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: af.border,
-    paddingHorizontal: 16, justifyContent: 'center',
-  },
-  prepRowOn: { borderColor: af.textPrimary, backgroundColor: af.surfacePressed },
-  prepRowText: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 20, color: af.textPrimary },
   nameError: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, color: af.redText, marginTop: 10 },
   kicker: {
     fontFamily: 'Inter_700Bold',
@@ -1203,34 +1204,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: af.textTertiary,
     marginTop: 6,
-  },
-  ready: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 48,
-    gap: 16,
-  },
-  readyTitle: {
-    fontFamily: 'Inter_800ExtraBold',
-    fontSize: 34,
-    color: af.textPrimary,
-    marginTop: 8,
-  },
-  readyLede: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 16,
-    lineHeight: 23,
-    color: af.textSecondary,
-    textAlign: 'center',
-    paddingHorizontal: 8,
-  },
-  mantra: {
-    fontFamily: 'Inter_700Bold',
-    fontSize: 12,
-    letterSpacing: 2,
-    color: af.redText,
-    marginTop: 12,
   },
   footer: {
     paddingHorizontal: 24,

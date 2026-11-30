@@ -45,9 +45,12 @@ describe('Hydration card — rows are hidden until they have data', () => {
     expect(SRC).not.toContain('EM_DASH');
   });
 
-  it("today's intake and the starting-point caption are still shown", () => {
-    expect(SRC).toContain('amount={hero.amount}');
-    expect(SRC).toContain("hydration.v2.target_starting_point");
+  it("today's confirmed intake is still shown, and no target figure appears without its label", () => {
+    // v7.1 S2 (2026-11-29): the Confirmed card shows today's ounces and no
+    // target number, so it needs no starting-point caption (RA-N8 holds where
+    // a target is shown).
+    expect(SRC).toContain('confirmedOz={Math.max(0, Math.round(userState.ozConsumedToday || 0))}');
+    expect(SRC).not.toMatch(/ozTarget/);
   });
 });
 

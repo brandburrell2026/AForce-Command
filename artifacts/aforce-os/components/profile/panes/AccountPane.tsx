@@ -22,7 +22,8 @@ import { useRouter } from 'expo-router';
 
 import { GradientBackground } from '@/components/GradientBackground';
 import { WhoopSnapshotCard } from '@/components/WhoopSnapshotCard';
-import { af } from '@/theme';
+import { af, afSwitch } from '@/theme';
+import { availableWorkspaces } from '@/components/workspaces/workspacesLogic';
 import {
   SignOutRow,
   SectionHeader,
@@ -298,9 +299,7 @@ export function renderAccountSections(ctx: ProfilePaneCtx): React.ReactNode[] {
           <Switch
             value={voiceCoachEnabled}
             onValueChange={setVoiceCoachEnabled}
-            trackColor={{ false: af.surfacePressed, true: af.textPrimary }}
-            thumbColor={voiceCoachEnabled ? af.canvas : af.textPrimary}
-            ios_backgroundColor={af.surfacePressed}
+            {...afSwitch}
             testID="profile-voice-coach-toggle"
             accessibilityLabel={t('profile.voice_section.row_label')}
           />
@@ -457,47 +456,29 @@ export function renderAccountSections(ctx: ProfilePaneCtx): React.ReactNode[] {
     </>
   );
 
-  // Phase 9 — Feature locks. CLUTCH (`clutch_access_enabled`) and
-  // GUARDIAN (`guardian_intelligence_enabled`) are hidden from
-  // production navigation until released. Both default to OFF in
-  // `featureFlags/flags.ts`; the demo profile flips them ON so
-  // investors / coaches can still preview the full stack via the
-  // admin toggle. Destination screens additionally wrap their body
-  // in <FeatureGate>, so this is defense in depth — first hide the
-  // entry, then gate the surface.
-  const showClutchEntry = flags.clutch_access_enabled;
-  const showGuardianEntry = flags.guardian_intelligence_enabled;
-  const phaseEntryRow = !showClutchEntry && !showGuardianEntry ? null : (
-    <View style={styles.phaseRow}>
-      {showClutchEntry ? (
-        <Pressable
-          onPress={() => router.push('/clutch')}
-          style={[styles.phaseCard, { borderColor: `${af.cyan}55` }]}
-          accessibilityRole="button"
-          accessibilityLabel={t('profile.v2.phase_clutch_title')}
-        >
-          <View style={[styles.phaseIcon, { backgroundColor: `${af.cyan}1A` }]}>
-            <Icon name="users" size={20} color={af.cyan} />
-          </View>
-          <Text style={[styles.phaseTitle, { color: af.cyan }]}>{t('profile.v2.phase_clutch_title')}</Text>
-          <Text style={styles.phaseDesc}>{t('profile.v2.phase_clutch_desc')}</Text>
-        </Pressable>
-      ) : null}
-      {showGuardianEntry ? (
-        <Pressable
-          onPress={() => router.push('/guardian')}
-          style={[styles.phaseCard, { borderColor: af.guardianHairline }]}
-          accessibilityRole="button"
-          accessibilityLabel={t('profile.v2.phase_guardian_title')}
-        >
-          <View style={[styles.phaseIcon, { backgroundColor: af.guardianDim }]}>
-            <Icon name="shield" size={20} color={af.guardian} />
-          </View>
-          <Text style={[styles.phaseTitle, { color: af.guardian }]}>{t('profile.v2.phase_guardian_title')}</Text>
-          <Text style={styles.phaseDesc}>{t('profile.v2.phase_guardian_desc')}</Text>
-        </Pressable>
-      ) : null}
-    </View>
+  // Founder demo v7.1 (slice S4): one Workspaces row instead of a card per
+  // workspace. It shows only when this build opens at least one workspace
+  // (`anyWorkspaceAvailable`, the same flags the destination screens check:
+  // clutch_access_enabled, guardian_intelligence_enabled, cruise_mode_enabled;
+  // all off on a public build). The destinations still wrap their body in
+  // <FeatureGate>, so this stays defense in depth.
+  const workspaces = availableWorkspaces(flags);
+  const phaseEntryRow = workspaces.length === 0 ? null : (
+    <Pressable
+      onPress={() => router.push('/workspaces' as never)}
+      style={({ pressed }) => [styles.card, { padding: 18 }, pressed && { opacity: 0.8 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`Workspaces. ${workspaces.map((w) => w.title).join(', ')}`}
+      testID="profile-workspaces-entry"
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.settingLabel}>Workspaces</Text>
+          <Text style={styles.settingSubLabel}>{workspaces.map((w) => w.title).join(' · ')}</Text>
+        </View>
+        <Icon name="chevron-right" size={18} color={af.textTertiary} />
+      </View>
+    </Pressable>
   );
 
   const subscriptionBlock = (

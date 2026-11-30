@@ -77,10 +77,16 @@ describe('the fixed daily target is labelled a starting point (RA-N8)', () => {
     expect(DAILY_TARGET_IS_PERSONAL).toBe(false);
   });
 
-  it('the Hydration tab shows the starting-point line whenever the target is not personal', () => {
+  it('the Hydration tab shows no target figure, so it never shows an unlabelled one', () => {
+    // v7.1 S2 (2026-11-29): Hydration shows confirmed ounces only. If a
+    // target number ever returns here, it must carry the starting-point line.
     const src = read('components/hydration/HydrationScreenV2.tsx');
-    expect(src).toMatch(/DAILY_TARGET_IS_PERSONAL \? null : \(/);
-    expect(src).toContain("t('hydration.v2.target_starting_point'");
+    if (/ozTarget/.test(src)) {
+      expect(src).toMatch(/DAILY_TARGET_IS_PERSONAL \? null : \(/);
+      expect(src).toContain("t('hydration.v2.target_starting_point'");
+    } else {
+      expect(read('components/hydration/HydrationV71.tsx')).not.toMatch(/target/i);
+    }
   });
 
   it('the line says it is the same for everyone and not a recommendation', () => {

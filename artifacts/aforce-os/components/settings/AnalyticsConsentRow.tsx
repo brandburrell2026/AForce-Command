@@ -47,7 +47,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Colors } from '@/theme/colors';
-import { af } from '@/theme/afTokens';
+import { af, afSwitch } from '@/theme/afTokens';
 import { Icon } from '@/components/Icon';
 import {
   CONSENT_VERSION,
@@ -187,8 +187,7 @@ export function AnalyticsConsentRow() {
           onValueChange={(v) => {
             void onToggle(v);
           }}
-          trackColor={{ false: 'rgba(255,255,255,0.12)', true: '#C1281B' }}
-          thumbColor={Platform.OS === 'android' ? '#0a0014' : undefined}
+          {...afSwitch}
           accessibilityLabel={t('settings.analyticsConsent.toggle_a11y')}
           testID="analytics-consent-switch"
         />

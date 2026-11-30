@@ -1,0 +1,97 @@
+// @vitest-environment happy-dom
+/**
+ * Profile in the Founder demo v7.1 layout (slice S3, docs/visual-parity/v7-1):
+ * the privacy card's honest rows, the one switch look (D4), and the rows the
+ * page must not draw because nothing is behind them (D3).
+ */
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+vi.mock('@/components/Icon', () => ({ Icon: ({ name }: { name: string }) => <span data-icon={name} /> }));
+
+import { ProfilePrivacyCard, PRIVACY_HEALTH_LINE } from '../ProfilePrivacyCard';
+import { PROFILE_PAGE_ORDER } from '../profilePageOrder';
+import { af, afSwitch } from '@/theme';
+
+let host: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+const by = (id: string) => host.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+
+describe('Privacy and your data', () => {
+  it('says health and hydration are shared only with a yes, never with Circles, and opens Circles', () => {
+    const onOpenCircle = vi.fn();
+    act(() => root.render(<ProfilePrivacyCard onOpenCircle={onOpenCircle} />));
+    const text = by('profile-privacy-card')!.textContent ?? '';
+    expect(text).toContain(PRIVACY_HEALTH_LINE);
+    expect(text).not.toMatch(/always private/i);
+    expect(text.match(/YOU CHOOSE/g)).toHaveLength(2);
+    act(() => by('profile-privacy-circles')!.click());
+    expect(onOpenCircle).toHaveBeenCalledTimes(1);
+  });
+  it('shows "What AFORCE remembers" only when Profile can open it', () => {
+    act(() => root.render(<ProfilePrivacyCard onOpenCircle={() => {}} />));
+    expect(by('profile-privacy-remembers')).toBeNull();
+    const onOpenRemembers = vi.fn();
+    act(() => root.render(<ProfilePrivacyCard onOpenCircle={() => {}} onOpenRemembers={onOpenRemembers} remembersSummary="2 lessons" />));
+    act(() => by('profile-privacy-remembers')!.click());
+    expect(onOpenRemembers).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('One switch look (D4: Soursop Green, switches only)', () => {
+  it('is on in Soursop Green with a bone thumb', () => {
+    expect(af.switchOn).toBe('#1FA35A');
+    expect(afSwitch.trackColor.true).toBe(af.switchOn);
+    expect(afSwitch.thumbColor).toBe(af.textPrimary);
+  });
+  it('every Profile switch, the shared list row, consent and Gentle hydration use it', () => {
+    const files = [
+      'components/ui/AFListRow.tsx',
+      'components/profile/profileKit.tsx',
+      'components/profile/panes/AccountPane.tsx',
+      'components/profile/panes/DeveloperPane.tsx',
+      'components/settings/AnalyticsConsentRow.tsx',
+      'components/hydration/GentleHydrationModeCard.tsx',
+    ];
+    for (const f of files) {
+      const src = readFileSync(join(__dirname, '..', '..', '..', f), 'utf8');
+      expect(src, f).toContain('{...afSwitch}');
+      expect(src, f).not.toMatch(/trackColor=/);
+    }
+  });
+  it('statusColor.ts is not involved', () => {
+    const tokens = readFileSync(join(__dirname, '..', '..', '..', 'theme', 'afTokens.ts'), 'utf8');
+    const block = tokens.slice(tokens.indexOf('switchOn'), tokens.indexOf('switchOn') + 40);
+    expect(block).not.toMatch(/statusColor|Colors\.states/);
+  });
+});
+
+describe('Rows with nothing behind them are not drawn (D3)', () => {
+  it('the page order holds no demo-only rows', () => {
+    for (const name of PROFILE_PAGE_ORDER) {
+      expect(name).not.toMatch(/reset|delete|download|captions|autopilot|heat|quiet|tomorrow|reducedMotion|worlds|photoPreference|conditions/i);
+    }
+  });
+  it('no Profile file offers those rows', () => {
+    const dir = join(__dirname, '..');
+    const files = ['ProfileScreenV2.tsx', 'ProfilePrivacyCard.tsx', 'ProfileHeader.tsx', 'profilePageOrder.ts'];
+    for (const f of files) {
+      const code = readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      expect(code, f).not.toMatch(/Reset this demo|Delete account|Download my data|Add photo|Your worlds|Reduced motion|Tell me when Command/);
+    }
+    expect(readdirSync(dir)).toContain('ProfilePrivacyCard.tsx');
+  });
+});

@@ -43,11 +43,11 @@ describe('moments model', () => {
     expect(isMomentLive(live, now)).toBe(true);
   });
 
-  it('upcoming rows say sealed or not prepared, with the matching pill', () => {
+  it('upcoming rows say when, and "· Sealed" once sealed (v7.1 S5)', () => {
     const { upcoming } = momentsModel([upcomingSealed, upcomingPlan], now, 'P');
     expect(upcoming).toEqual([
-      { id: 'a', title: 'Moment a', sub: 'Tomorrow · 10:00 AM · not prepared · plan it in one breath', pill: 'Plan' },
-      { id: 'b', title: 'Moment b', sub: 'Sat · 3:00 PM · sealed', pill: 'Sealed' },
+      { id: 'a', title: 'Moment a', sub: 'Tomorrow · 10:00 AM', pill: 'Plan', sealed: false },
+      { id: 'b', title: 'Moment b', sub: 'Sat · 3:00 PM · Sealed', pill: 'Sealed', sealed: true },
     ]);
   });
 
@@ -83,9 +83,14 @@ describe('moments model', () => {
 
 describe('the Moments layout is presentation only', () => {
   const view = readFileSync(join(__dirname, '..', 'cinematic', 'MomentsCinematic.tsx'), 'utf8');
-  it('reads no store, uses no red and no sample copy', () => {
+  it('reads no store, uses red only for the sealed dot, and no sample copy', () => {
     expect(view).not.toMatch(/useMomentsStore|useMomentsData|commitReviewedMoment/);
-    expect(view).not.toMatch(/af\.red(Text)?\b/);
+    // v7.1 S5: sealed is the Lock-In state; its dot is the one red mark.
+    expect(view.match(/af\.red(Text)?\b/g)).toHaveLength(1);
+    expect(view).toContain("sealedDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: af.red");
+    // No worlds strip, no hero, no Plan button outside the empty card (Brandon, 2026-11-29).
+    expect(view).not.toMatch(/AFWorldsStrip|WorldPhotoImage|testID="moments-hero"/);
+    expect(view.match(/testID="moments-plan"/g)).toHaveLength(1);
     expect(view).not.toMatch(/Pickleball|Investor meeting|CityPickle|Sample data/);
   });
   it('the primary action is warm white with black text', () => {

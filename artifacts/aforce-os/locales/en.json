@@ -100,6 +100,11 @@
     "timeline_unavailable": "The trend chart is unavailable right now."
   },
   "home": {
+    "v71": {
+      "profile_tip_title": "Your profile lives here.",
+      "profile_tip_body": "Your devices, privacy and account settings.",
+      "profile_tip_dismiss": "Got it"
+    },
     "welcome": "Welcome, {{name}}",
     "welcome_anonymous": "Welcome back",
     "subtitle_eyebrow": "HYDRATION CONTROL CENTER",
@@ -285,9 +290,9 @@
       "daily_target_oz_sub": "≈ {{value}} oz per day",
       "connected_data_label": "CONNECTED DATA",
       "connected_data_hint": "Where AForce reads your biometrics",
-      "privacy_label": "PRIVACY",
+      "privacy_label": "MORE PRIVACY CONTROLS",
       "privacy_hint": "What AForce collects · and how to erase it",
-      "notifications_label": "NOTIFICATIONS",
+      "notifications_label": "COACH VOICE AND NOTIFICATIONS",
       "notifications_hint": "When AForce is allowed to interrupt you",
       "account_label": "ACCOUNT",
       "account_hint": "Language, coach, units, sign out",
@@ -499,7 +504,7 @@
       "phase_clutch_desc": "Command the Team",
       "phase_guardian_title": "GUARDIAN",
       "phase_guardian_desc": "Protect the Roster",
-      "subscription_label": "SUBSCRIPTION",
+      "subscription_label": "MEMBERSHIP",
       "coach_label": "Coach",
       "preferences_label": "PREFERENCES",
       "preferences_hint": "How values are displayed",
@@ -1128,7 +1133,13 @@
       "cta_enter_a11y": "Enter AForce",
       "cta_continue_a11y": "Continue",
       "cta_enter": "ENTER AFORCE",
-      "cta_continue": "CONTINUE"
+      "cta_continue": "CONTINUE",
+      "turning_title": "Turning on.",
+      "turning_moments": "Moments · ready",
+      "turning_hydration": "Hydration · counts only what you confirm",
+      "turning_playbook": "Playbook · empty until you approve a lesson",
+      "turning_devices": "Devices · connect later, only if you want",
+      "turning_note": "Nothing is read or shared until you choose."
     }
   },
   "voiceCheckIn": {

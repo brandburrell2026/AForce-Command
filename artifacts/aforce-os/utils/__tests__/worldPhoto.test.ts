@@ -184,10 +184,10 @@ describe('World photographs — no two places share one (Brandon, 2026-11-19)', 
     expect(home).toContain('photo={worldPhotoForMoment(next)}');
   });
 
-  it('the Moments tab no longer borrows the next Moment\'s photograph', () => {
+  it('the Moments tab borrows no Moment\'s photograph (v7.1 S5: the tab has no photo hero at all)', () => {
     const tab = readFileSync(join(AOS, 'components/editorial/moments/EditorialMomentsScreen.tsx'), 'utf8');
-    expect(tab).toContain('photo={worldPhoto(MOMENTS_TAB_SCENE)}');
     expect(tab).not.toContain('worldPhotoForMoment');
+    expect(tab).not.toContain('photo={worldPhoto(');
   });
 
   it('there are 55 photographs and no two files are the same picture', () => {

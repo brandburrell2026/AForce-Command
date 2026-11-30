@@ -22,7 +22,7 @@ import { useRouter } from 'expo-router';
 
 import { GradientBackground } from '@/components/GradientBackground';
 import { WhoopSnapshotCard } from '@/components/WhoopSnapshotCard';
-import { af } from '@/theme';
+import { af, afSwitch } from '@/theme';
 import {
   SignOutRow,
   SectionHeader,
@@ -329,9 +329,7 @@ export function renderDeveloperSections(ctx: ProfilePaneCtx): React.ReactNode[] 
           <Switch
             value={devMode}
             onValueChange={(v) => { void setDevMode(v); }}
-            trackColor={{ false: af.surfacePressed, true: af.textPrimary }}
-            thumbColor={devMode ? af.canvas : af.textPrimary}
-            ios_backgroundColor={af.surfacePressed}
+            {...afSwitch}
             accessibilityLabel={t('profile.v2.developer_mode_a11y')}
           />
         </View>

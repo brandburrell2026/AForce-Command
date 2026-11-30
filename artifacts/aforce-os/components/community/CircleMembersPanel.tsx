@@ -15,7 +15,9 @@ import {
   CircleMembershipError,
   type CircleInvitation,
 } from '@/services/circleMembershipService';
-import { createCircleMomentSharingClient } from '@/services/circleMomentSharingService';
+import { createCircleMomentSharingClient, type CircleMomentShare } from '@/services/circleMomentSharingService';
+import { sharedMomentCards } from './circleV71Logic';
+import { CircleSharedCard } from './CircleSharedCard';
 import { useMomentsStore } from '@/services/momentsStore';
 import type { CircleUser } from '@/types/circle';
 
@@ -72,6 +74,8 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
   const [removing, setRemoving] = React.useState<string | null>(null);
   const [openRow, setOpenRow] = React.useState<string | null>(null);
   const [momentSharingReady, setMomentSharingReady] = React.useState(false);
+  // v7.1 S6: the Moments members shared with you, kept from the same read.
+  const [incomingShares, setIncomingShares] = React.useState<CircleMomentShare[]>([]);
   const [selectedMomentId, setSelectedMomentId] = React.useState<string | null>(null);
   const [sharingMoment, setSharingMoment] = React.useState(false);
   const [momentShareError, setMomentShareError] = React.useState<string | null>(null);
@@ -131,10 +135,15 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
   React.useEffect(() => {
     let active = true;
     setMomentSharingReady(false);
+    setIncomingShares([]);
     if (scope.status === 'AUTHENTICATED')
       void momentClient
         .incoming()
-        .then(() => active && setMomentSharingReady(true))
+        .then((res) => {
+          if (!active) return;
+          setMomentSharingReady(true);
+          setIncomingShares(Array.isArray(res?.shares) ? res.shares : []);
+        })
         .catch(() => active && setMomentSharingReady(false));
     return () => { active = false; };
   }, [momentClient, scope.status]);
@@ -209,6 +218,9 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
   const activeMemberCount = members.filter((member) => member.status !== 'muted').length;
   return (
     <View style={styles.panel} testID="circle-members-panel">
+      {demo
+        ? sharedMomentCards(incomingShares, members, new Date()).map((card) => <CircleSharedCard key={card.id} card={card} />)
+        : null}
       {demo ? (
         <View style={styles.demoHead}>
           <Text style={styles.demoEyebrow}>{`YOUR CIRCLE · ${loaded ? activeMemberCount : 0}`}</Text>
