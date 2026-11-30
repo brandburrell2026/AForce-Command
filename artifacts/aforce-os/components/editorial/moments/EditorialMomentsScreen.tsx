@@ -40,7 +40,9 @@ import { AFMasthead, AFScreen } from '@/components/ui';
 import { ProfileEntryButton } from '@/components/profile/ProfileEntryButton';
 import { MomentsCinematic } from '@/components/moments/cinematic/MomentsCinematic';
 import { momentsModel, MOMENTS_EMPTY_HERO } from '@/components/moments/cinematic/momentsCinematicLogic';
-import { homeStatusLine } from '@/components/home/cinematic/homeCinematicLogic';
+import { preparationPreviewEnabled } from '@/services/preparationAccess';
+import { hydrateMomentLessons, useMomentLessons } from '@/services/momentLessons';
+import { remembersSummary } from '@/utils/lessonPresentation';
 
 /** Side gutter of the cinematic Moments tab, as in the reference (20pt). */
 export const MOMENTS_GUTTER = 20;
@@ -58,8 +60,6 @@ import { useFeatureFlags } from '@/store/useAppStore';
 import { useAuth } from '@clerk/expo';
 import { travelPilotAvailable } from '@/featureFlags/flags';
 import { protocolsSubline } from '@/components/moments/cinematic/protocolsListLogic';
-import { worldPhoto } from '@/components/world/worldPhotoSources';
-import { MOMENTS_TAB_SCENE } from '@/utils/worldPhoto';
 import type { Moment, MomentRecommendation } from '@/types/moments';
 import { af } from '@/theme';
 import { edInkFor, edRhythm, edStock, edType } from '@/theme/editorialTokens';
@@ -93,6 +93,12 @@ export function EditorialMomentsScreen({
   const travelOn = travelPilotAvailable(flags) && !!isSignedIn && !fixtureMoments;
   const ink = edInkFor('black');
   const settle = useEdSettle();
+  // Playbook (v7.1 S5): the member's approved lessons, only where /remembers exists.
+  const remembersOn = preparationPreviewEnabled();
+  const lessons = useMomentLessons();
+  React.useEffect(() => {
+    if (remembersOn) void hydrateMomentLessons();
+  }, [remembersOn]);
 
   const now = React.useMemo(() => new Date(data.nowIso), [data.nowIso]);
   // The Figma calendar is a short, ordered horizon rather than one undifferentiated
@@ -131,15 +137,27 @@ export function EditorialMomentsScreen({
           ) : (
             <MomentsCinematic
               profileEntry={<ProfileEntryButton testID="moments-cinematic-profile-entry" />}
-              hero={model.hero ?? MOMENTS_EMPTY_HERO}
-              photo={worldPhoto(MOMENTS_TAB_SCENE)}
-              onPressHero={data.next ? () => router.push(`/moment/${data.next!.id}`) : undefined}
-              statusLine={homeStatusLine(data.surfaced, data.next ?? null)}
-              planLabel="Plan a Moment · say it"
-              onPlan={() => router.push('/one-breath')}
               upcoming={model.upcoming}
               done={model.done}
               onPressRow={(id) => router.push(`/moment/${id}`)}
+              // v7.1 S5 (Brandon, 2026-11-29): no hero and no Plan button; the
+              // Breath orb plans. Only the empty card keeps a way to plan.
+              empty={{
+                title: MOMENTS_EMPTY_HERO.title,
+                sub: MOMENTS_EMPTY_HERO.sub,
+                actionLabel: 'Plan a Moment',
+                onPlan: () => router.push('/one-breath'),
+              }}
+              playbook={
+                remembersOn
+                  ? {
+                      line: lessons.lessons.length === 0
+                        ? 'Empty. Lessons appear only after you approve one.'
+                        : remembersSummary(lessons.learningOn, lessons.lessons.length),
+                      onPress: () => router.push('/remembers' as never),
+                    }
+                  : null
+              }
               links={[
                 // The prototype's Calendar page: the member's own Moments by day.
                 // It reads nothing from the phone; connecting a phone calendar

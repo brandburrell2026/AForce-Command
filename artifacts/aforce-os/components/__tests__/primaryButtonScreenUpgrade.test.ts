@@ -29,6 +29,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'components/hydration/cinematic/HydrationHistory.tsx': { count: 1, why: '5pt Moment mark above a History bar (prototype)' },
   'components/home/NotificationBanner.tsx': { count: 1, why: '6pt unread dot' },
   'components/editorial/moments/EditorialMomentsScreen.tsx': { count: 1, why: 'live rule' },
+  'components/moments/cinematic/MomentsCinematic.tsx': { count: 1, why: '7pt sealed dot on a Coming up card (v7.1 S5; sealed is the Lock-In state)' },
   'components/editorial/instruments.tsx': { count: 1, why: 'timeline node' },
   'components/editorial/home/EditorialHomeScreen.tsx': { count: 2, why: 'readiness fill and focus rail' },
   'components/editorial/protocol/EdCanonicalClock.tsx': { count: 1, why: 'clock fill' },
