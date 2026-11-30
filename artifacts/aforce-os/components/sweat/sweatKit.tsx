@@ -9,10 +9,12 @@
  * primitives. The one deliberate transform in the move: hand-written
  * 'Inter_*' family string literals become Typography.fonts.* tokens — the
  * token VALUES are those exact strings, so rendered output is unchanged
- * (S2-4/S2-8b precedent). Sizes/tracking untouched: like Scan, this sheet
- * speaks a tracked-micro dialect mostly off the afType scale (61 sites,
- * 8 exact matches) — on-scale consolidation awaits the founder/design ruling
- * requested in S2-8b.
+ * (S2-4/S2-8b precedent).
+ *
+ * 2026-11-30: the sheet moved to the Founder demo v7.1 register (design of
+ * record) — type comes from the afType roles, selection is the warm-white
+ * fill, and a status colour is one small dot. Look only: no copy, values or
+ * interaction contracts changed.
  */
 /**
  * Sweat Calculator Screen — AForce OS.
@@ -51,7 +53,7 @@ import { GradientBackground } from '@/components/GradientBackground';
 import { HeightField, WeightField } from '@/components/bodyModel';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { AdaptiveScreenWrapper } from '@/components/AdaptiveScreenWrapper';
-import { af, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
+import { af, afLayout, afSwitch, afType, withAlpha, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
 import { AFDisclosureSheet, AFListRow } from '@/components/ui';
 import { Typography } from '@/theme/typography';
 import {
@@ -107,7 +109,7 @@ export function SweatLossSnapshot() {
 
   if (qualification.status === 'unavailable') {
     return (
-      <View style={[styles.snapshotCard, { borderColor: af.border }]}>
+      <View style={styles.snapshotCard}>
         <View style={styles.snapshotHeaderRow}>
           <Text style={styles.snapshotEyebrow}>{t('sweat.v2.snap_eyebrow_unqualified')}</Text>
         </View>
@@ -132,9 +134,14 @@ export function SweatLossSnapshot() {
     snap.intensity.charAt(0).toUpperCase() + snap.intensity.slice(1);
 
   return (
-    <View style={[styles.snapshotCard, { borderColor: accent + '55' }]}>
+    <View style={styles.snapshotCard}>
       <View style={styles.snapshotHeaderRow}>
-        <Text style={[styles.snapshotEyebrow, { color: accent }]}>
+        <View
+          style={[styles.statusDot, { backgroundColor: accent }]}
+          aria-hidden
+          importantForAccessibility="no"
+        />
+        <Text style={styles.snapshotEyebrow}>
           {qualification.status === 'ok' ? t('sweat.v2.snap_eyebrow') : t('sweat.v2.snap_eyebrow_unqualified')}
         </Text>
         {qualification.status !== 'ok' || snap.confidence === 'low' ? (
@@ -146,7 +153,7 @@ export function SweatLossSnapshot() {
         accessible
         accessibilityLabel={`${snap.fluidLossOz} ${t('sweat.v2.snap_oz_projected')}`}
       >
-        <Text style={styles.snapshotHero}>{snap.fluidLossOz}</Text>
+        <Text style={styles.snapshotHero} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>{snap.fluidLossOz}</Text>
         <Text style={styles.snapshotHeroUnit}>{t('sweat.v2.snap_oz_projected')}</Text>
       </View>
       <View style={styles.snapshotMetricsRow}>
@@ -172,7 +179,7 @@ export function SweatLossSnapshot() {
         >
           <Text style={styles.snapshotMetricLabel} numberOfLines={1}>{t('sweat.v2.snap_efficiency')}</Text>
           <Text
-            style={[styles.snapshotMetricValue, { color: accent }]}
+            style={styles.snapshotMetricValue}
             numberOfLines={1}
             maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}
           >
@@ -340,8 +347,8 @@ export function SodiumPicker({
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
           >
-            <View style={styles.sodiumDot}>
-              <View style={[styles.sodiumDotInner, active && { backgroundColor: af.cyan }]} />
+            <View style={[styles.sodiumDot, active && styles.sodiumDotActive]}>
+              <View style={[styles.sodiumDotInner, active && styles.sodiumDotInnerActive]} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.sodiumLabel}>{b.label}</Text>
@@ -416,8 +423,7 @@ export function ToggleRow({
         onValueChange={onChange}
         accessibilityLabel={label}
         accessibilityHint={hint}
-        thumbColor={af.textPrimary}
-        trackColor={{ true: af.cyan, false: af.surface }}
+        {...afSwitch}
       />
     </View>
   );
@@ -440,273 +446,208 @@ export function ClimateLine({ climate, ambientTempC }: { climate: CityClimate; a
   );
 }
 
-/* ─── Result Pane — Sweat Intelligence v2 ──────────────────────────────
- * Nine spec cards (A–I), in order. Every card sources from the engine
- * output + inventory slice; nothing is hardcoded except the verbatim
- * positioning copy required by the upgrade brief.
+/* ─── The one Sweat stylesheet — Founder demo v7.1 register ────────────────
+ * docs/visual-parity/v7-1: panel cards (radius 22, one hairline), mono
+ * furniture labels, Inter 600 statements, light numerals, warm-white
+ * selection. A status colour appears only as one small dot; nothing else on
+ * this surface is tinted. Values and interaction contracts stay in
+ * SweatCalculatorScreenV2 / the calculation engine.
  */
+const label = { ...afType.eyebrow, color: af.textTertiary, textTransform: 'uppercase' } as const;
+const panel = {
+  backgroundColor: af.surface,
+  borderRadius: afLayout.radiusPanel,
+  borderWidth: afLayout.hairline,
+  borderColor: af.border,
+  paddingVertical: 16,
+  paddingHorizontal: 18,
+} as const;
+const note = { ...afType.caption, color: af.textSecondary } as const;
+const statement = { fontFamily: Typography.fonts.semibold, color: af.textPrimary } as const;
+
 export const styles = StyleSheet.create({
-  qualBlockedCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: af.border,
-    backgroundColor: af.surface,
-    padding: 20,
-    gap: 8,
-  },
-  qualBlockedTitle: { color: af.textPrimary, fontSize: 17, fontFamily: Typography.fonts.bold },
-  qualBlockedBody: { color: af.textSecondary, fontSize: 14, lineHeight: 20 },
+  qualBlockedCard: { ...panel, gap: 8 },
+  qualBlockedTitle: { ...afType.bodyStrong, color: af.textPrimary },
+  qualBlockedBody: { ...afType.secondary, color: af.textSecondary },
   qualLimitedNote: {
-    fontSize: 12,
-    color: af.textSecondary,
-    borderWidth: 1,
+    ...note,
+    borderWidth: afLayout.hairline,
     borderColor: af.border,
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     overflow: 'hidden',
   },
 
   root: { flex: 1, backgroundColor: af.canvas },
   scroll: { flex: 1 },
-  // Figma-approved calculator register: compact instrument spacing and
-  // hairline-contained data surfaces. Values and interaction contracts stay
-  // entirely in SweatCalculatorScreenV2 / the calculation engine.
-  content: { paddingHorizontal: 20, gap: 12 },
+  content: { paddingHorizontal: 20, gap: afLayout.cardGap },
 
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 2 },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: afLayout.controlMinHeight,
+    height: afLayout.controlMinHeight,
+    borderRadius: afLayout.controlMinHeight / 2,
     backgroundColor: af.surface,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  eyebrow: {
-    color: af.redText,
-    fontSize: 10,
-    letterSpacing: 1.6,
-    fontFamily: Typography.roles.mono,
-  },
-  title: { color: af.textPrimary, fontSize: 24, fontFamily: Typography.fonts.bold, letterSpacing: -0.5 },
-  subhead: { color: af.textSecondary, fontSize: 13, lineHeight: 19 },
+  eyebrow: { ...label },
+  title: { ...statement, fontSize: 32, lineHeight: 38, letterSpacing: -1 },
+  subhead: { ...afType.secondary, color: af.textSecondary },
 
-  snapshotCard: {
-    backgroundColor: af.surface,
-    borderRadius: 8,
-    borderWidth: 1,
-    padding: 14,
-    gap: 12,
-  },
-  snapshotHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  snapshotEyebrow: {
-    fontSize: 10,
-    letterSpacing: 1.6,
-    fontFamily: Typography.fonts.bold,
-  },
-  snapshotConfidence: {
-    fontSize: 9,
-    letterSpacing: 1.2,
-    fontFamily: Typography.fonts.bold,
-    color: af.textSecondary,
-  },
-  snapshotHeroRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
-  },
+  snapshotCard: { ...panel, gap: 12 },
+  snapshotHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  snapshotEyebrow: { ...label, flex: 1 },
+  snapshotConfidence: { ...afType.micro, color: af.textTertiary },
+  snapshotHeroRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   snapshotHero: {
-    fontSize: 38,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: -0.6,
+    ...afType.displayScore,
+    fontSize: 56,
+    lineHeight: 62,
+    letterSpacing: -2,
     color: af.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
-  snapshotHeroUnit: {
-    fontSize: 13,
-    color: af.textSecondary,
-  },
-  snapshotMetricsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  snapshotMetric: {
-    flex: 1,
-    gap: 4,
-  },
+  snapshotHeroUnit: { ...afType.caption, color: af.textSecondary },
+  snapshotMetricsRow: { flexDirection: 'row', alignItems: 'center' },
+  snapshotMetric: { flex: 1, gap: 4 },
   snapshotMetricDivider: {
-    width: StyleSheet.hairlineWidth,
+    width: afLayout.hairline,
     alignSelf: 'stretch',
-    backgroundColor: af.border,
-    marginHorizontal: 8,
+    backgroundColor: af.divider,
+    marginHorizontal: 10,
   },
-  snapshotMetricLabel: {
-    fontSize: 9,
-    letterSpacing: 1.2,
-    fontFamily: Typography.fonts.bold,
-    color: af.textSecondary,
-  },
-  snapshotMetricValue: {
-    fontSize: 14,
-    fontFamily: Typography.fonts.bold,
-    color: af.textPrimary,
-  },
-  snapshotHint: {
-    fontSize: 11,
-    color: af.textSecondary,
-    lineHeight: 15,
-  },
+  snapshotMetricLabel: { ...afType.micro, color: af.textTertiary },
+  snapshotMetricValue: { ...statement, fontSize: 15, lineHeight: 20 },
+  snapshotHint: { ...note },
 
+  // v7.1 track: 4pt inset, the selected segment is a warm-white fill.
   segment: {
     flexDirection: 'row',
     backgroundColor: af.surface,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: af.divider,
-    padding: 3,
-    gap: 3,
+    borderRadius: afLayout.radiusTrack,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
+    padding: 4,
+    gap: 4,
   },
-  segmentBtn: { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: 6 },
-  segmentBtnActive: { backgroundColor: af.surfaceRaised },
-  segmentText: { color: af.textSecondary, fontSize: 13, fontFamily: Typography.fonts.semibold, letterSpacing: 0.4 },
-  segmentTextActive: { color: af.textPrimary },
+  segmentBtn: {
+    flex: 1,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: afLayout.radiusTrack - 4,
+  },
+  segmentBtnActive: { backgroundColor: af.primaryFill },
+  segmentText: { fontFamily: Typography.fonts.medium, fontSize: 14, lineHeight: 18, color: af.textSecondary },
+  segmentTextActive: { color: af.onPrimaryFill },
 
-  card: {
-    backgroundColor: af.surface,
-    borderRadius: 8,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: af.divider,
-    gap: 10,
-  },
-  sectionTitle: {
-    color: af.textTertiary,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    fontFamily: Typography.fonts.bold,
-    marginBottom: 4,
-  },
-  subLabel: {
-    color: af.textTertiary,
-    fontSize: 11,
-    letterSpacing: 1.0,
-    fontFamily: Typography.fonts.bold,
-    marginTop: 2,
-    marginBottom: 6,
-  },
-  helper: {
-    color: af.textTertiary,
-    fontSize: 11,
-    lineHeight: 15,
-    fontStyle: 'italic',
-    marginTop: 4,
-  },
-  divider: { height: 1, backgroundColor: af.divider, marginVertical: 4 },
+  card: { ...panel, gap: 10 },
+  sectionTitle: { ...label, marginBottom: 2 },
+  subLabel: { ...label, marginTop: 2, marginBottom: 6 },
+  helper: { ...note, marginTop: 4 },
+  divider: { height: afLayout.hairline, backgroundColor: af.divider, marginVertical: 6 },
 
-  numberRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  numberLabel: { color: af.textPrimary, fontSize: 14, flex: 1 },
+  numberRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: afLayout.controlMinHeight },
+  numberLabel: { fontFamily: Typography.fonts.medium, fontSize: 15, lineHeight: 21, color: af.textPrimary, flex: 1 },
   numberInputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: af.surface,
-    borderRadius: 9,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    width: 110,
+    backgroundColor: af.canvas,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    minHeight: 40,
+    width: 124,
   },
   numberInput: {
-    color: af.textPrimary,
-    fontSize: 15,
-    fontFamily: Typography.fonts.semibold,
+    ...statement,
+    fontSize: 16,
     flex: 1,
     textAlign: 'right',
     paddingVertical: 0,
     minWidth: 0,
+    fontVariant: ['tabular-nums'],
   },
-  numberSuffix: { color: af.textTertiary, fontSize: 11, marginLeft: 6, fontFamily: Typography.fonts.semibold },
+  numberSuffix: { ...afType.micro, color: af.textTertiary, marginLeft: 8, letterSpacing: 0.6 },
 
   chipRow: { gap: 8, paddingVertical: 2 },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: af.surface,
-    borderWidth: 1,
-    borderColor: af.divider,
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: afLayout.radiusPill,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
   },
-  chipActive: {
-    backgroundColor: 'rgba(0,229,200,0.12)',
-    borderColor: af.cyan,
-  },
-  chipText: { color: af.textSecondary, fontSize: 12, fontFamily: Typography.fonts.semibold },
-  chipTextActive: { color: af.textPrimary },
+  chipActive: { backgroundColor: af.primaryFill, borderColor: af.primaryFill },
+  chipText: { fontFamily: Typography.fonts.medium, fontSize: 13, lineHeight: 18, color: af.textSecondary },
+  chipTextActive: { color: af.onPrimaryFill },
 
   sodiumRow: {
     flexDirection: 'row',
-    gap: 10,
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: af.surface,
-    borderWidth: 1,
-    borderColor: af.divider,
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: afLayout.radiusTile,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
     alignItems: 'flex-start',
   },
-  sodiumRowActive: {
-    backgroundColor: 'rgba(0,229,200,0.12)',
-    borderColor: af.cyan,
-  },
+  sodiumRowActive: { borderColor: af.textPrimary },
   sodiumDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     borderWidth: 1.5,
-    borderColor: af.borderStrong,
+    borderColor: af.textTertiary,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
   },
+  sodiumDotActive: { borderColor: af.textPrimary },
   sodiumDotInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'transparent' },
-  sodiumLabel: { color: af.textPrimary, fontSize: 13, fontFamily: Typography.fonts.bold },
-  sodiumDesc: { color: af.textTertiary, fontSize: 11, lineHeight: 14, marginTop: 2 },
+  sodiumDotInnerActive: { backgroundColor: af.textPrimary },
+  sodiumLabel: { ...statement, fontSize: 15, lineHeight: 21 },
+  sodiumDesc: { ...note, marginTop: 2 },
 
   intensityRow: { flexDirection: 'row', gap: 6 },
   intensityBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: af.surface,
-    borderWidth: 1,
-    borderColor: af.divider,
+    minHeight: 56,
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
     alignItems: 'center',
   },
-  intensityBtnActive: {
-    backgroundColor: 'rgba(0,229,200,0.12)',
-    borderColor: af.cyan,
-  },
-  intensityNum: { color: af.textSecondary, fontSize: 18, fontFamily: Typography.fonts.bold },
-  intensityNumActive: { color: af.textPrimary },
-  intensityLabel: { color: af.textTertiary, fontSize: 9, marginTop: 2, letterSpacing: 0.4, fontFamily: Typography.fonts.bold },
-  intensityLabelActive: { color: af.textSecondary },
+  intensityBtnActive: { backgroundColor: af.primaryFill, borderColor: af.primaryFill },
+  intensityNum: { ...statement, fontSize: 17, lineHeight: 22, color: af.textSecondary },
+  intensityNumActive: { color: af.onPrimaryFill },
+  intensityLabel: { fontFamily: Typography.fonts.medium, fontSize: 10, lineHeight: 13, color: af.textTertiary, marginTop: 2 },
+  intensityLabelActive: { color: af.onPrimaryFillMuted },
 
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  toggleLabel: { color: af.textPrimary, fontSize: 14, fontFamily: Typography.fonts.semibold },
-  toggleHint: { color: af.textTertiary, fontSize: 11, marginTop: 2 },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: afLayout.controlMinHeight },
+  toggleLabel: { fontFamily: Typography.fonts.medium, fontSize: 15, lineHeight: 21, color: af.textPrimary },
+  toggleHint: { ...note, marginTop: 2 },
 
   climateLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  climateText: { color: af.textTertiary, fontSize: 11 },
+  climateText: { ...note },
 
+  // v7.1 pill: warm white, 52 high, radius 26.
   calcBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     backgroundColor: af.primaryFill,
-    paddingVertical: 14,
-    borderRadius: 12,
+    minHeight: afLayout.buttonHeight,
+    borderRadius: afLayout.radiusButton,
     marginTop: 4,
     // Kill the browser :focus-visible ring on web preview — the
     // Pressable's white surface is high-contrast enough to stand on
@@ -724,680 +665,305 @@ export const styles = StyleSheet.create({
         } as Record<string, unknown>)
       : {}),
   },
-  calcBtnText: { color: af.onPrimaryFill, fontSize: 15, fontFamily: Typography.fonts.bold, letterSpacing: 0.3 },
-  calcBtnDisabled: { backgroundColor: af.surface },
+  calcBtnText: { fontFamily: Typography.fonts.semibold, fontSize: 16, lineHeight: 20, letterSpacing: -0.16, color: af.onPrimaryFill },
+  calcBtnDisabled: { backgroundColor: af.surface, borderWidth: afLayout.hairline, borderColor: af.border },
   calcBtnTextDisabled: { color: af.textTertiary },
 
   errorRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: af.surfaceRaised,
-    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: af.surface,
+    borderWidth: afLayout.hairline,
     borderColor: af.red,
   },
-  errorText: { color: af.textPrimary, fontSize: 12, flex: 1, lineHeight: 16 },
+  errorText: { ...afType.caption, color: af.textPrimary, flex: 1 },
 
-  resultsWrap: { gap: 14, marginTop: 4 },
+  resultsWrap: { gap: afLayout.cardGap, marginTop: 4 },
 
-  heroCard: {
-    backgroundColor: af.surfaceRaised,
-    borderRadius: 16,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: af.divider,
+  heroCard: { ...panel },
+  heroEyebrow: { ...label },
+  heroNumbers: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 8 },
+  heroBig: {
+    ...afType.displayScore,
+    fontSize: 56,
+    lineHeight: 60,
+    letterSpacing: -2,
+    color: af.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
-  heroEyebrow: {
-    color: af.cyan,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    fontFamily: Typography.fonts.bold,
-  },
-  heroNumbers: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 6 },
-  heroBig: { color: af.textPrimary, fontSize: 56, fontFamily: Typography.fonts.bold, lineHeight: 56, letterSpacing: -2 },
-  heroUnitTop: { color: af.textPrimary, fontSize: 18, fontFamily: Typography.fonts.bold },
-  heroUnitBottom: { color: af.textTertiary, fontSize: 12, marginTop: 2 },
-  heroSub: { color: af.textSecondary, fontSize: 12, marginTop: 8 },
-  heroSubBold: { color: af.textPrimary, fontFamily: Typography.fonts.bold },
+  heroUnitTop: { ...statement, fontSize: 18, lineHeight: 22 },
+  heroUnitBottom: { ...note, marginTop: 2, marginBottom: 6 },
+  heroSub: { ...note, marginTop: 10 },
+  heroSubBold: { ...statement },
   estimatedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(255,160,30,0.12)',
+    gap: 6,
     alignSelf: 'flex-start',
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 6,
-    marginTop: 10,
-  },
-  estimatedBadgeText: {
-    color: af.amber,
-    fontSize: 9,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: 0.6,
-  },
-  intentionalSodiumLine: {
-    color: af.textTertiary,
-    fontSize: 11,
-    lineHeight: 15,
     marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
+  },
+  estimatedBadgeText: { ...afType.micro, color: af.textSecondary, letterSpacing: 0.9, flexShrink: 1 },
+  intentionalSodiumLine: {
+    ...note,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: afLayout.hairline,
     borderTopColor: af.divider,
-    fontStyle: 'italic',
   },
 
   // E2 — Sodium Gap Protocol (Celtic sea salt)
-  sodiumGapCard: {
-    backgroundColor: af.surface,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: af.divider,
-    borderLeftWidth: 4,
-    borderLeftColor: af.cyan,
-    gap: 10,
-  },
-  sodiumGapEyebrow: {
-    color: af.cyan,
-    fontSize: 11,
-    letterSpacing: 1.4,
-    fontFamily: Typography.fonts.bold,
-  },
-  sodiumGapRows: {
-    gap: 6,
-    paddingVertical: 6,
-  },
-  sodiumGapRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  sodiumGapKey: {
-    color: af.textSecondary,
-    fontSize: 12,
-  },
-  sodiumGapValue: {
-    color: af.textPrimary,
-    fontSize: 13,
-    fontFamily: Typography.fonts.bold,
-  },
-  sodiumGapValueAccent: {
-    color: af.cyan,
-  },
-  sodiumGapBody: {
-    color: af.textPrimary,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  sodiumGapNote: {
-    color: af.textTertiary,
-    fontSize: 11,
-    lineHeight: 15,
-    fontStyle: 'italic',
-  },
+  sodiumGapCard: { ...panel, gap: 10, marginBottom: afLayout.cardGap },
+  sodiumGapEyebrow: { ...label },
+  sodiumGapRows: { gap: 8, paddingVertical: 6 },
+  sodiumGapRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  sodiumGapKey: { ...afType.secondary, color: af.textSecondary, flex: 1 },
+  sodiumGapValue: { ...statement, fontSize: 15, lineHeight: 21, color: af.textSecondary, fontVariant: ['tabular-nums'] },
+  sodiumGapValueAccent: { color: af.textPrimary },
+  sodiumGapBody: { ...afType.secondary, color: af.textPrimary },
+  sodiumGapNote: { ...note },
 
-  bandCard: {
-    backgroundColor: af.surface,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1.5,
-    gap: 8,
-  },
+  // The deficit band reads as one small dot and its word — never a fill.
+  bandCard: { ...panel, gap: 8 },
   bandHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  bandPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  bandPillText: { color: af.onRed, fontSize: 11, fontFamily: Typography.fonts.bold, letterSpacing: 0.6 },
-  bandPct: { fontSize: 28, fontFamily: Typography.fonts.bold },
-  bandMessage: { color: af.textPrimary, fontSize: 13, lineHeight: 18 },
-  bandReference: { color: af.textTertiary, fontSize: 10, marginTop: 4 },
+  bandPill: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bandPillText: { ...afType.eyebrow, color: af.textPrimary, textTransform: 'uppercase' },
+  bandPct: { ...statement, fontSize: 28, lineHeight: 34 },
+  bandMessage: { ...afType.secondary, color: af.textPrimary },
+  bandReference: { ...note, marginTop: 4 },
 
-  rxCard: {
-    backgroundColor: af.surface,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: af.green,
-  },
-  rxEyebrow: {
-    color: af.green,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    fontFamily: Typography.fonts.bold,
-  },
-  rxHeadline: {
-    color: af.textPrimary,
-    fontSize: 17,
-    fontFamily: Typography.fonts.bold,
-    marginTop: 8,
-    lineHeight: 22,
-  },
+  rxCard: { ...panel },
+  rxEyebrow: { ...label },
+  rxHeadline: { ...afType.bodyStrong, color: af.textPrimary, marginTop: 8 },
   rxGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
-  rxStat: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    backgroundColor: af.surface,
-    padding: 12,
-    borderRadius: 10,
-  },
-  rxStatValue: { color: af.textPrimary, fontSize: 22, fontFamily: Typography.fonts.bold },
-  rxStatUnit: { color: af.textTertiary, fontSize: 12, fontFamily: Typography.fonts.semibold },
-  rxStatLabel: { color: af.textTertiary, fontSize: 10, letterSpacing: 0.6, marginTop: 4, fontFamily: Typography.fonts.bold },
+  rxStat: { flexBasis: '47%', flexGrow: 1, paddingVertical: 12 },
+  rxStatValue: { ...statement, fontSize: 22, lineHeight: 28 },
+  rxStatUnit: { ...afType.caption, color: af.textTertiary },
+  rxStatLabel: { ...afType.micro, color: af.textTertiary, marginTop: 4 },
 
-  bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  bulletDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: af.green,
-    marginTop: 7,
-  },
-  bulletText: { color: af.textSecondary, fontSize: 12, lineHeight: 17, flex: 1 },
+  bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  bulletDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: af.textTertiary, marginTop: 9 },
+  bulletText: { ...afType.secondary, color: af.textSecondary, flex: 1 },
 
-  auditCard: {
-    backgroundColor: af.surface,
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: af.divider,
-  },
-  auditTitle: {
-    color: af.textTertiary,
-    fontSize: 10,
-    letterSpacing: 1.2,
-    fontFamily: Typography.fonts.bold,
-    marginBottom: 8,
-  },
+  auditCard: { ...panel },
+  auditTitle: { ...label, marginBottom: 8 },
   auditRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 4,
+    paddingVertical: 6,
     gap: 12,
   },
-  auditKey: { color: af.textSecondary, fontSize: 11, flex: 1 },
-  auditValue: { color: af.textPrimary, fontSize: 11, fontFamily: Typography.fonts.semibold, textAlign: 'right' },
+  auditKey: { ...afType.caption, color: af.textSecondary, flex: 1 },
+  auditValue: { fontFamily: Typography.fonts.medium, fontSize: 13, lineHeight: 18, color: af.textPrimary, textAlign: 'right', flexShrink: 1 },
 
-  citationToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8 },
-  citationToggleText: { color: af.textTertiary, fontSize: 11, fontFamily: Typography.fonts.semibold, letterSpacing: 0.4 },
+  citationToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: afLayout.controlMinHeight,
+  },
+  citationToggleText: { fontFamily: Typography.fonts.medium, fontSize: 14, lineHeight: 18, color: af.textSecondary, textDecorationLine: 'underline' },
 
-  citationCard: {
-    backgroundColor: af.surface,
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: af.divider,
-    gap: 10,
-  },
-  citationTitle: {
-    color: af.textTertiary,
-    fontSize: 10,
-    letterSpacing: 1.2,
-    fontFamily: Typography.fonts.bold,
-    marginBottom: 4,
-  },
-  citationBody: { color: af.textSecondary, fontSize: 11, lineHeight: 16 },
+  citationCard: { ...panel, gap: 12 },
+  citationTitle: { ...label, marginBottom: 2 },
+  citationBody: { ...note },
   citationBold: { color: af.textPrimary, fontFamily: Typography.fonts.bold },
   citationDisclaimer: {
+    ...afType.caption,
     color: af.textTertiary,
-    fontSize: 10,
-    lineHeight: 14,
-    fontStyle: 'italic',
-    marginTop: 6,
-    paddingTop: 8,
-    borderTopWidth: 1,
+    marginTop: 4,
+    paddingTop: 12,
+    borderTopWidth: afLayout.hairline,
     borderTopColor: af.divider,
   },
 
   // ── Sweat Intelligence v2 cards ───────────────────────────────────
-  cardEyebrow: {
-    color: af.textTertiary,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    fontFamily: Typography.fonts.bold,
-    marginBottom: 10,
-  },
+  cardEyebrow: { ...label, marginBottom: 10 },
 
   // A — Performance Header extras
   perfMetaRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
+    gap: 12,
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: afLayout.hairline,
+    borderTopColor: af.divider,
   },
-  perfMeta: {
-    flex: 1,
-    backgroundColor: af.surface,
-    borderRadius: 10,
-    padding: 10,
-  },
-  perfMetaValue: {
-    color: af.textPrimary,
-    fontSize: 15,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: -0.2,
-  },
-  perfMetaLabel: {
-    color: af.textTertiary,
-    fontSize: 9,
-    letterSpacing: 0.8,
-    fontFamily: Typography.fonts.bold,
-    marginTop: 3,
-    textTransform: 'uppercase',
-  },
+  perfMeta: { flex: 1 },
+  perfMetaValue: { ...statement, fontSize: 15, lineHeight: 20, fontVariant: ['tabular-nums'] },
+  perfMetaLabel: { ...afType.micro, color: af.textTertiary, marginTop: 4, textTransform: 'uppercase' },
 
   // B — Recovery Intelligence
-  intelCard: {
-    backgroundColor: af.canvasFocused,
-    borderRadius: 16,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: af.green,
-  },
-  intelEyebrow: {
-    color: af.green,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    fontFamily: Typography.fonts.bold,
-  },
-  intelHeadline: {
-    color: af.textPrimary,
-    fontSize: 22,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: -0.4,
-    lineHeight: 28,
-    marginTop: 10,
-  },
-  intelBody: {
-    color: af.textSecondary,
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 8,
-  },
-  intelChipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 14,
-  },
+  intelCard: { ...panel, marginBottom: afLayout.cardGap },
+  intelEyebrow: { ...label },
+  intelHeadline: { ...statement, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, marginTop: 10 },
+  intelBody: { ...afType.secondary, color: af.textSecondary, marginTop: 8 },
+  intelChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   intelChip: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: afLayout.radiusPill,
   },
-  intelChipText: {
-    color: af.textPrimary,
-    fontSize: 11,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: 0.4,
-  },
+  intelChipText: { fontFamily: Typography.fonts.medium, fontSize: 12, lineHeight: 16, color: af.textPrimary },
 
   // C — AForce System
-  systemCard: {
-    backgroundColor: af.surface,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: af.divider,
-  },
+  systemCard: { ...panel, marginBottom: afLayout.cardGap },
   systemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
+    paddingVertical: 10,
+    borderBottomWidth: afLayout.hairline,
     borderBottomColor: af.divider,
     gap: 12,
   },
-  systemRowKey: {
-    color: af.textPrimary,
-    fontSize: 13,
-    fontFamily: Typography.fonts.bold,
-    flexShrink: 0,
-  },
-  systemRowValue: {
-    color: af.textTertiary,
-    fontSize: 11,
-    textAlign: 'right',
-    flex: 1,
-  },
+  systemRowKey: { ...statement, fontSize: 15, lineHeight: 21, flexShrink: 0 },
+  systemRowValue: { ...note, textAlign: 'right', flex: 1 },
   systemDivider: { height: 14 },
-  systemSubhead: {
-    color: af.textTertiary,
-    fontSize: 10,
-    letterSpacing: 1.2,
-    fontFamily: Typography.fonts.bold,
-    marginBottom: 8,
-  },
+  systemSubhead: { ...label, marginBottom: 8 },
   ingredientRow: { paddingVertical: 6 },
-  ingredientName: {
-    color: af.textPrimary,
-    fontSize: 12,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: 0.2,
-  },
-  ingredientLine: {
-    color: af.textSecondary,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 2,
-  },
+  ingredientName: { ...statement, fontSize: 15, lineHeight: 21 },
+  ingredientLine: { ...note, marginTop: 2 },
 
   // D — AI Recovery Decision
-  aiCard: {
-    backgroundColor: af.surfaceRaised,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: af.divider,
-  },
-  aiHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 8,
-  },
-  aiEyebrow: {
-    fontSize: 10,
-    letterSpacing: 1.4,
-    fontFamily: Typography.fonts.bold,
-  },
-  aiHeadline: {
-    color: af.textPrimary,
-    fontSize: 16,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: -0.2,
-    marginBottom: 10,
-  },
+  aiCard: { ...panel },
+  aiHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  aiEyebrow: { ...label },
+  aiHeadline: { ...statement, fontSize: 21, lineHeight: 27, letterSpacing: -0.35, marginBottom: 12 },
   aiBullets: { gap: 8 },
 
   // E — Recovery Protocol
-  protocolCard: {
-    backgroundColor: af.surface,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: af.green,
-  },
-  protocolRestock: {
-    borderColor: af.amber,
-  },
-  protocolHeadline: {
-    color: af.textPrimary,
-    fontSize: 15,
-    fontFamily: Typography.fonts.bold,
-    lineHeight: 21,
-  },
-  protocolReasoning: {
-    color: af.textTertiary,
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: 10,
-  },
-  protocolSteps: { marginTop: 14, gap: 10 },
-  protocolStep: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
+  protocolCard: { ...panel },
+  protocolRestock: {},
+  protocolHeadline: { ...afType.bodyStrong, color: af.textPrimary },
+  protocolReasoning: { ...note, marginTop: 12 },
+  protocolSteps: { marginTop: 14, gap: 12 },
+  protocolStep: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   protocolStepIdx: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: 'rgba(31,163,90,0.12)',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  protocolStepIdxText: {
-    color: af.green,
-    fontSize: 11,
-    fontFamily: Typography.fonts.bold,
-  },
-  protocolStepLabel: {
-    color: af.textPrimary,
-    fontSize: 13,
-    fontFamily: Typography.fonts.bold,
-  },
-  protocolStepHint: {
-    color: af.textTertiary,
-    fontSize: 11,
-    marginTop: 2,
-  },
+  protocolStepIdxText: { ...afType.micro, fontSize: 11, lineHeight: 14, letterSpacing: 0, color: af.textPrimary },
+  protocolStepLabel: { ...statement, fontSize: 15, lineHeight: 21 },
+  protocolStepHint: { ...note, marginTop: 2 },
   restockBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     backgroundColor: af.primaryFill,
-    paddingVertical: 12,
-    borderRadius: 10,
-    marginTop: 14,
+    minHeight: afLayout.buttonHeight,
+    borderRadius: afLayout.radiusButton,
+    marginTop: 16,
   },
-  restockBtnText: {
-    color: af.onPrimaryFill,
-    fontSize: 13,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: 0.4,
-  },
+  restockBtnText: { fontFamily: Typography.fonts.semibold, fontSize: 16, lineHeight: 20, letterSpacing: -0.16, color: af.onPrimaryFill },
 
   // F — Optional Support
-  supportCard: {
-    backgroundColor: af.surface,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: af.divider,
-  },
-  supportRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
+  supportCard: { ...panel, marginBottom: afLayout.cardGap },
+  supportRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   supportFooter: {
-    color: af.textTertiary,
-    fontSize: 11,
-    lineHeight: 15,
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
+    ...note,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: afLayout.hairline,
     borderTopColor: af.divider,
-    fontStyle: 'italic',
   },
-  supportIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: af.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  supportLabel: {
-    color: af.textPrimary,
-    fontSize: 13,
-    fontFamily: Typography.fonts.bold,
-  },
-  supportHint: {
-    color: af.textTertiary,
-    fontSize: 11,
-    marginTop: 2,
-    lineHeight: 15,
-  },
+  supportIcon: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  supportLabel: { ...statement, fontSize: 15, lineHeight: 21 },
+  supportHint: { ...note, marginTop: 2 },
 
   // G — Advanced Data
-  advCard: {
-    backgroundColor: af.surface,
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: af.divider,
-  },
+  advCard: { ...panel },
   advHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: afLayout.controlMinHeight,
   },
+  advEyebrow: { ...label },
 
   // H — Comparison Table
-  compareCard: {
-    backgroundColor: af.surface,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: af.divider,
-  },
+  compareCard: { ...panel },
   compareRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    paddingVertical: 12,
+    borderBottomWidth: afLayout.hairline,
     borderBottomColor: af.divider,
     gap: 8,
   },
-  compareHead: {
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  compareHeadText: {
-    color: af.textTertiary,
-    fontSize: 9,
-    letterSpacing: 1,
-    fontFamily: Typography.fonts.bold,
-    textTransform: 'uppercase',
-  },
+  compareHead: { paddingTop: 4, paddingBottom: 8 },
+  compareHeadText: { ...afType.micro, color: af.textTertiary, textTransform: 'uppercase' },
   compareRowYou: {
-    backgroundColor: 'rgba(31,163,90,0.12)',
-    borderRadius: 8,
+    backgroundColor: af.surfacePressed,
+    borderRadius: 12,
     paddingHorizontal: 8,
     borderBottomWidth: 0,
     marginVertical: 2,
   },
-  compareCell: {
-    color: af.textPrimary,
-    fontSize: 12,
-    fontFamily: Typography.fonts.semibold,
-  },
-  compareCellBrand: { width: 92 },
-  compareCellSodium: { width: 76 },
+  compareCell: { fontFamily: Typography.fonts.regular, fontSize: 13, lineHeight: 18, color: af.textSecondary },
+  compareCellBrand: { width: 98 },
+  compareCellSodium: { width: 66 },
   compareCellProfile: { flex: 1 },
-  compareYouText: {
-    color: af.green,
-    fontFamily: Typography.fonts.bold,
-  },
+  compareYouText: { ...statement },
   youDot: {
-    backgroundColor: af.green,
+    borderWidth: afLayout.hairline,
+    borderColor: af.textTertiary,
     paddingHorizontal: 5,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 6,
   },
-  youDotText: {
-    color: af.onRed,
-    fontSize: 8,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: 0.6,
-  },
+  youDotText: { ...afType.micro, color: af.textPrimary, letterSpacing: 0.9 },
   compareCloser: {
+    ...afType.bodyStrong,
     color: af.textPrimary,
-    fontSize: 13,
-    fontFamily: Typography.fonts.bold,
-    fontStyle: 'italic',
-    letterSpacing: -0.1,
-    lineHeight: 18,
     marginTop: 14,
-    paddingTop: 10,
-    borderTopWidth: 1,
+    paddingTop: 12,
+    borderTopWidth: afLayout.hairline,
     borderTopColor: af.divider,
   },
 
-  // I — Share Card hand-off
+  // I — Share Card hand-off (v7.1 photo-card shape, no photograph)
   shareCard: {
-    aspectRatio: 1.6,
-    backgroundColor: '#06070A',
-    borderRadius: 18,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
-    overflow: 'hidden',
-    justifyContent: 'space-between',
+    backgroundColor: af.surface,
+    borderRadius: afLayout.radiusHero,
+    paddingVertical: 20,
+    paddingHorizontal: 18,
+    borderWidth: afLayout.hairline,
+    borderColor: af.border,
+    gap: 12,
   },
-  shareGlow: {
-    position: 'absolute',
-    top: -80,
-    right: -60,
-    width: 220,
-    height: 220,
-    borderRadius: 200,
-    backgroundColor: af.cyan,
-    opacity: 0.16,
-  },
-  shareTriangleMark: {
-    position: 'absolute',
-    top: 14,
-    left: 14,
-    width: 28,
-    height: 28,
-    zIndex: 2,
-  },
-  shareUrl: {
-    position: 'absolute',
-    bottom: 12,
-    left: 0,
-    right: 0,
-    textAlign: 'center',
-    color: 'rgba(255,255,255,0.45)',
-    fontSize: 10,
-    letterSpacing: 1.6,
-    fontFamily: Typography.fonts.semibold,
-  },
-  shareTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  shareDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: af.cyan,
-  },
-  shareEyebrow: {
-    color: af.textTertiary,
-    fontSize: 10,
-    letterSpacing: 2.4,
-    fontFamily: Typography.fonts.bold,
-  },
-  shareHeadline: {
-    color: '#FFFFFF',
-    fontSize: 26,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: -0.5,
-    lineHeight: 30,
-    textTransform: 'uppercase',
-  },
-  shareSub: {
-    color: 'rgba(255,255,255,0.6)',
-    fontSize: 11,
-    letterSpacing: 0.5,
-    fontFamily: Typography.fonts.semibold,
-  },
+  shareTopRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  shareEyebrow: { ...label, flex: 1 },
+  shareHeadline: { ...statement, fontSize: 26, lineHeight: 31, letterSpacing: -0.7 },
+  shareSub: { ...afType.secondary, color: af.textSecondary },
+  shareFootRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 8, marginTop: 6 },
   shareCTA: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 100,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    gap: 8,
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    borderWidth: afLayout.hairline,
+    borderColor: withAlpha(af.textPrimary, 0.18),
   },
-  shareCTAText: {
-    color: af.textPrimary,
-    fontSize: 11,
-    fontFamily: Typography.fonts.bold,
-    letterSpacing: 0.4,
-  },
+  shareCTAText: { fontFamily: Typography.fonts.semibold, fontSize: 14, lineHeight: 18, color: af.textPrimary },
+  shareUrl: { ...afType.micro, color: af.textTertiary },
 });

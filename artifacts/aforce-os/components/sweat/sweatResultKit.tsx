@@ -45,7 +45,7 @@ import { HeightField, WeightField } from '@/components/bodyModel';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { AdaptiveScreenWrapper } from '@/components/AdaptiveScreenWrapper';
 import { af, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
-import { AFDisclosureSheet, AFListRow } from '@/components/ui';
+import { AFDisclosureSheet, AFListRow, AFMark } from '@/components/ui';
 import { Typography } from '@/theme/typography';
 import {
   AFORCE_SODIUM_PER_UNIT_MG,
@@ -172,16 +172,21 @@ function PerformanceHeader({ result }: { result: SweatSession }) {
       <Text style={styles.heroEyebrow}>{t('sweat.v2.perf_eyebrow')}</Text>
 
       <View style={styles.heroNumbers}>
-        <Text style={[styles.heroBig, { color: bandColor }]}>
+        <Text style={styles.heroBig} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
           {result.deficitPct.toFixed(1)}
         </Text>
         <View style={{ marginLeft: 6 }}>
-          <Text style={[styles.heroUnitTop, { color: bandColor }]}>{t('sweat.v2.perf_deficit_unit')}</Text>
+          <Text style={styles.heroUnitTop}>{t('sweat.v2.perf_deficit_unit')}</Text>
           <Text style={styles.heroUnitBottom}>{t('sweat.v2.perf_fluid_deficit')}</Text>
         </View>
       </View>
 
-      <View style={[styles.bandPill, { backgroundColor: bandColor, alignSelf: 'flex-start', marginTop: 6 }]}>
+      <View style={[styles.bandPill, { alignSelf: 'flex-start', marginTop: 10 }]}>
+        <View
+          style={[styles.statusDot, { backgroundColor: bandColor }]}
+          aria-hidden
+          importantForAccessibility="no"
+        />
         <Text style={styles.bandPillText}>{bandSpec?.label ?? result.deficitBand}</Text>
       </View>
 
@@ -197,7 +202,7 @@ function PerformanceHeader({ result }: { result: SweatSession }) {
 
       {result.audit.source === 'estimated' && (
         <View style={styles.estimatedBadge}>
-          <Icon name="info" size={10} color={af.amber} />
+          <Icon name="info" size={12} color={af.textSecondary} />
           <Text style={styles.estimatedBadgeText}>{t('sweat.v2.perf_estimated_badge')}</Text>
         </View>
       )}
@@ -296,8 +301,12 @@ function AIRecoveryDecision({
   return (
     <View style={styles.aiCard}>
       <View style={styles.aiHeader}>
-        <Icon name="cpu" size={14} color={urgencyColor} />
-        <Text style={[styles.aiEyebrow, { color: urgencyColor }]}>{t('sweat.v2.ai_eyebrow')}</Text>
+        <View
+          style={[styles.statusDot, { backgroundColor: urgencyColor }]}
+          aria-hidden
+          importantForAccessibility="no"
+        />
+        <Text style={styles.aiEyebrow}>{t('sweat.v2.ai_eyebrow')}</Text>
       </View>
 
       <Text style={styles.aiHeadline}>{t('sweat.v2.ai_subhead', { urgency: urgencyLabel, min: result.autopilot.intervalMin })}</Text>
@@ -342,7 +351,7 @@ function RecoveryProtocolCard({
           testID="recovery-restock-cta"
           onPress={() => globalRouter.push('/store')}
         >
-          <Icon name="shopping-bag" size={14} color={af.onRed} />
+          <Icon name="shopping-bag" size={16} color={af.onPrimaryFill} />
           <Text style={styles.restockBtnText}>{t('sweat.v2.rp_restock_btn')}</Text>
         </Pressable>
       </View>
@@ -357,7 +366,7 @@ function RecoveryProtocolCard({
       <View style={styles.protocolSteps}>
         {protocol.steps.map((s, i) => (
           <View key={`${s.productId}-${i}`} style={styles.protocolStep}>
-            <View style={styles.protocolStepIdx}><Text style={styles.protocolStepIdxText}>{i + 1}</Text></View>
+            <View style={styles.protocolStepIdx}><Text style={styles.protocolStepIdxText} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>{i + 1}</Text></View>
             <View style={{ flex: 1 }}>
               <Text style={styles.protocolStepLabel}>{s.label}</Text>
               <Text style={styles.protocolStepHint}>{t(`sweat.v2.${labelForProductKey(s.productId)}`)}</Text>
@@ -365,8 +374,8 @@ function RecoveryProtocolCard({
           </View>
         ))}
         <View style={styles.protocolStep}>
-          <View style={[styles.protocolStepIdx, { backgroundColor: af.surface }]}>
-            <Icon name="droplet" size={11} color={af.textSecondary} />
+          <View style={styles.protocolStepIdx}>
+            <Icon name="droplet" size={12} color={af.textSecondary} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.protocolStepLabel}>{t('sweat.v2.rp_water', { oz: protocol.waterOz })}</Text>
@@ -413,7 +422,7 @@ function OptionalSupportCard({ result }: { result: SweatSession }) {
         {items.map((it, i) => (
           <View key={i} style={styles.supportRow}>
             <View style={styles.supportIcon}>
-              <Icon name={it.icon} size={13} color={af.textSecondary} />
+              <Icon name={it.icon} size={18} color={af.textSecondary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.supportLabel}>{it.label}</Text>
@@ -470,7 +479,7 @@ function AdvancedDataCard({ result }: { result: SweatSession }) {
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
       >
-        <Text style={styles.cardEyebrow}>{t('sweat.v2.adv_eyebrow')}</Text>
+        <Text style={styles.advEyebrow}>{t('sweat.v2.adv_eyebrow')}</Text>
         <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={af.textTertiary} />
       </Pressable>
 
@@ -554,39 +563,21 @@ function ShareCardHandoff({ result }: { result: SweatSession }) {
 
   return (
     <Pressable style={styles.shareCard} accessibilityRole="button">
-      <View style={styles.shareGlow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden />
-
-      <View
-        style={styles.shareTriangleMark}
-        pointerEvents="none"
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-      >
-        <Svg width={28} height={28} viewBox="0 0 28 28">
-          <Defs>
-            <SvgLinearGradient id="aforceTriGrad" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={af.cyan} stopOpacity="1" />
-              <Stop offset="1" stopColor={af.green} stopOpacity="1" />
-            </SvgLinearGradient>
-          </Defs>
-          <Polygon points="14,3 26,25 2,25" fill="url(#aforceTriGrad)" />
-        </Svg>
-      </View>
-
       <View style={styles.shareTopRow}>
-        <View style={styles.shareDot} />
+        <AFMark size={14} decorative />
         <Text style={styles.shareEyebrow}>{t('sweat.v2.share_eyebrow')}</Text>
       </View>
       <Text style={styles.shareHeadline}>{headline}</Text>
       <Text style={styles.shareSub}>
         {t('sweat.v2.share_summary', { pct: result.deficitPct.toFixed(1), units: result.prescription.aforceSticks, min: result.autopilot.intervalMin })}
       </Text>
-      <View style={styles.shareCTA}>
-        <Icon name="share-2" size={13} color={af.textPrimary} />
-        <Text style={styles.shareCTAText}>{t('sweat.v2.share_cta')}</Text>
+      <View style={styles.shareFootRow}>
+        <View style={styles.shareCTA}>
+          <Icon name="share-2" size={14} color={af.textPrimary} />
+          <Text style={styles.shareCTAText}>{t('sweat.v2.share_cta')}</Text>
+        </View>
+        <Text style={styles.shareUrl}>drinkaforce.com</Text>
       </View>
-
-      <Text style={styles.shareUrl}>drinkaforce.com</Text>
     </Pressable>
   );
 }
