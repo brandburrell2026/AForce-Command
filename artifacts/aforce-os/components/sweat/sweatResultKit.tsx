@@ -366,7 +366,7 @@ function RecoveryProtocolCard({
       <View style={styles.protocolSteps}>
         {protocol.steps.map((s, i) => (
           <View key={`${s.productId}-${i}`} style={styles.protocolStep}>
-            <View style={styles.protocolStepIdx}><Text style={styles.protocolStepIdxText}>{i + 1}</Text></View>
+            <View style={styles.protocolStepIdx}><Text style={styles.protocolStepIdxText} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>{i + 1}</Text></View>
             <View style={{ flex: 1 }}>
               <Text style={styles.protocolStepLabel}>{s.label}</Text>
               <Text style={styles.protocolStepHint}>{t(`sweat.v2.${labelForProductKey(s.productId)}`)}</Text>

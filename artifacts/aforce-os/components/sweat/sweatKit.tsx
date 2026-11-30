@@ -894,7 +894,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 28,
+    minHeight: afLayout.controlMinHeight,
   },
   advEyebrow: { ...label },
 
@@ -953,7 +953,7 @@ export const styles = StyleSheet.create({
   shareEyebrow: { ...label, flex: 1 },
   shareHeadline: { ...statement, fontSize: 26, lineHeight: 31, letterSpacing: -0.7 },
   shareSub: { ...afType.secondary, color: af.textSecondary },
-  shareFootRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 6 },
+  shareFootRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 8, marginTop: 6 },
   shareCTA: {
     flexDirection: 'row',
     alignItems: 'center',
