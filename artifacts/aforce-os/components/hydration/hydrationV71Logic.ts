@@ -33,15 +33,19 @@ export const HYDROSTATE_SEGMENTS: ReadonlyArray<{ key: PerformanceLevel; label: 
 ];
 
 /**
- * One plain line per state. These describe what the logs show, never the
- * body: observation, not diagnosis. Peak is the one state the engine only
- * reaches with a connected signal agreeing, so only its line mentions one.
+ * One plain line per state (approved by Brandon, 2026-11-29). "Pace" is what
+ * the score measures: logged intake against today's target over time. The
+ * lines describe the logs, never the body: observation, not diagnosis, and no
+ * personal baseline ("usual pace"), which the engine does not compute. Peak is
+ * the one state the engine only reaches with a connected signal agreeing, so
+ * only its line names one. The two actions match the commands the engine
+ * already gives in those states, so this card and Home's next move agree.
  */
-const STATE_LINE: Record<PerformanceLevel, string> = {
-  PEAK: 'Your logs and connected signals both read well.',
-  BALANCED: 'Your logs are on track for today.',
-  RECOVERING: 'Your logs are behind for today.',
-  DEPLETED: 'Your logs are well behind for today.',
+export const STATE_LINE: Record<PerformanceLevel, string> = {
+  PEAK: "Ahead of today's pace, and your connected signals agree.",
+  BALANCED: 'On pace for today.',
+  RECOVERING: "Behind today's pace. Water now helps you catch up.",
+  DEPLETED: "Well behind today's pace. Start with water now.",
 };
 
 export interface HydroStateCardModel {

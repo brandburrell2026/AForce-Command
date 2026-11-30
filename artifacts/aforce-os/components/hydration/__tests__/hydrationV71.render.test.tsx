@@ -26,6 +26,7 @@ import { HydrationV71, type HydrationV71Props } from '../HydrationV71';
 import { LogDrinkSheet } from '../LogDrinkSheet';
 import {
   HYDROSTATE_SEGMENTS,
+  STATE_LINE,
   TODAY_EMPTY,
   confirmLabel,
   drinkSheetNote,
@@ -75,6 +76,17 @@ describe('HydroState card (D9: the engine words, display only)', () => {
       selected: null,
     });
     expect(hydroStateCard({ evidence: 'established', level: undefined, lastLoggedAt: at, hasConnectedSignals: false }).selected).toBeNull();
+  });
+  it('the four lines are the approved pace wording (Brandon, 2026-11-29)', () => {
+    expect(STATE_LINE).toEqual({
+      PEAK: "Ahead of today's pace, and your connected signals agree.",
+      BALANCED: 'On pace for today.',
+      RECOVERING: "Behind today's pace. Water now helps you catch up.",
+      DEPLETED: "Well behind today's pace. Start with water now.",
+    });
+  });
+  it('no line claims a diagnosis, a body state or a personal baseline', () => {
+    for (const line of Object.values(STATE_LINE)) expect(line).not.toMatch(/usual|normal for you|recover(y|ed)\b|fatigue|symptom/i);
   });
   it('no line claims a diagnosis or a body state', () => {
     for (const s of HYDROSTATE_SEGMENTS) {
@@ -185,7 +197,7 @@ const base = (over: Partial<HydrationV71Props> = {}): HydrationV71Props => ({
   confirmedOz: 0,
   onLog: vi.fn(),
   onScan: vi.fn(),
-  hydroState: { title: 'Balanced', line: 'Your logs are on track for today.', sourceLine: 'x', selected: 'BALANCED' },
+  hydroState: { title: 'Balanced', line: 'On pace for today.', sourceLine: 'x', selected: 'BALANCED' },
   today: [],
   onHistory: vi.fn(),
   historyTitle: 'Performance Signal',
