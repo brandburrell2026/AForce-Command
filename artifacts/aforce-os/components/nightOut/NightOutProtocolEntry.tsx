@@ -17,7 +17,7 @@ import { preparationPreviewEnabled } from '@/services/preparationAccess';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Icon } from '@/components/Icon';
-import { af, afType } from '@/theme';
+import { af, afLayout, afType } from '@/theme';
 import { useFeatureFlags } from '@/store/useAppStore';
 import { isNightOutEnabled, nightOutInternalPreviewContext } from '@/services/nightOut/access';
 import {
@@ -44,11 +44,14 @@ export function NightOutProtocolEntry() {
       testID="protocol-night-out-entry"
     >
       <View style={styles.textCol}>
-        <Text style={styles.eyebrow}>{NIGHT_OUT_EYEBROW}</Text>
+        <View style={styles.eyebrowRow}>
+          <View style={styles.socialDot} aria-hidden />
+          <Text style={styles.eyebrow}>{NIGHT_OUT_EYEBROW}</Text>
+        </View>
         <Text style={styles.title}>{NIGHT_OUT_PUBLIC_NAME}</Text>
         <Text style={styles.descriptor}>{NIGHT_OUT_DESCRIPTOR}</Text>
       </View>
-      <Icon name="chevron-right" size={18} color={af.textTertiary} />
+      <Icon name="chevron-right" size={16} color={af.textSecondary} />
     </Pressable>
   );
 }
@@ -59,15 +62,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    padding: 16,
-    borderRadius: 14,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    borderRadius: afLayout.radiusPanel,
     borderWidth: 1,
     borderColor: af.border,
     backgroundColor: af.surface,
     marginBottom: 16,
   },
-  textCol: { flex: 1, gap: 2 },
-  eyebrow: { ...afType.eyebrow, color: af.textTertiary },
-  title: { ...afType.title3, color: af.textPrimary },
-  descriptor: { ...afType.caption, color: af.textTertiary },
+  textCol: { flex: 1, gap: 4 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  socialDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: af.blue },
+  eyebrow: { ...afType.eyebrow, color: af.textTertiary, textTransform: 'uppercase', flexShrink: 1 },
+  title: { ...afType.bodyStrong, color: af.textPrimary },
+  descriptor: { ...afType.caption, color: af.textSecondary },
 });
