@@ -100,6 +100,11 @@
     "timeline_unavailable": "The trend chart is unavailable right now."
   },
   "home": {
+    "v71": {
+      "profile_tip_title": "Your profile lives here.",
+      "profile_tip_body": "Your devices, privacy and account settings.",
+      "profile_tip_dismiss": "Got it"
+    },
     "welcome": "Welcome, {{name}}",
     "welcome_anonymous": "Welcome back",
     "subtitle_eyebrow": "HYDRATION CONTROL CENTER",

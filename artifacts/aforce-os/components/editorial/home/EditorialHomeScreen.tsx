@@ -60,7 +60,8 @@ import { HomeCinematicContainer } from '@/components/home/cinematic/HomeCinemati
 import { Animated, Pressable, StyleSheet, Text, type TextStyle, View } from 'react-native';
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 
-import { AFCard, AFMasthead, AFMemberPhotoButton, AFPrimaryButton, AFScreen, AFOfflineBanner, AFSkeleton, memberInitials } from '@/components/ui';
+import { AFCard, AFCoachTip, AFMasthead, AFMemberPhotoButton, AFPrimaryButton, AFProfileChip, AFScreen, AFOfflineBanner, AFSkeleton, memberInitials } from '@/components/ui';
+import { markHomeProfileTipSeen, readHomeProfileTipSeen } from '@/services/homeProfileTip';
 import { ConfidenceChip } from '@/components/ConfidenceChip';
 import { CycleSuccessOverlay } from '@/components/CycleSuccessOverlay';
 import { WaterAmountModal } from '@/components/WaterAmountModal';
@@ -269,6 +270,20 @@ export function EditorialHomeScreen({
   const freshestFetchedAtMs = freshestBiometricsFetchedAt(userState.appleHealth, userState.biometrics);
   const anyProviderArtifact = hasAnyProviderArtifact(userState.appleHealth, userState.biometrics);
 
+  // v7.1 one-time Profile tip (internal Home only). Hidden until storage
+  // answers, so it never flashes for a member who already dismissed it.
+  const [profileTipSeen, setProfileTipSeen] = React.useState(true);
+  React.useEffect(() => {
+    if (!focused) return;
+    let live = true;
+    void readHomeProfileTipSeen().then((seen) => { if (live) setProfileTipSeen(seen); });
+    return () => { live = false; };
+  }, [focused]);
+  const dismissProfileTip = React.useCallback(() => {
+    setProfileTipSeen(true);
+    void markHomeProfileTipSeen();
+  }, []);
+
   return (
     <View style={styles.root} testID="editorial-home-root">
       <EdSurface stock="black" style={styles.fill}>
@@ -290,13 +305,28 @@ export function EditorialHomeScreen({
                   now={new Date(dateTick)}
                   firstName={clerkUser?.firstName}
                   profileEntry={
-                    <AFMemberPhotoButton
+                    <AFProfileChip
+                      name={[clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(' ')}
                       imageUrl={clerkUser?.hasImage ? clerkUser.imageUrl : null}
                       initials={memberInitials(clerkUser?.firstName, clerkUser?.lastName)}
-                      onPress={() => router.push('/(tabs)/profile')}
-                      accessibilityLabel={t('tabs.profile')}
+                      onPress={() => {
+                        dismissProfileTip();
+                        router.push('/(tabs)/profile');
+                      }}
+                      profileLabel={t('tabs.profile')}
                       testID="home-profile-entry"
                     />
+                  }
+                  profileTip={
+                    profileTipSeen ? undefined : (
+                      <AFCoachTip
+                        title={t('home.v71.profile_tip_title')}
+                        body={t('home.v71.profile_tip_body')}
+                        dismissLabel={t('home.v71.profile_tip_dismiss')}
+                        onDismiss={dismissProfileTip}
+                        testID="home-profile-tip-card"
+                      />
+                    )
                   }
                   evidence={evidence === 'pending' || evidence === 'building' ? evidence : 'ready'}
                   score={score}

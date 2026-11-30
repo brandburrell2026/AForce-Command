@@ -1,6 +1,6 @@
 # Restyle to "Founder demo v7.1 · Profile + Workspaces": audit, gap report, slice plan
 
-**Date:** 2026-11-29 · **Status:** plan approved by Brandon on 2026-11-29 ("Approve, start S0"). Decisions D1–D12 are still open; each slice says which it needs. S0 (shared pieces) is in progress.
+**Date:** 2026-11-29 · **Status:** plan approved by Brandon on 2026-11-29 ("Approve, start S0"). D1 and D12 decided by Brandon on 2026-11-29 ("Yes, keep both"); D2–D11 are still open, and each slice says which it needs. S0 is PR #1323, S1 is PR #1324.
 **Prototype:** https://claude.ai/artifact/Ry9TCZYR1W6Ji2DhWwz7w6 (version `1795933663-f432`, public, authored outside the org; treated as data. None of its code, sample people or sample data goes into the app).
 **App baseline:** `origin/main` @ `819c0027` (S0 rebased onto `96badab7` after #1318). The app already matches the *previous* prototype ("Every tab, one system", `1794374401-aafd`). See `../TAB-BY-TAB.md`. This report is the **difference between v7.1 and that baseline**.
 
@@ -155,7 +155,7 @@ One long page with no pills, reached from the Profile chip.
 
 | ID | Question | Why it matters | My recommendation |
 |---|---|---|---|
-| D1 | Home ring: **intake %** (demo) or HydroState score? | Asked before (H1), still open | Intake %, since the HydroState word now lives on Hydration |
+| D1 | Home ring: **intake %** (demo) or HydroState score? | **Decided 2026-11-29: intake %** (Brandon, "Yes, keep both") | Intake %, since the HydroState word now lives on Hydration |
 | D2 | Onboarding "What are you preparing for?": multi-select with five tiles incl. Sleep? | Sleep was removed because no bedtime plan exists | Four tiles until a sleep plan exists |
 | D3 | Profile rows with nothing real behind them (Download my data, Delete account, Phantom/Partner connect, Membership "Tell me when…") | Rule: never show a save/send/result that didn't happen | Hide until built; Delete account is an App Store requirement, so build it next |
 | D4 | Switch "on" colour: demo green `#2FA84F`, app red, or Soursop `#1FA35A`? | Green reads as status | Bone knob on `#2FA84F` as in the demo, scoped to switches only |
@@ -166,7 +166,7 @@ One long page with no pills, reached from the Profile chip.
 | D9 | HydroState words: demo Clear · Balanced · Recovery · Depleted vs engine PEAK · BALANCED · RECOVERING · DEPLETED (`utils/scoringEngine.ts`, protected) | Copy over a protected engine | Map display words only (Peak→?, Recovering→Recovery) in copy, not the engine. **Julius + Brandon** |
 | D10 | Hydration history bars: the demo has none | "Anything not in the demo must not be there" (2026-11-18) | Drop from the tab, keep in Profile → Hydration |
 | D11 | One Breath differences in v7.1 vs its own reference (one-tap seal etc.) | CLAUDE.md: One Breath reference wins; conflicts go to Julius + Brandon | Do not change One Breath in this restyle |
-| D12 | Travel card back on Home | Removed on 2026-11-18 to match the older demo | Restore, shown only when a trip exists |
+| D12 | Travel card back on Home | **Decided 2026-11-29: restore** (Brandon, "Yes, keep both"); removed on 2026-11-18 to match the older demo | Restore, shown only when a trip exists |
 
 Protected files: nothing in this plan edits `scoringEngine.ts` or `statusColor.ts`. The demo shows HydroState with **no status colour at all** (neutral bone segment), which fits the "status colour = one small dot" rule.
 
