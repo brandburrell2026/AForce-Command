@@ -99,6 +99,16 @@
       ],
       "destination": "https://www.joinaforce.com/:path*",
       "permanent": true
+    },
+    {
+      "source": "/founding-250",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/founding-250/(.*)",
+      "destination": "/",
+      "permanent": false
     }
   ]
 }
