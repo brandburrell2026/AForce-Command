@@ -115,11 +115,11 @@ Flag OFF in production. Two layers:
   safety line "Reaction time and judgment are significantly reduced. A ride is the safer next move"
   (L730).
 
-### 3.3b — AForce Concierge copy (DR-018 D-06, folded in 2026-10-05; inventory refreshed 2026-10-06 after the opening redesign)
+### 3.3b — AForce Concierge copy (DR-018 D-06, folded in 2026-10-05; inventory refreshed 2026-10-06 after the opening redesign, and 2026-12-06 for the 13 keys added by the October restyle, #1092)
 
 Flag `ai_concierge_enabled` OFF in production; ON for internal TestFlight. Three layers for the reviewer:
 
-- **Member-facing locale copy** — every `concierge.*` key in `artifacts/aforce-os/locales/en.json` (149 keys;
+- **Member-facing locale copy** — every `concierge.*` key in `artifacts/aforce-os/locales/en.json` (162 keys;
   the ten other locales carry English copies, R-24). Every value already passes the §42 runtime scan
   (`consumerCopyClaimsLint` + `conciergeLaw.test.ts`). Inventory:
 
@@ -274,6 +274,19 @@ Flag `ai_concierge_enabled` OFF in production; ON for internal TestFlight. Three
 | `concierge.opening.personalize` | Opening | Personalize |
 | `concierge.opening.recheck` | Opening | Recheck in {{minutes}} min |
 | `concierge.opening.no_command` | Opening | No current move yet. Log your first water and the next move appears here. |
+| `concierge.opening.follow_up` | Opening | Ask a follow-up |
+| `concierge.masthead.ask_crumb` | Chat screen | AI Concierge / Ask AForce |
+| `concierge.masthead.opening_crumb` | Opening | AI Concierge / Today |
+| `concierge.masthead.ask_title` | Chat screen | Ask once. Move clearly. |
+| `concierge.context.label` | Chat screen (context pill) | Context |
+| `concierge.context.state` | Chat screen (context pill) | HydroState {{score}} · {{level}} |
+| `concierge.context.intake` | Chat screen (context pill) | {{oz}} of {{target}} oz today |
+| `concierge.context.intake_logged` | Chat screen (context pill) | {{oz}} oz today |
+| `concierge.reply.you` | Chat screen (turn meta) | You |
+| `concierge.reply.sources` | Chat screen (reply card) | Sources |
+| `concierge.reply.source_aware` | Chat screen (reply card) | Source-aware |
+| `concierge.ask_next` | Chat screen (follow-up chips) | Ask next |
+| `concierge.recent` | Chat screen (recent conversations) | Recent |
 
 - **Governed urgent reply (HARDCODED, not locale)** — `api-server/src/lib/concierge/urgent.ts`
   `URGENT_ANSWER` / `URGENT_NEXT_STEP`, shown instead of any model output when a trigger pattern matches.
