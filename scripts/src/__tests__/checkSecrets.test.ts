@@ -23,6 +23,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// @ts-expect-error — .mjs sibling, no types (same convention as checkTestBaseline.test.ts)
 import { PATTERNS, findSecretMatches, listTrackedFiles } from '../check-secrets.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
