@@ -26,6 +26,9 @@
     },
     {
       "path": "./lib/activation-core"
+    },
+    {
+      "path": "./lib/event-activation"
     }
   ]
 }
