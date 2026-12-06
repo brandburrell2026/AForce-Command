@@ -117,9 +117,20 @@ describe('askNextAllowed — no one-tap model turn after an urgent reply (DR-018
     expect(askNextAllowed([user('u1'), reply('a1', 'ok'), user('u2'), reply('a2', 'urgent')])).toBe(false);
   });
 
-  it('unavailable and gated replies keep the chips (they are notices, not urgent content)', () => {
+  it('unavailable and gated replies on their own keep the chips (they are notices, not urgent content)', () => {
     expect(askNextAllowed([user('u1'), reply('a1', 'unavailable')])).toBe(true);
     expect(askNextAllowed([user('u1'), reply('a1', 'gated')])).toBe(true);
+    expect(askNextAllowed([user('u1'), reply('a1', 'ok'), user('u2'), reply('a2', 'gated')])).toBe(true);
+  });
+
+  it('a gated or unavailable reply after an urgent one does NOT lift the hold', () => {
+    // The server stores only ok and urgent turns, so after a reload the urgent
+    // turn is the latest reply again — the live screen must agree with that.
+    expect(askNextAllowed([user('u1'), reply('a1', 'urgent'), user('u2'), reply('a2', 'gated')])).toBe(false);
+    expect(askNextAllowed([user('u1'), reply('a1', 'urgent'), user('u2'), reply('a2', 'unavailable')])).toBe(false);
+    expect(
+      askNextAllowed([user('u1'), reply('a1', 'urgent'), user('u2'), reply('a2', 'gated'), user('u3'), reply('a3', 'ok')]),
+    ).toBe(true);
   });
 
   it('no assistant turn yet → nothing to withhold', () => {

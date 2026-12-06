@@ -34,10 +34,21 @@ function section(): string {
   return PACKAGE.slice(start, next === -1 ? undefined : next);
 }
 
+const ROW = /^\| `(concierge\.[^`]+)` \| [^|]+ \| (.*) \|$/;
+
+/** Every table line that starts a Concierge row, parsed or not. */
+function rowLines(): string[] {
+  return section()
+    .split('\n')
+    .filter((line) => line.startsWith('| `concierge.'));
+}
+
 function inventoryRows(): Map<string, string> {
   const rows = new Map<string, string>();
-  const re = /^\| `(concierge\.[^`]+)` \| [^|]+ \| (.*) \|$/gm;
-  for (const m of section().matchAll(re)) rows.set(m[1], m[2].trim());
+  for (const line of rowLines()) {
+    const m = ROW.exec(line);
+    if (m) rows.set(m[1], m[2].trim());
+  }
   return rows;
 }
 
@@ -48,6 +59,15 @@ describe('CR-1 §3.3b lists every member-facing concierge.* string', () => {
   it('reads a real inventory (guards the parser, not the content)', () => {
     expect(keys.size).toBeGreaterThan(100);
     expect(rows.size).toBeGreaterThan(100);
+  });
+
+  it('every table row parses, and no key is listed twice', () => {
+    // A row the parser skipped (trailing space, CRLF, a pipe in the copy) or a
+    // duplicate would otherwise surface as a misleading "missing key" failure.
+    const lines = rowLines();
+    const unparsed = lines.filter((line) => !ROW.test(line));
+    expect(unparsed, 'these rows do not match `| `key` | Surface | Copy |`').toEqual([]);
+    expect(lines.length, 'a key appears in more than one row').toBe(rows.size);
   });
 
   it('every concierge.* key in en.json has an inventory row', () => {
