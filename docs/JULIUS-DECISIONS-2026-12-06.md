@@ -2,6 +2,8 @@
 
 Brandon has ruled on all five (2026-12-06). Each section gives his ruling first. They need Julius's ruling too, because the One Breath spec is his and the project rule sends any conflict between the spec and another approved design to both founders.
 
+A sixth question was added later the same day: whether One Breath gets a conversational model and cloud voice. Brandon has not ruled on it; he asked that it be put to you. It is at the end, before the rulings table.
+
 Nothing here has been built or changed. This brief is the result of a read-only audit of `main` at `74a92ff3`.
 
 ## Why this is in front of you
@@ -95,12 +97,56 @@ One item on that screen is already in the prototype and the app: a plain list of
 
 **Question for Julius:** do you agree these wait for a reviewed Playbook?
 
+## 6. A conversational model and cloud voice in One Breath (added 2026-12-06)
+
+**Brandon's position:** not ruled. A plan reached him on 2026-12-06 to run One Breath voice through LiveKit, with internal testing on December 21 and beta readiness on January 4. He asked that the question come to you before anything is built.
+
+This is the open decision D1 in `governance/FOUNDER-DECISION-REGISTER-2026-11-18.md`, which names both founders.
+
+What is on record today:
+
+- **C3, decided 2026-11-12:** "No AI model in One Breath for beta. Fixed rules stay" (`governance/PROOF-TRACKER.md:148`). The same file records the conflict behind it: the app spec asks for a model that understands each turn, while the AI voice spec limits AI to explaining approved rule outputs (`governance/PROOF-TRACKER.md:133`).
+- **C6:** voice sealing stays internal until the device checks pass on an iPhone and an Android phone.
+- **D1's own options:** A, keep the model off for beta. B, a model for understanding only, which proposes and never seals, behind an internal flag. C, a model for members.
+
+What the plan proposes:
+
+- A live audio session for One Breath. Speech is turned into text, a reasoning model answers, and the answer is spoken back, all through a cloud service.
+- The member can interrupt, and One Breath keeps the thread.
+
+What a read-only audit of `main` at `ff32fffc` found:
+
+| | Today | With the plan |
+|---|---|---|
+| Who decides the reply | Fixed rules, on the phone | A model, in the cloud |
+| Network call per turn | None | Every turn |
+| Where speech is recognised | On the phone; no audio file is kept or sent | Audio is streamed off the phone |
+| Phones | iPhone only, internal builds only | iPhone and Android |
+| Tests | A test requires that the conversation screen uses no AI model and makes no network call (`utils/__tests__/oneBreath/conversationRoute.test.ts:66`). Another requires that the public review screen has no microphone capture and no network call (`components/__tests__/oneBreathContainment.test.ts:15`) | Both would have to be replaced |
+
+Other facts that bear on it:
+
+- D1 says options B and C need a governance amendment, a privacy-policy change and counsel review, because member words leave the device. The plan adds audio to that.
+- The Concierge counsel brief says there is no voice input (noted in `governance/PROOF-TRACKER.md`, row C6).
+- App feature settings are fixed in each build. Switching cloud voice off without a new build would need a gate answered by the server, which One Breath does not have.
+- Three device rows have passed on an iPhone. Nothing has been run on Android.
+- The One Breath spec's standard is "An operator, not a chatbot", and it lists the full Cognitive Core as out of scope for this release (page 19).
+
+**Builder's recommendation (not Brandon's ruling):** option A for beta. If you both want to explore a model, take option B as an internal prototype, with the amendment written and counsel's read in hand before any member words or audio leave a phone.
+
+**Questions for Julius:**
+
+1. D1: A, B or C?
+2. If B or C: is a cloud voice service acceptable for One Breath, given that audio leaves the phone? D1 requires a written amendment naming the provider, hosting, log retention, the no-training guarantee and which builds may use it.
+3. If B or C: is January 4 a date you want held to, with the device checks and the five decisions above still open?
+
 ## Also found (not for ruling today)
 
 - **Who sees One Breath.** Public builds show only a local review screen that saves nothing and has no voice, and says so. The conversation and the step screens are in internal builds only.
 - **Voice.** Speech input works on iPhone only, on the phone itself, in internal builds. Android has none yet.
 - **Talk.** The spec says "Press and hold to talk, release to send" (pages 3 and 9). The prototype and the app both say "Tap to talk". Worth a ruling later; nothing is proposed here.
 - **Tests not built yet:** CB2, CB9, CB11, S1 to S6, S8 and S9.
+- **Evaluation of AI replies.** Brandon approved on 2026-12-06 setting up automated evaluation (Braintrust) for Concierge, the one place where a model writes what a member reads. It uses made-up member data and does not touch One Breath.
 - **Device checks.** Three rows have passed on an iPhone (H4, H8 and H12, build 205). Every other row in `docs/one-breath/DEVICE-TEST.md` and all of `docs/one-breath/RUN-SHEET-207-50.md` is not run. Nothing has been run on Android.
 
 ## What happens after the rulings
@@ -121,3 +167,4 @@ Each change gets its own plan and an approval stop before any code, then its own
 | 3. Keep the ring at 150 | Agreed, 2026-12-06 | |
 | 4. No "Try it once" in this release | Agreed, 2026-12-06 | |
 | 5. Work Moment content waits for the Playbook | Agreed, 2026-12-06 | |
+| 6. A conversational model and cloud voice in One Breath (D1) | Not ruled; put to Julius, 2026-12-06 | |
