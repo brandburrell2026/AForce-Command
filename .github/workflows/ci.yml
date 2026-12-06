@@ -87,6 +87,13 @@ jobs:
       - name: Typecheck api-server
         run: pnpm --filter @workspace/api-server run typecheck
 
+      # The CI guard scripts (secrets, test baseline, governance drift) and
+      # their tests live here. This package was not typechecked until
+      # 2026-12-06, and a TS7016 in checkSecrets.test.ts sat on main unseen
+      # (#1346) while the root `pnpm run typecheck` was broken locally.
+      - name: Typecheck scripts
+        run: pnpm --filter @workspace/scripts run typecheck
+
       - name: Check native beta setup and SDK compatibility
         if: startsWith(github.head_ref, 'test/beta-consolidated-') || startsWith(github.ref_name, 'test/beta-consolidated-')
         working-directory: artifacts/aforce-os
