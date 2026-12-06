@@ -2,7 +2,7 @@
  * AForce Concierge — pure presentation helpers (unit-tested, RN-free).
  */
 import type { TFunction } from 'i18next';
-import type { ConciergeAction, ConciergeAssistantTurn, ConciergeClientContext, ConciergeSource } from '@/services/concierge/conciergeTypes';
+import type { ConciergeAction, ConciergeAssistantTurn, ConciergeChatItem, ConciergeClientContext, ConciergeSource } from '@/services/concierge/conciergeTypes';
 import type { ConciergeErrorKind } from '@/services/concierge/conciergeApi';
 
 export interface NoticeCopy {
@@ -158,6 +158,30 @@ export function contextSegments(ctx: Pick<ConciergeClientContext, 'hydroState' |
     out.push(target > 0 ? t('concierge.context.intake', { oz, target }) : t('concierge.context.intake_logged', { oz }));
   }
   return out;
+}
+
+/**
+ * Whether the "Ask next" chips may follow the conversation as it stands.
+ *
+ * A chip sends a model turn in one tap. After a governed URGENT reply the
+ * surface offers no follow-on prompt: the reply already withholds its action
+ * card, and DR-018 D-04 keeps urgent copy under counsel + clinical review, so
+ * nothing here may nudge the member back into the model. The rule reads the
+ * LATEST SUBSTANTIVE reply — an `ok` or `urgent` turn. A later local notice,
+ * member message, or `gated` / `unavailable` reply does not lift the hold:
+ * those are not answers, and the server stores only `ok` and `urgent` turns,
+ * so counting them would make the live screen disagree with the same
+ * conversation after a reload. The next `ok` reply lifts it. The composer is
+ * unaffected — the member can always type.
+ */
+export function askNextAllowed(items: readonly ConciergeChatItem[]): boolean {
+  for (let i = items.length - 1; i >= 0; i -= 1) {
+    const item = items[i];
+    if (item.role !== 'assistant') continue;
+    if (item.turn.status === 'urgent') return false;
+    if (item.turn.status === 'ok') return true;
+  }
+  return true;
 }
 
 /** Up to three existing suggested questions for the "Ask next" row — the picked one first. */

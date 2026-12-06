@@ -45,7 +45,7 @@ import { ConciergeHistorySheet } from './ConciergeHistorySheet';
 import { ConciergeIntroCard, type IntroResult } from './ConciergeIntroCard';
 import { ConciergeMessageBubble } from './ConciergeMessageBubble';
 import { ConciergeOpening } from './ConciergeOpening';
-import { askNextKeys, contextSegments, seedText, unavailableBodyFor } from './conciergePresentation';
+import { askNextAllowed, askNextKeys, contextSegments, seedText, unavailableBodyFor } from './conciergePresentation';
 import { pickSuggestedQuestion, SUGGESTED_KEYS } from './openingLogic';
 
 interface ConciergeActions {
@@ -168,6 +168,8 @@ export function ConciergeScreen() {
   // The pill reads the SAME context object a turn would send.
   const pillSegments = React.useMemo(() => contextSegments(openingContext, t), [openingContext, t]);
   const showTail = state.items.length > 0 && !state.loadingTranscript && !state.sending;
+  // No one-tap model turn after an urgent reply (DR-018 D-04) — see askNextAllowed.
+  const showAskNext = showTail && askNextAllowed(state.items);
   const askNext = React.useMemo(() => askNextKeys(pickSuggestedQuestion(openingContext), SUGGESTED_KEYS), [openingContext]);
   const recent = React.useMemo(
     () => state.history.list.filter((c) => c.id !== state.conversationId).slice(0, 3),
@@ -234,7 +236,7 @@ export function ConciergeScreen() {
     </View>
   ) : (
     <View style={styles.tail}>
-      {showTail ? (
+      {showAskNext ? (
         <View style={styles.block} testID="concierge-ask-next">
           <AFSectionLabel label={t('concierge.ask_next')} rule={false} />
           <View style={styles.chips}>
