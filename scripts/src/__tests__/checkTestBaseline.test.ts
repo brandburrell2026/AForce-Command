@@ -327,6 +327,26 @@ describe('a PR is judged against the target branch AND its own copy — the lowe
     expect(ceiling.head.legacy).toBeUndefined();
   });
 
+  it.each([
+    ACTIVE_POLICY_BEGIN,
+    ACTIVE_POLICY_END,
+    activeBlock(0, 'invalid'),
+    activeBlock(0, 0) + activeBlock(0, 0),
+  ])('fails closed when the target includes malformed active policy: %s', (malformed) => {
+    expect(
+      resolveCeiling({ target: LEGACY_TARGET_DOC + malformed, head: activeBlock(0, 0) }),
+    ).toMatchObject({ ok: false, reason: expect.stringContaining('target-baseline.md') });
+  });
+
+  it.each([[1, 0], [0, 1]])(
+    'requires a zero ceiling during the legacy-target transition (%i files, %i tests)',
+    (files, tests) => {
+      expect(
+        resolveCeiling({ target: LEGACY_TARGET_DOC, head: activeBlock(files, tests) }),
+      ).toMatchObject({ ok: false, reason: expect.stringContaining('target-baseline.md') });
+    },
+  );
+
   it('a PR cannot raise the allowance by editing its own copy', () => {
     const ceiling = resolveCeiling({ target: activeBlock(0, 0), head: activeBlock(40, 20) });
     expect(ceiling).toMatchObject({ ok: true, files: 0, tests: 0 });

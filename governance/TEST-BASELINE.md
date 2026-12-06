@@ -32,10 +32,11 @@ burn-down — PRs #750, #753, `baseline-override` label)
 
 ## 0. Active policy — the only lines the checker reads
 
-`scripts/src/check-test-baseline.mjs` reads the failure allowance from the block below and from
-**nowhere else**. Every table further down is the historical record of what the baseline *was*
-and is not read. The block must appear exactly once; a document without it, or with a missing,
-duplicated or non-integer row, fails the `tests-baseline` job **closed** — there is no fallback.
+`scripts/src/check-test-baseline.mjs` reads the active failure allowance from the block below.
+The block must appear exactly once. A missing, duplicated or malformed block or row fails
+the `tests-baseline` job **closed**. During rollout, the checker accepts a legacy table only
+from a target document with neither marker, and only if the PR sets both allowances to zero.
+Once the target has the block, historical tables do not affect the check.
 
 <!-- test-baseline:active-policy:begin -->
 | Allowance | Value |

@@ -189,8 +189,9 @@ jobs:
       # governance/TEST-BASELINE.md §0 — from BOTH the target branch's copy
       # (resolved above) and this commit's own copy — and the lower value per
       # row is enforced. A PR can tighten the gate by editing its copy, never
-      # loosen it. There is no fallback: a missing or malformed policy, or a
-      # report that executed no tests, fails closed (exit 2).
+      # loosen it. Only a zero-ceiling PR can use a legacy target with neither
+      # active-policy marker during rollout. Malformed active policies and
+      # reports that executed no tests fail closed (exit 2).
       - name: Compare against the active policy (target-branch copy AND this commit's copy — the lower wins)
         run: node scripts/src/check-test-baseline.mjs vitest-report.json target-baseline.md governance/TEST-BASELINE.md
 

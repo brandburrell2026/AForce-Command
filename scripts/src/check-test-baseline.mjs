@@ -18,9 +18,9 @@
  *
  * The allowance is now read from ONE clearly delimited block in that
  * document (`<!-- test-baseline:active-policy:begin/end -->`) and from
- * nowhere else. Historical tables are ignored by construction. There is NO
- * fallback: a document without the block, with two blocks, with a missing or
- * duplicated row, or with a non-integer value fails this check closed. A
+ * nowhere else once the active block is on the target branch. During the
+ * zero-ceiling rollout a legacy target may lack both markers. A malformed
+ * active block, or a head document without an active block, fails closed. A
  * report that is missing, not JSON, or that executed no tests fails closed
  * too — a run that reports nothing verifies nothing.
  *
@@ -122,9 +122,9 @@ export function parseActivePolicy(markdown, label = 'governance/TEST-BASELINE.md
  * (`**Test files — failed** | **N**`) that this checker used to enforce.
  *
  * It exists for exactly one situation: the pull request that introduces the
- * active-policy block is judged against a TARGET branch whose document does
- * not carry the block yet. It is never applied to the head document (see
- * resolveCeiling), and once main carries the block this path is unreachable.
+ * active-policy block with a zero ceiling is judged against a TARGET branch
+ * whose document has neither marker yet. It is never applied to the head
+ * document or to a malformed active block (see resolveCeiling).
  * It prints as "LEGACY" wherever it is used so that fact stays visible.
  */
 export function parseLegacyTable(markdown, label = 'target-baseline.md') {
@@ -149,9 +149,9 @@ export function parseLegacyTable(markdown, label = 'target-baseline.md') {
  *   head   — the document in the commit under test. MUST carry the active
  *            block; anything else fails closed. This is what a merge would
  *            make the policy of record.
- *   target — the document on the branch being merged into. Active block if
- *            present; the legacy table is accepted for it (and only it) during
- *            the transition.
+ *   target — the document on the branch being merged into. The legacy table
+ *            is accepted only if both markers are absent and the head policy
+ *            sets both allowances to zero.
  *
  * The effective allowance is the LOWER of the two, per row. A PR editing its
  * own copy can therefore tighten the gate, never loosen it: the target still
@@ -162,7 +162,16 @@ export function resolveCeiling({ target, head }) {
   if (!headPolicy.ok) return { ok: false, reason: headPolicy.reason };
 
   let targetPolicy = parseActivePolicy(target, 'target-baseline.md');
-  if (!targetPolicy.ok) targetPolicy = parseLegacyTable(target, 'target-baseline.md');
+  if (
+    !targetPolicy.ok &&
+    headPolicy.files === 0 &&
+    headPolicy.tests === 0 &&
+    typeof target === 'string' &&
+    !target.includes(ACTIVE_POLICY_BEGIN) &&
+    !target.includes(ACTIVE_POLICY_END)
+  ) {
+    targetPolicy = parseLegacyTable(target, 'target-baseline.md');
+  }
   if (!targetPolicy.ok) return { ok: false, reason: targetPolicy.reason };
 
   return {
