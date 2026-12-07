@@ -290,6 +290,16 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/Mention the target only when the member asks about it or the answer needs it/);
   });
 
+  it("gives the model the verified places for billing, support and sharing, and forbids guessing others", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/APP FACTS/);
+    expect(sys).toMatch(/managed in Profile under Manage subscription/);
+    expect(sys).toMatch(/orders and refunds are not handled in the app/);
+    expect(sys).toMatch(/Contact Support in Profile/);
+    expect(sys).toMatch(/cannot be typed into AForce OS/);
+    expect(sys).toMatch(/name no place in the app/);
+  });
+
   it("includes the banned vocabulary so the model can avoid it", () => {
     const { messages } = buildMessages(input(), null);
     expect(messages[0]!.content).toMatch(/BANNED WORDS/);
