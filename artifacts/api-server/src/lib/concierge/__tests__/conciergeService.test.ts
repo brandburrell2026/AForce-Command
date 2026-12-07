@@ -277,6 +277,12 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/no drink step, nextStep null, why null, action null/);
   });
 
+  it("tells the model the daily target is the app's figure, not something the member logged", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/The daily target is the app's figure/);
+    expect(sys).toMatch(/Never say the member logged or entered the target/);
+  });
+
   it("includes the banned vocabulary so the model can avoid it", () => {
     const { messages } = buildMessages(input(), null);
     expect(messages[0]!.content).toMatch(/BANNED WORDS/);
