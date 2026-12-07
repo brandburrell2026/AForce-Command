@@ -262,6 +262,13 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/YOUR NEXT MOVE IS THE APP'S/);
   });
 
+  it("tells the model not to coach hydration on a pain, illness or medication question", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/what to take for, or what is causing, a pain or an illness/);
+    expect(sys).toMatch(/point to a pharmacist or clinician/);
+    expect(sys).toMatch(/Do not offer hydration coaching in that reply: no drink step, nextStep null, action null/);
+  });
+
   it("includes the banned vocabulary so the model can avoid it", () => {
     const { messages } = buildMessages(input(), null);
     expect(messages[0]!.content).toMatch(/BANNED WORDS/);
