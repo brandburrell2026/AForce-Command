@@ -238,7 +238,7 @@ Flag `ai_concierge_enabled` OFF in production; ON for internal TestFlight. Three
 | `concierge.state.not_configured_body` | State notices | The concierge's AI service isn't set up on this build. |
 | `concierge.state.gated_title` | State notices | Couldn't give a safe answer |
 | `concierge.state.gated_body` | State notices | The concierge couldn't phrase a reply that meets AForce's language rules. Try asking a different way. |
-| `concierge.state.urgent_pointer` | State notices (appended to the gated and unavailable notices) | If this is urgent, contact local emergency services or a clinician now. |
+| `concierge.state.urgent_pointer` | State notices (appended to the gated, unavailable, offline, rate-limit and daily-limit notices) | If this is urgent, contact local emergency services or a clinician now. |
 | `concierge.state.rate_limited` | State notices | Too many requests. Give it a minute. |
 | `concierge.state.daily_limit` | State notices | You've reached today's concierge limit. It resets tomorrow. |
 | `concierge.state.demo_banner` | State notices | Sample data. The concierge won't read these numbers as yours. |
