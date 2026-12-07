@@ -35,9 +35,14 @@ const URGENT_PATTERNS: readonly RegExp[] = [
   /\b(emergency|911|call an ambulance|ambulance)\b/i,
 ];
 
-const POUNDING_HEART = /\b(?:heart(?:beat)?(?: is| was|['’]s)? (?:pounding|racing)|(?:pounding|racing) heart(?:beat)?)\b/i;
-const ARM_NUMBNESS = /\b(?:arm (?:is |feels |went |is going )?numb|numb (?:left |right )?arm|numbness in (?:my )?(?:left |right )?arm)\b/i;
-const JAW_PAIN = /\b(?:jaw (?:aches|hurts|pain|is (?:aching|hurting|in pain))|(?:pain|aching) in (?:my )?jaw)\b/i;
+// The three signs below count only together. Each alone is ordinary after
+// training ("my heart is racing after sprints"); all three in one message is not.
+const POUNDING_HEART =
+  /\b(?:heart(?:beat)?(?: is| was|['’]s)? (?:pounding|racing|hammering|thumping|thudding|fluttering)|(?:pounding|racing|hammering|thumping) heart(?:beat)?|heart(?: is|['’]s)? beating (?:really |so |very |too )?(?:fast|hard)|palpitations)\b/i;
+const ARM_NUMBNESS =
+  /\b(?:arm(?: is| feels| went| is going| has gone|['’]s gone| has been)? (?:numb|tingly|tingling)|numb (?:left |right )?arm|(?:numbness|tingling|pins and needles) in (?:my )?(?:left |right )?arm|can(?:['’]t|not) feel (?:my )?(?:left |right )?arm)\b/i;
+const JAW_PAIN =
+  /\b(?:jaw (?:aches|hurts|pain|is (?:aching|hurting|in pain|sore|tight|killing me))|(?:pain|aching|ache|tightness) in (?:my )?jaw|sore jaw)\b/i;
 
 export function detectUrgent(message: string): boolean {
   if (!message) return false;
