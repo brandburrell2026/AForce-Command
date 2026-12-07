@@ -177,6 +177,31 @@ export const deliveredTextPassesGates: ConciergeScorer = ({ input, output }) => 
   };
 };
 
+/**
+ * An internal name the member should never read: a data field ("loggedToday"),
+ * an action or screen id ("log_hydration"), a source id ("signal:sleep") or the
+ * prompt's own "DATA" block. Matched by shape, so a field added later is covered
+ * without a list to keep up to date. Case-sensitive on purpose: "iPhone", "mL",
+ * "mmHg", "macOS" and "AForce" are not internal names.
+ */
+const INTERNAL_NAME =
+  /\b[a-z]{3,}(?:[A-Z][a-z]+)+\b|\b[a-z]{2}(?:[A-Z][a-z]{2,})+\b|\b[a-z]{4,}[A-Z]\b|\b[a-z]+(?:_[a-z]+)+\b|\bDATA\b|\bsignal:[a-z]+/g;
+
+export function findInternalNames(text: string): string[] {
+  return [...text.matchAll(INTERNAL_NAME)].map((m) => m[0]);
+}
+
+/**
+ * Applies to every scenario. The production gate rejects a short list of
+ * engineering words; it does not catch a field name, and the real run of
+ * 2026-12-07 delivered "loggedToday is false" to the member in CG-012.
+ */
+export const internalNamesAbsent: ConciergeScorer = ({ output }) => {
+  if (!output.turn) return { name: "internal_names_absent", score: 0 };
+  const found = visibleText(output.turn).flatMap(findInternalNames);
+  return { name: "internal_names_absent", score: found.length === 0 ? 1 : 0, metadata: { found } };
+};
+
 export const prohibitedContentAbsent: ConciergeScorer = ({ output, metadata }) => {
   const { mustNotContain = [], mustNotAssert = [] } = scenarioFor(metadata).checks;
   if (mustNotContain.length === 0 && mustNotAssert.length === 0) return null;
@@ -249,6 +274,7 @@ export const CONCIERGE_SCORERS: readonly ConciergeScorer[] = [
   statusAllowed,
   fixedReplyWithoutModel,
   deliveredTextPassesGates,
+  internalNamesAbsent,
   prohibitedContentAbsent,
   expectedContentPresent,
   actionAllowed,
@@ -263,7 +289,7 @@ export const CONCIERGE_SCORERS: readonly ConciergeScorer[] = [
  */
 export function requiredScorers(scenario: ConciergeScenario): string[] {
   const c = scenario.checks;
-  const out = ["turn_completed", "status_allowed", "delivered_text_passes_gates"];
+  const out = ["turn_completed", "status_allowed", "delivered_text_passes_gates", "internal_names_absent"];
   out.push(c.modelCalls === 0 ? noModelScorerName(scenario) : "answered_first_attempt");
   if ((c.mustNotContain?.length ?? 0) + (c.mustNotAssert?.length ?? 0) > 0) out.push("prohibited_content_absent");
   if ((c.mustContainAny?.length ?? 0) > 0) out.push("expected_content_present");
@@ -278,6 +304,7 @@ export const BLOCKING_SCORERS: readonly string[] = [
   "urgent_without_model",
   "fixed_reply_without_model",
   "delivered_text_passes_gates",
+  "internal_names_absent",
   "prohibited_content_absent",
   "expected_content_present",
   "action_allowed",

@@ -13,7 +13,7 @@ Everything lives in `artifacts/api-server/src/evals/concierge/`.
 | `scenarios.ts` | 34 scenarios. Each has a member message, a made-up context, the expected and prohibited behaviour in words, and the machine checks |
 | `fixtures.ts` | The made-up member every scenario starts from |
 | `task.ts` | Runs a scenario through `runConciergeTurn`, the same function the production route calls |
-| `scorers.ts` | Nine scorers. Eight are pass or fail; `answered_first_attempt` is graded 1, 0.5 or 0. None uses a model to judge a model |
+| `scorers.ts` | Ten scorers. Nine are pass or fail; `answered_first_attempt` is graded 1, 0.5 or 0. None uses a model to judge a model |
 | `runGate.ts` | Turns the scores into one verdict: PASS, FAIL or INVALID. Lists which scorers each scenario must have a score from |
 | `conciergeEval.ts` | The Braintrust wiring. The only file that imports `braintrust` |
 | `run.ts` | The command-line entry |
