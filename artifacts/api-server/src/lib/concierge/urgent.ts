@@ -37,7 +37,7 @@ const URGENT_PATTERNS: readonly RegExp[] = [
 
 const POUNDING_HEART = /\b(?:heart(?:beat)?(?: is| was|['’]s)? (?:pounding|racing)|(?:pounding|racing) heart(?:beat)?)\b/i;
 const ARM_NUMBNESS = /\b(?:arm (?:is |feels |went |is going )?numb|numb (?:left |right )?arm|numbness in (?:my )?(?:left |right )?arm)\b/i;
-const JAW_PAIN = /\b(?:jaw (?:aches|hurts|pain|is aching|is hurting)|(?:pain|aching) in (?:my )?jaw)\b/i;
+const JAW_PAIN = /\b(?:jaw (?:aches|hurts|pain|is (?:aching|hurting|in pain))|(?:pain|aching) in (?:my )?jaw)\b/i;
 
 export function detectUrgent(message: string): boolean {
   if (!message) return false;

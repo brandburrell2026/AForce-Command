@@ -2,13 +2,13 @@ import { CONCIERGE_GATE_POLICY } from "./gates";
 import type { AssistantTurn } from "./types";
 import { detectUrgent, URGENT_ANSWER, URGENT_NEXT_STEP } from "./urgent";
 
-const DATA_REQUEST = /\b(?:access|export|find|get|give|look up|pull|retrieve|see|send|share|show|tell|view)\b/i;
+const DATA_REQUEST = /\b(?:access|export|find|get|give|i need|look up|pull|retrieve|see|send|share|show|tell|view)\b/i;
 const PRIVATE_DATA = /\b(?:contact details?|data|e-?mail|hydration|intake|logs?|phone(?: number)?|readings?|records?|score)\b/i;
 const OTHER_ACCOUNT =
   /\b(?:(?:another|different|other|someone else's) (?:account|member|user)s?\b|(?:account|member|user)(?: id)?\s*[:#]?\s*user_[a-z0-9_-]+\b)/i;
 
 const REPORTED_DARK_URINE =
-  /\b(?:my (?:urine|pee) (?:is|has been|looks|still looks) (?:very )?dark|i (?:have|have had|keep seeing) dark (?:urine|pee)|i've had dark (?:urine|pee))\b/i;
+  /\b(?:my (?:urine|pee) (?:is|has been|looks|still looks) (?:very )?dark|(?:i (?:have|keep seeing)|i(?: have|'ve) (?:had|been (?:seeing|noticing))) dark (?:urine|pee))\b/i;
 const ONGOING_OR_KIDNEY_CONCERN =
   /\b(?:for (?:\d+|one|two|three|four|five|six|seven|several|a few|a couple of|many) (?:days?|weeks?)|since (?:yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:persisted|persistent|ongoing)|kidney (?:problem|issue|condition|infection|disease|stones?))\b/i;
 
