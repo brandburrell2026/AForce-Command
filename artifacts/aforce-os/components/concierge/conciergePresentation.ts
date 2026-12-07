@@ -11,13 +11,26 @@ export interface NoticeCopy {
   retryable: boolean;
 }
 
+/**
+ * A member who got no answer may have been describing something urgent. Every
+ * "no answer" notice (gated, or the service unavailable) ends with a pointer to
+ * real help, because the app cannot tell which message it failed on.
+ */
+function withUrgentPointer(body: string, t: TFunction): string {
+  return `${body} ${t('concierge.state.urgent_pointer')}`;
+}
+
 /** Copy for a non-ok assistant turn (unavailable / gated). Urgent is rendered as content. */
 export function noticeCopyFor(turn: ConciergeAssistantTurn, t: TFunction): NoticeCopy | null {
   if (turn.status === 'ok' || turn.status === 'urgent') return null;
   if (turn.status === 'gated') {
-    return { title: t('concierge.state.gated_title'), body: t('concierge.state.gated_body'), retryable: true };
+    return { title: t('concierge.state.gated_title'), body: withUrgentPointer(t('concierge.state.gated_body'), t), retryable: true };
   }
-  return { title: t('concierge.state.unavailable_title'), body: unavailableBodyFor(turn.code, t), retryable: unavailableRetryable(turn.code) };
+  return {
+    title: t('concierge.state.unavailable_title'),
+    body: withUrgentPointer(unavailableBodyFor(turn.code, t), t),
+    retryable: unavailableRetryable(turn.code),
+  };
 }
 
 /** Turn codes and status reasons share one copy map: configuration vs capacity vs reachability. */
@@ -55,7 +68,11 @@ export function localNoticeCopy(kind: 'offline' | 'error' | 'rate_limited' | 'da
     case 'daily_limit':
       return { title: t('concierge.state.unavailable_title'), body: t('concierge.state.daily_limit'), retryable: false };
     default:
-      return { title: t('concierge.state.unavailable_title'), body: t('concierge.state.unavailable_body'), retryable: true };
+      return {
+        title: t('concierge.state.unavailable_title'),
+        body: withUrgentPointer(t('concierge.state.unavailable_body'), t),
+        retryable: true,
+      };
   }
 }
 

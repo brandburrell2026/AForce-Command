@@ -3034,6 +3034,7 @@
       "not_configured_body": "The concierge's AI service isn't set up on this build.",
       "gated_title": "Couldn't give a safe answer",
       "gated_body": "The concierge couldn't phrase a reply that meets AForce's language rules. Try asking a different way.",
+      "urgent_pointer": "If this is urgent, contact local emergency services or a clinician now.",
       "rate_limited": "Too many requests. Give it a minute.",
       "daily_limit": "You've reached today's concierge limit. It resets tomorrow.",
       "demo_banner": "Sample data. The concierge won't read these numbers as yours.",

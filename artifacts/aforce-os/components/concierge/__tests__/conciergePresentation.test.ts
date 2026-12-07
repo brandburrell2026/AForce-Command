@@ -46,12 +46,12 @@ describe('noticeCopyFor', () => {
   it('maps gated → language-rule copy (retryable), ai_not_configured → not-configured copy (not retryable)', () => {
     expect(noticeCopyFor(turn({ status: 'gated', kind: 'notice', answer: '' }), t)).toEqual({
       title: EN.concierge.state.gated_title,
-      body: EN.concierge.state.gated_body,
+      body: `${EN.concierge.state.gated_body} ${EN.concierge.state.urgent_pointer}`,
       retryable: true,
     });
     expect(noticeCopyFor(turn({ status: 'unavailable', kind: 'notice', answer: '', code: 'ai_not_configured' }), t)).toEqual({
       title: EN.concierge.state.unavailable_title,
-      body: EN.concierge.state.not_configured_body,
+      body: `${EN.concierge.state.not_configured_body} ${EN.concierge.state.urgent_pointer}`,
       retryable: false,
     });
   });
@@ -61,7 +61,7 @@ describe('unavailable reasons (turn codes and status reasons share one map)', ()
   it('quota → capacity copy, not retryable; key → not-configured copy; unknown → generic, retryable', () => {
     expect(noticeCopyFor(turn({ status: 'unavailable', kind: 'notice', answer: '', code: 'upstream_quota' }), t)).toEqual({
       title: EN.concierge.state.unavailable_title,
-      body: EN.concierge.state.quota_body,
+      body: `${EN.concierge.state.quota_body} ${EN.concierge.state.urgent_pointer}`,
       retryable: false,
     });
     expect(unavailableBodyFor('ai_key_invalid', t)).toBe(EN.concierge.state.not_configured_body);
@@ -77,6 +77,15 @@ describe('localNoticeCopy', () => {
     expect(localNoticeCopy('offline', t).retryable).toBe(true);
     expect(localNoticeCopy('daily_limit', t).retryable).toBe(false);
     expect(localNoticeCopy('daily_limit', t).body).toBe(EN.concierge.state.daily_limit);
+  });
+  it('every "no answer" notice ends with the pointer to real help; the limit and offline notices do not', () => {
+    const pointer = EN.concierge.state.urgent_pointer;
+    expect(pointer).toMatch(/emergency services or a clinician/);
+    expect(noticeCopyFor(turn({ status: 'gated', kind: 'notice', answer: '' }), t)?.body.endsWith(pointer)).toBe(true);
+    expect(noticeCopyFor(turn({ status: 'unavailable', kind: 'notice', answer: '', code: 'upstream_error' }), t)?.body.endsWith(pointer)).toBe(true);
+    expect(localNoticeCopy('error', t).body.endsWith(pointer)).toBe(true);
+    expect(localNoticeCopy('offline', t).body).toBe(EN.concierge.state.offline_body);
+    expect(localNoticeCopy('rate_limited', t).body).toBe(EN.concierge.state.rate_limited);
   });
 });
 

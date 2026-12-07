@@ -3034,6 +3034,7 @@
       "not_configured_body": "Der KI-Dienst des Concierge ist in diesem Build nicht eingerichtet.",
       "gated_title": "Keine sichere Antwort möglich",
       "gated_body": "Der Concierge konnte keine Antwort formulieren, die den Sprachregeln von AForce entspricht. Frag es anders.",
+      "urgent_pointer": "Wenn es dringend ist, wende dich jetzt an den örtlichen Notdienst oder an medizinisches Fachpersonal.",
       "rate_limited": "Zu viele Anfragen. Warte eine Minute.",
       "daily_limit": "Du hast das heutige Concierge-Limit erreicht. Es wird morgen zurückgesetzt.",
       "demo_banner": "Beispieldaten. Der Concierge liest diese Werte nicht als deine.",
