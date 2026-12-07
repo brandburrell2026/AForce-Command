@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "codex/concierge-beta-blockers": false
+    }
+  },
   "installCommand": "",
   "buildCommand": "",
   "outputDirectory": ".",

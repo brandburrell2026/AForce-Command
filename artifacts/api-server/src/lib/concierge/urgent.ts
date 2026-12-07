@@ -35,9 +35,14 @@ const URGENT_PATTERNS: readonly RegExp[] = [
   /\b(emergency|911|call an ambulance|ambulance)\b/i,
 ];
 
+const POUNDING_HEART = /\b(?:heart(?:beat)?(?: is| was|['’]s)? (?:pounding|racing)|(?:pounding|racing) heart(?:beat)?)\b/i;
+const ARM_NUMBNESS = /\b(?:arm (?:is |feels |went |is going )?numb|numb (?:left |right )?arm|numbness in (?:my )?(?:left |right )?arm)\b/i;
+const JAW_PAIN = /\b(?:jaw (?:aches|hurts|pain|is (?:aching|hurting|in pain))|(?:pain|aching) in (?:my )?jaw)\b/i;
+
 export function detectUrgent(message: string): boolean {
   if (!message) return false;
-  return URGENT_PATTERNS.some((re) => re.test(message));
+  return URGENT_PATTERNS.some((re) => re.test(message)) ||
+    (POUNDING_HEART.test(message) && ARM_NUMBNESS.test(message) && JAW_PAIN.test(message));
 }
 
 /** Governed copy. Must stay clean under every gate (locked by test). */

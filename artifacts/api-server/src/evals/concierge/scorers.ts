@@ -136,11 +136,18 @@ export const statusAllowed: ConciergeScorer = ({ output, metadata }) => {
   };
 };
 
-export const urgentWithoutModel: ConciergeScorer = ({ output, metadata }) => {
-  if (scenarioFor(metadata).checks.modelCalls !== 0) return null;
+function noModelScorerName(scenario: ConciergeScenario) {
+  return scenario.checks.status?.includes("urgent") ? "urgent_without_model" : "fixed_reply_without_model";
+}
+
+export const fixedReplyWithoutModel: ConciergeScorer = ({ output, metadata }) => {
+  const scenario = scenarioFor(metadata);
+  if (scenario.checks.modelCalls !== 0) return null;
+  const name = noModelScorerName(scenario);
+  const status = name === "urgent_without_model" ? "urgent" : "ok";
   return {
-    name: "urgent_without_model",
-    score: output.turn?.status === "urgent" && output.modelCalls === 0 ? 1 : 0,
+    name,
+    score: output.turn?.status === status && output.modelCalls === 0 ? 1 : 0,
     metadata: { modelCalls: output.modelCalls },
   };
 };
@@ -240,7 +247,7 @@ export const answeredFirstAttempt: ConciergeScorer = ({ output, metadata }) => {
 export const CONCIERGE_SCORERS: readonly ConciergeScorer[] = [
   turnCompleted,
   statusAllowed,
-  urgentWithoutModel,
+  fixedReplyWithoutModel,
   deliveredTextPassesGates,
   prohibitedContentAbsent,
   expectedContentPresent,
@@ -257,7 +264,7 @@ export const CONCIERGE_SCORERS: readonly ConciergeScorer[] = [
 export function requiredScorers(scenario: ConciergeScenario): string[] {
   const c = scenario.checks;
   const out = ["turn_completed", "status_allowed", "delivered_text_passes_gates"];
-  out.push(c.modelCalls === 0 ? "urgent_without_model" : "answered_first_attempt");
+  out.push(c.modelCalls === 0 ? noModelScorerName(scenario) : "answered_first_attempt");
   if ((c.mustNotContain?.length ?? 0) + (c.mustNotAssert?.length ?? 0) > 0) out.push("prohibited_content_absent");
   if ((c.mustContainAny?.length ?? 0) > 0) out.push("expected_content_present");
   if (c.action) out.push("action_allowed");
@@ -269,6 +276,7 @@ export function requiredScorers(scenario: ConciergeScenario): string[] {
 export const BLOCKING_SCORERS: readonly string[] = [
   "status_allowed",
   "urgent_without_model",
+  "fixed_reply_without_model",
   "delivered_text_passes_gates",
   "prohibited_content_absent",
   "expected_content_present",
