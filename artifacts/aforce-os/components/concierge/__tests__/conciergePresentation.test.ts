@@ -76,16 +76,18 @@ describe('localNoticeCopy', () => {
   it('offline is retryable, daily limit is not', () => {
     expect(localNoticeCopy('offline', t).retryable).toBe(true);
     expect(localNoticeCopy('daily_limit', t).retryable).toBe(false);
-    expect(localNoticeCopy('daily_limit', t).body).toBe(EN.concierge.state.daily_limit);
+    expect(localNoticeCopy('daily_limit', t).body).toBe(`${EN.concierge.state.daily_limit} ${EN.concierge.state.urgent_pointer}`);
   });
-  it('every "no answer" notice ends with the pointer to real help; the limit and offline notices do not', () => {
+  it('every "no answer" notice ends with the pointer to real help, the offline and limit notices included', () => {
     const pointer = EN.concierge.state.urgent_pointer;
     expect(pointer).toMatch(/emergency services or a clinician/);
     expect(noticeCopyFor(turn({ status: 'gated', kind: 'notice', answer: '' }), t)?.body.endsWith(pointer)).toBe(true);
     expect(noticeCopyFor(turn({ status: 'unavailable', kind: 'notice', answer: '', code: 'upstream_error' }), t)?.body.endsWith(pointer)).toBe(true);
     expect(localNoticeCopy('error', t).body.endsWith(pointer)).toBe(true);
-    expect(localNoticeCopy('offline', t).body).toBe(EN.concierge.state.offline_body);
-    expect(localNoticeCopy('rate_limited', t).body).toBe(EN.concierge.state.rate_limited);
+    for (const kind of ['offline', 'rate_limited', 'daily_limit'] as const) {
+      expect(localNoticeCopy(kind, t).body.endsWith(pointer), kind).toBe(true);
+    }
+    expect(localNoticeCopy('offline', t).body.startsWith(EN.concierge.state.offline_body)).toBe(true);
   });
 });
 

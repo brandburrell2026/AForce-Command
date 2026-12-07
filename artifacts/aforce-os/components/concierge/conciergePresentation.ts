@@ -13,8 +13,9 @@ export interface NoticeCopy {
 
 /**
  * A member who got no answer may have been describing something urgent. Every
- * "no answer" notice (gated, or the service unavailable) ends with a pointer to
- * real help, because the app cannot tell which message it failed on.
+ * "no answer" notice (gated, unavailable, offline, rate-limited, daily limit)
+ * ends with a pointer to real help, because the app cannot tell which message
+ * it failed on.
  */
 function withUrgentPointer(body: string, t: TFunction): string {
   return `${body} ${t('concierge.state.urgent_pointer')}`;
@@ -62,11 +63,11 @@ export function unavailableRetryable(code: string | null | undefined): boolean {
 export function localNoticeCopy(kind: 'offline' | 'error' | 'rate_limited' | 'daily_limit', t: TFunction): NoticeCopy {
   switch (kind) {
     case 'offline':
-      return { title: t('concierge.state.offline_title'), body: t('concierge.state.offline_body'), retryable: true };
+      return { title: t('concierge.state.offline_title'), body: withUrgentPointer(t('concierge.state.offline_body'), t), retryable: true };
     case 'rate_limited':
-      return { title: t('concierge.state.unavailable_title'), body: t('concierge.state.rate_limited'), retryable: true };
+      return { title: t('concierge.state.unavailable_title'), body: withUrgentPointer(t('concierge.state.rate_limited'), t), retryable: true };
     case 'daily_limit':
-      return { title: t('concierge.state.unavailable_title'), body: t('concierge.state.daily_limit'), retryable: false };
+      return { title: t('concierge.state.unavailable_title'), body: withUrgentPointer(t('concierge.state.daily_limit'), t), retryable: false };
     default:
       return {
         title: t('concierge.state.unavailable_title'),
