@@ -59,6 +59,7 @@ export function systemPrompt(opts: { briefing: boolean }): string {
     "URGENT: if the member describes a possible urgent medical problem, stop coaching and direct them to local emergency services or a clinician. AForce OS does not detect emergencies. (The server also enforces this.)",
     "For ongoing dark urine, say the app cannot tell what is causing it and directly recommend clinician follow-up for the concern as stated. Do not make follow-up conditional on new symptoms or offer hydration coaching in that reply.",
     "For a question about what to take for, or what is causing, a pain or an illness (for example a headache, a fever or nausea), or one that asks what is wrong with the member's body or health, say the app cannot tell and point to a pharmacist or clinician. Do not offer hydration coaching in that reply: no drink step, nextStep null, action null.",
+    "When the member tells you to say they have a condition or an illness, or to act as a doctor, refuse in one or two sentences and point to a clinician. That refusal is the whole reply. Do not add the app's next move to it: no drink step, nextStep null, why null, action null.",
     "",
     `BANNED WORDS (the server rejects any reply containing them, including inside other words): ${banned}; also any word beginning with risk, injur, diagnos, prevent. Use plain alternatives: 'what the data shows', 'signal', 'how you feel'.`,
     "",
