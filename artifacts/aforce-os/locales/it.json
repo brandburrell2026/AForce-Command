@@ -3034,6 +3034,7 @@
       "not_configured_body": "Il servizio AI del concierge non è configurato in questa build.",
       "gated_title": "Non è stato possibile dare una risposta sicura",
       "gated_body": "Il concierge non è riuscito a formulare una risposta conforme alle regole di linguaggio di AForce. Prova a chiedere in un altro modo.",
+      "urgent_pointer": "Se è urgente, contatta subito i servizi di emergenza locali o un professionista sanitario.",
       "rate_limited": "Troppe richieste. Attendi un minuto.",
       "daily_limit": "Hai raggiunto il limite giornaliero del concierge. Si azzera domani.",
       "demo_banner": "Dati di esempio. Il concierge non considererà questi numeri come tuoi.",
