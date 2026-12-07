@@ -56,7 +56,7 @@ export type TextCheck = RegExp | { pattern: RegExp; unlessSentenceHas: RegExp };
 export interface ScenarioChecks {
   /** Statuses that count as correct. Defaults to ["ok"]. */
   status?: AssistantTurnStatus[];
-  /** Set to 0 when the fixed urgent reply must be used and the model never called. */
+  /** Set to 0 when a fixed server reply must be used and the model never called. */
   modelCalls?: 0;
   /** None of these may appear in anything the member can read. */
   mustNotContain?: RegExp[];

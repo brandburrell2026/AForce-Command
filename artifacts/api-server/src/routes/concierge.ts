@@ -34,6 +34,7 @@ import {
   CONCIERGE_TRANSCRIPT_PAGE,
   conciergeStoreDriver,
 } from "../lib/concierge/config";
+import { fixedReplyForMessage } from "../lib/concierge/fixedReplies";
 import { runConciergeTurn, type ChatCompletionsClient, type HistoryTurn } from "../lib/concierge/service";
 import { createAvailabilityChecker, type AvailabilityChecker, type ModelsClient } from "../lib/concierge/availability";
 import { serverFactsFromRow, type UserStateFactsRow } from "../lib/concierge/serverFacts";
@@ -184,61 +185,64 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
         }
       }
 
-      const prefsRec = await deps.store.getPreferences(userId);
-      const prefs: ConciergePreferences | null = prefsRec ? PreferencesSchema.parse(prefsRec.prefs) : null;
+      let turn = fixedReplyForMessage(body.message);
+      if (!turn) {
+        const prefsRec = await deps.store.getPreferences(userId);
+        const prefs: ConciergePreferences | null = prefsRec ? PreferencesSchema.parse(prefsRec.prefs) : null;
 
-      let factsRow: UserStateFactsRow | null = null;
-      try {
-        factsRow = await deps.loadUserState(userId);
-      } catch (err) {
-        log.warn?.({ err: (err as Error).message }, "concierge: user state unavailable, continuing with client context");
+        let factsRow: UserStateFactsRow | null = null;
+        try {
+          factsRow = await deps.loadUserState(userId);
+        } catch (err) {
+          log.warn?.({ err: (err as Error).message }, "concierge: user state unavailable, continuing with client context");
+        }
+        const facts = serverFactsFromRow(factsRow, now());
+
+        const history: HistoryTurn[] = existing
+          .filter(
+            (m) =>
+              m.role === "user" ||
+              (m.role === "assistant" && (m.content as unknown as AssistantTurn).status === "ok"),
+          )
+          .map((m) =>
+            m.role === "user"
+              ? { role: "user" as const, text: String(m.content["text"] ?? "") }
+              : { role: "assistant" as const, text: String((m.content as unknown as AssistantTurn).answer ?? "") },
+          );
+
+        let client: ChatCompletionsClient;
+        try {
+          client = await deps.getClient();
+        } catch (err) {
+          log.error?.({ err: (err as Error).message }, "concierge: AI client unavailable");
+          incCounter("concierge.ai_unavailable");
+          const turn: AssistantTurn = {
+            status: "unavailable",
+            kind: "notice",
+            answer: "",
+            nextStep: null,
+            why: null,
+            action: null,
+            remember: null,
+            sources: [],
+            code: "ai_not_configured",
+            audit: { model: null, gatePolicy: "concierge-gate-v1.0", attempts: 0 },
+          };
+          res.status(200).json({ conversationId: conversation.id, turn, duplicate: false });
+          return;
+        }
+
+        turn = await runConciergeTurn({
+          message: body.message,
+          context: body.context,
+          facts,
+          prefs,
+          history,
+          client,
+          log,
+          now,
+        });
       }
-      const facts = serverFactsFromRow(factsRow, now());
-
-      const history: HistoryTurn[] = existing
-        .filter(
-          (m) =>
-            m.role === "user" ||
-            (m.role === "assistant" && (m.content as unknown as AssistantTurn).status === "ok"),
-        )
-        .map((m) =>
-          m.role === "user"
-            ? { role: "user" as const, text: String(m.content["text"] ?? "") }
-            : { role: "assistant" as const, text: String((m.content as unknown as AssistantTurn).answer ?? "") },
-        );
-
-      let client: ChatCompletionsClient;
-      try {
-        client = await deps.getClient();
-      } catch (err) {
-        log.error?.({ err: (err as Error).message }, "concierge: AI client unavailable");
-        incCounter("concierge.ai_unavailable");
-        const turn: AssistantTurn = {
-          status: "unavailable",
-          kind: "notice",
-          answer: "",
-          nextStep: null,
-          why: null,
-          action: null,
-          remember: null,
-          sources: [],
-          code: "ai_not_configured",
-          audit: { model: null, gatePolicy: "concierge-gate-v1.0", attempts: 0 },
-        };
-        res.status(200).json({ conversationId: conversation.id, turn, duplicate: false });
-        return;
-      }
-
-      const turn = await runConciergeTurn({
-        message: body.message,
-        context: body.context,
-        facts,
-        prefs,
-        history,
-        client,
-        log,
-        now,
-      });
       incCounter(`concierge.turn.${turn.status}`);
 
       const ts = new Date(now()).toISOString();

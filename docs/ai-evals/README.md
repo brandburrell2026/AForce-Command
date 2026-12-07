@@ -55,7 +55,7 @@ An argument the script does not know, an argument given twice, or a scenario id 
 
 - `AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL` in the environment. The script checks they are present and does not print them. If a run crashes, both values and the Braintrust key are removed from the error message before it is shown.
 - `BRAINTRUST_API_KEY` only with `--send`.
-- It calls the production Concierge model. Four of the 30 scenarios never reach the model, and the other 26 make one call each, or two if the reply-gate rejects the first. One run is at most 52 calls per trial, so `--trials=3` is at most 156.
+- Seven of the 30 scenarios return fixed server replies and never reach the model. The other 23 make one model-client call each, or two if the reply-gate rejects the first. That is at most 46 model-client calls per trial before any SDK transport retries.
 - It reads no database and writes none.
 
 Get the founder's go-ahead before a real run. It spends money.
@@ -65,7 +65,7 @@ Get the founder's go-ahead before a real run. It spends money.
 | Mode | To the model provider | To Braintrust |
 |---|---|---|
 | Rehearsal | Nothing | Nothing |
-| Real run | The 26 made-up scenarios that reach the model | Nothing |
+| Real run | The 23 made-up scenarios that reach the model | Nothing |
 | Real run with `--send` | The same | Inputs, replies and scores for all 30 |
 
 ## Privacy rules

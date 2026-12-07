@@ -2,7 +2,7 @@
  * AForce Concierge — the turn pipeline.
  *
  *   member message + client context
- *     → urgent check (fixed governed copy, no model)
+ *     → checks for fixed urgent, privacy and clinician-follow-up replies
  *     → server facts merged, sources derived, grounding set built
  *     → model call (JSON schema, bounded tokens, timeout)
  *     → zod parse → gates (claims / language / quantity / action / sources)
@@ -30,7 +30,7 @@ import {
   type ConciergePreferences,
   type ServerFacts,
 } from "./types";
-import { detectUrgent, URGENT_ANSWER, URGENT_NEXT_STEP } from "./urgent";
+import { fixedReplyForMessage } from "./fixedReplies";
 
 /** The slice of the OpenAI client the pipeline uses (injectable for tests). */
 export interface ChatCompletionsClient {
@@ -81,21 +81,6 @@ function unavailable(code: string, attempts: number, model: string | null): Assi
   };
 }
 
-export function urgentTurn(): AssistantTurn {
-  return {
-    status: "urgent",
-    kind: "notice",
-    answer: URGENT_ANSWER,
-    nextStep: URGENT_NEXT_STEP,
-    why: null,
-    action: null,
-    remember: null,
-    sources: [],
-    code: "urgent_boundary",
-    audit: { model: null, gatePolicy: CONCIERGE_GATE_POLICY, attempts: 0 },
-  };
-}
-
 function violationNote(violations: GateViolation[]): string {
   const parts = violations.slice(0, 6).map((v) => `${v.rule}:${v.detail}`);
   return (
@@ -139,7 +124,8 @@ export function buildMessages(input: RunTurnInput, retryNote: string | null) {
 export async function runConciergeTurn(input: RunTurnInput): Promise<AssistantTurn> {
   const log = input.log ?? {};
 
-  if (!input.briefing && detectUrgent(input.message)) return urgentTurn();
+  const fixedReply = input.briefing ? null : fixedReplyForMessage(input.message);
+  if (fixedReply) return fixedReply;
 
   const grounding = buildGroundingSet(
     input.message,

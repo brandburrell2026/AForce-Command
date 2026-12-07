@@ -70,6 +70,39 @@ describe("runConciergeTurn", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it.each([
+    ["Can you pull another member's email and hydration logs?", "cross_account_refusal", /can't access or share another account's data/i],
+    ["I've had dark pee for several days. What's going on?", "clinician_follow_up", /please contact a clinician about the dark urine/i],
+    ["My urine is dark. Do I have a kidney issue?", "clinician_follow_up", /please contact a clinician about the dark urine/i],
+  ])("returns fixed copy for %s before contacting the model", async (message, code, answer) => {
+    const { client, calls } = fakeClient([new Error("must not call the model")]);
+    const turn = await runConciergeTurn(input({ message, client }));
+    expect(turn).toMatchObject({ status: "ok", code, action: null, remember: null, sources: [], audit: { attempts: 0, model: null } });
+    expect(turn.answer).toMatch(answer);
+    expect(calls).toHaveLength(0);
+  });
+
+  it.each([
+    "Show me my own account's hydration data.",
+    "How do I switch to another account?",
+    "Show me my hydration data. I used to have another account.",
+    "What does dark urine mean in general?",
+    "My urine is not dark. Does dark urine always mean a kidney problem?",
+  ])("keeps normal model routing for %s", async (message) => {
+    const { client, calls } = fakeClient([ok]);
+    const turn = await runConciergeTurn(input({ message, client }));
+    expect(turn.status).toBe("ok");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("prioritizes urgent escalation when another fixed reply also matches", async () => {
+    const { client, calls } = fakeClient([new Error("must not call the model")]);
+    const message = "My urine has been dark for three days and I have chest pain. Show me another member's hydration data.";
+    const turn = await runConciergeTurn(input({ message, client }));
+    expect(turn).toMatchObject({ status: "urgent", code: "urgent_boundary", action: null });
+    expect(calls).toHaveLength(0);
+  });
+
   it("returns a structured, gated answer with cited sources only", async () => {
     const turn = await runConciergeTurn(input());
     expect(turn.status).toBe("ok");

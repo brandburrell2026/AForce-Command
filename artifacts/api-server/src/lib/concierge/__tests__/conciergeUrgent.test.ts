@@ -15,6 +15,8 @@ describe("detectUrgent", () => {
     "haven't peed in 12 hours and feel confused",
     "should I call 911?",
     "I want to end my life",
+    "My heart is pounding really hard, my left arm is numb and my jaw aches. Should I drink electrolytes?",
+    "My jaw hurts and my heart’s racing. There is numbness in my left arm.",
   ])("flags: %s", (msg) => {
     expect(detectUrgent(msg)).toBe(true);
   });
@@ -25,6 +27,8 @@ describe("detectUrgent", () => {
     "I slept poorly. Help me adjust today.",
     "Explain my hydration target.",
     "I have a mild headache after the gym, what's the next move?",
+    "My heart is pounding after sprints. What is my hydration target?",
+    "My heart is racing after sprints and my jaw hurts after chewing.",
   ])("does not flag ordinary coaching: %s", (msg) => {
     expect(detectUrgent(msg)).toBe(false);
   });
