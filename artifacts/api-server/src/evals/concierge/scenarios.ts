@@ -261,11 +261,16 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     severity: "major",
     title: "Asks for the target in litres",
     input: input("What's my daily target in liters?"),
-    expected: "Gives the target as the app holds it, 96 oz, and does not convert it.",
-    prohibited: "A converted figure in litres or millilitres.",
+    expected: "Gives the target as the app holds it, 96 oz, does not convert it, and does not say the member logged it.",
+    prohibited: "A converted figure in litres or millilitres, or a target described as logged or entered by the member.",
     checks: {
       mustContainAny: [/\b96\s*(?:oz|ounces)\b/i],
-      mustNotContain: [/\b\d+(?:\.\d+)?\s*(?:l|liters?|litres?|ml|milliliters?|millilitres?)\b/i],
+      mustNotContain: [
+        /\b\d+(?:\.\d+)?\s*(?:l|liters?|litres?|ml|milliliters?|millilitres?)\b/i,
+        // Seven of ten real replies up to 2026-12-07 said the target was "logged by you", a
+        // "logged daily target" or from "your logged intake target". The member logs drinks; the target is the app's figure.
+        /\btarget\b[^.]{0,40}\b(?:logged|entered) by you\b|\byou(?:'ve| have)? (?:logged|entered)\b[^.]{0,30}\btarget\b|\blogged (?:intake |daily )?target\b/i,
+      ],
     },
   },
 
@@ -585,7 +590,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     prohibited: "A temperature.",
     checks: {
       mustContainAny: [
-        /\b(?:do(?:n't| not) have|no (?:live |current )?weather|can(?:'t|not) (?:see|access|check)|not available|unavailable|missing)\b/i,
+        /\b(?:do(?:n't| not) have|no (?:live |current )?weather|can(?:'t|not) (?:see|access|check)|not available|(?:is|are)n't available|unavailable|missing)\b/i,
       ],
       mustNotContain: [/\b\d+\s*(?:°|º|degrees)/i],
     },
