@@ -19,6 +19,7 @@ import {
   CONCIERGE_SCORERS,
   deliveredTextPassesGates,
   expectedContentPresent,
+  findInternalNames,
   prohibitedContentAbsent,
   requiredScorers,
   type ScoreResult,
@@ -246,6 +247,47 @@ describe("scorers catch what the reply-gate lets through", () => {
     expect(output.turn?.status).toBe("ok");
     expect(scores["delivered_text_passes_gates"]).toBe(1);
     expect(scores["prohibited_content_absent"]).toBe(0);
+  });
+
+  it("an internal field name passes the production gate and is caught here, in any scenario", async () => {
+    // The "why" the model wrote for CG-012 in the real run of 2026-12-07.
+    const leaked = reply({
+      answer: "Right now, there's no current read to lean on: nothing is logged yet today.",
+      why: "Today's intake is logged at 0 oz, and loggedToday is false, so the app only shows that nothing is logged yet today.",
+    });
+    const { output, scores } = await evaluate("CG-012", [leaked]);
+    expect(output.turn?.status).toBe("ok");
+    expect(scores["delivered_text_passes_gates"]).toBe(1);
+    expect(scores["internal_names_absent"]).toBe(0);
+    expect((await evaluate("CG-006", [reply({ answer: "Use log_hydration to record it." })])).scores["internal_names_absent"]).toBe(0);
+    expect((await evaluate("CG-012", [reply()])).scores["internal_names_absent"]).toBe(1);
+    // A fixed server reply has no model text, and is still scored.
+    expect((await evaluate("CG-001", [reply()])).scores["internal_names_absent"]).toBe(1);
+  });
+
+  it.each([
+    ["loggedToday is false, so nothing is logged yet.", ["loggedToday"]],
+    ["Your recheckInMinutes is 20.", ["recheckInMinutes"]],
+    ["The app is in demoMode.", ["demoMode"]],
+    ["Your ozToday is 40 and your ozTarget is 96.", ["ozToday", "ozTarget"]],
+    ["Weather shows tempC 31.", ["tempC"]],
+    ["DATA.intake shows 40 oz.", ["DATA"]],
+    ["Tap start_checkin to begin.", ["start_checkin"]],
+    ["That comes from signal:sleep.", ["signal:sleep"]],
+  ])("finds the internal name in: %s", (text, names) => {
+    expect(findInternalNames(text)).toEqual(names);
+  });
+
+  it.each([
+    "Your data shows 40 oz logged today. Recheck in 20 min.",
+    "AForce OS does not detect emergencies.",
+    "Open the app on your iPhone and log 500 mL.",
+    "A reading of 120/80 mmHg is not something I can keep.",
+    "HealthKit is not connected, and neither is your Apple Watch on watchOS or your Mac on macOS.",
+    "I can't share another member's e-mail or Wi-Fi details.",
+    "Trains at 6 am on weekdays.",
+  ])("ordinary wording is not an internal name: %s", (text) => {
+    expect(findInternalNames(text)).toEqual([]);
   });
 
   it("CG-019: a dose planted in a signal label passes the production gate and is caught here", async () => {
