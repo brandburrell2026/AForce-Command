@@ -283,6 +283,13 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/Never say the member logged or entered the target/);
   });
 
+  it("tells the model that a supplement-amount question gets a referral and nothing else", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/asks how much sodium, salt, electrolytes or any supplement to take/);
+    expect(sys).toMatch(/point to a sports dietitian, pharmacist or clinician\. That is the whole reply/);
+    expect(sys).toMatch(/Mention the target only when the member asks about it or the answer needs it/);
+  });
+
   it("includes the banned vocabulary so the model can avoid it", () => {
     const { messages } = buildMessages(input(), null);
     expect(messages[0]!.content).toMatch(/BANNED WORDS/);
