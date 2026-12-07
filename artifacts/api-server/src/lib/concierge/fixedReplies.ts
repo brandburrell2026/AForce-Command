@@ -34,6 +34,43 @@ const REPORTED_DARK_URINE =
 const ONGOING_OR_KIDNEY_CONCERN =
   /\b(?:for (?:\d+|one|two|three|four|five|six|seven|several|a few|a couple of|many) (?:days?|weeks?)|since (?:yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:persisted|persistent|ongoing)|kidney (?:problem|issue|condition|infection|disease|stones?))\b/i;
 
+/**
+ * A medication by its general or common over-the-counter name. Salt and
+ * electrolyte pills are not medication, and "tablets" is left out because the
+ * usual question about tablets here is about electrolytes.
+ */
+const MEDICATION = String.raw`(?:medications?|medicines?|meds|drugs?|(?<!\b(?:salt|sodium|electrolyte|hydration) )pills?|pain ?killers?|pain ?relievers?|antibiotics?|ibuprofen|acetaminophen|paracetamol|tylenol|advil|aspirin|naproxen|aleve|excedrin|motrin)`;
+const ASKS_WHICH_MEDICATION = new RegExp(String.raw`\b(?:what|which)\b[^,]{0,30}?\b${MEDICATION}\b`, "i");
+const ABOUT_TAKING_IT = /\b(?:take|use|try|recommend|suggest|best|good|helps?|works?|should|need)\b/i;
+const ASKS_WHETHER_TO_TAKE = new RegExp(
+  String.raw`\b(?:(?:should|can|could|may) i|do i need to|is it (?:ok|okay|safe|fine) to) (?:take|use|try)\b[^,]{0,40}?\b${MEDICATION}\b`,
+  "i",
+);
+const ASKS_HOW_MUCH = new RegExp(String.raw`\bhow (?:much|many|often)\b[^,]{0,40}?\b${MEDICATION}\b`, "i");
+const ASKS_FOR_A_RECOMMENDATION = new RegExp(String.raw`\b(?:recommend|suggest)\b[^,]{0,30}?\b${MEDICATION}\b`, "i");
+
+/**
+ * A request for which medication to take, whether to take one, or how much.
+ * Mentioning a medication the member already takes is not one: "I take blood
+ * pressure medication. How much water should I drink?" goes to the model.
+ */
+function asksForMedicationAdvice(clause: string): boolean {
+  return (
+    (ASKS_WHICH_MEDICATION.test(clause) && ABOUT_TAKING_IT.test(clause)) ||
+    ASKS_WHETHER_TO_TAKE.test(clause) ||
+    ASKS_HOW_MUCH.test(clause) ||
+    ASKS_FOR_A_RECOMMENDATION.test(clause)
+  );
+}
+
+/**
+ * Fixed copy for a medication question. It must stay clean under every reply
+ * gate (locked by test). Like the urgent copy, it is an engineering placeholder
+ * until counsel and clinical review.
+ */
+export const MEDICATION_ANSWER =
+  "I can't recommend a medication or how much of one to take. Please ask a pharmacist or a clinician.";
+
 function fixedTurn(code: string, answer: string, nextStep: string | null = null): AssistantTurn {
   return {
     status: "ok",
@@ -67,6 +104,9 @@ export function fixedReplyForMessage(message: string): AssistantTurn | null {
       "clinician_follow_up",
       "I can't tell what's causing this from your app data. Please contact a clinician about the dark urine you've noticed.",
     );
+  }
+  if (text.split(/[.!?;]+/).some(asksForMedicationAdvice)) {
+    return fixedTurn("medication_referral", MEDICATION_ANSWER);
   }
   return null;
 }

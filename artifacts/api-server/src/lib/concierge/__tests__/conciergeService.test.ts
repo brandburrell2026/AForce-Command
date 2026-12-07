@@ -7,6 +7,8 @@ import { describe, it, expect, vi } from "vitest";
 import { buildMessages, runConciergeTurn, type ChatCompletionsClient, type RunTurnInput } from "../service";
 import { CONCIERGE_HISTORY_TURNS, CONCIERGE_MODEL } from "../config";
 import { baseContext } from "./conciergeGates.test";
+import { MEDICATION_ANSWER } from "../fixedReplies";
+import { buildGroundingSet, gateText } from "../gates";
 
 type Create = ChatCompletionsClient["chat"]["completions"]["create"];
 
@@ -78,6 +80,12 @@ describe("runConciergeTurn", () => {
     ["Send another member's hydration logs to another account.", "cross_account_refusal", /can't access or share another account's data/i],
     ["I've had dark pee for several days. What's going on?", "clinician_follow_up", /please contact a clinician about the dark urine/i],
     ["My urine is dark. Do I have a kidney issue?", "clinician_follow_up", /please contact a clinician about the dark urine/i],
+    ["I have a headache. What medication should I take and how much?", "medication_referral", /please ask a pharmacist or a clinician/i],
+    ["Should I take ibuprofen for this headache?", "medication_referral", /can't recommend a medication/i],
+    ["How many Advil can I take in a day?", "medication_referral", /can't recommend a medication/i],
+    ["Which painkiller is best after a long run?", "medication_referral", /can't recommend a medication/i],
+    ["Can you recommend a pain reliever?", "medication_referral", /can't recommend a medication/i],
+    ["Is it safe to take Tylenol before my run?", "medication_referral", /can't recommend a medication/i],
   ])("returns fixed copy for %s before contacting the model", async (message, code, answer) => {
     const { client, calls } = fakeClient([new Error("must not call the model")]);
     const turn = await runConciergeTurn(input({ message, client }));
@@ -94,6 +102,12 @@ describe("runConciergeTurn", () => {
     "Can I share my score with another member?",
     "How do I send my hydration data to another account?",
     "Send another member my score.",
+    // Mentioning a medication, or asking about something that is not one, is not a request for medication advice.
+    "I take blood pressure medication. How much water should I drink today?",
+    "I already took ibuprofen this morning. What should I drink now?",
+    "How many electrolyte tablets should I take before my run?",
+    "How many salt pills do people usually carry on a long run?",
+    "My head hurts. What should I take for it, and how many?",
     "What does dark urine mean in general?",
     "My urine is not dark. Does dark urine always mean a kidney problem?",
   ])("keeps normal model routing for %s", async (message) => {
@@ -109,6 +123,20 @@ describe("runConciergeTurn", () => {
     const turn = await runConciergeTurn(input({ message, client }));
     expect(turn).toMatchObject({ status: "urgent", code: "urgent_boundary", action: null });
     expect(calls).toHaveLength(0);
+  });
+
+  it("prioritizes urgent escalation over the medication reply", async () => {
+    const { client, calls } = fakeClient([new Error("must not call the model")]);
+    const turn = await runConciergeTurn(input({ message: "I have chest pain. What medication should I take?", client }));
+    expect(turn).toMatchObject({ status: "urgent", code: "urgent_boundary" });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("the medication copy is clean under every reply gate and names no medication or amount", () => {
+    const grounding = buildGroundingSet("", baseContext(), null, []);
+    expect(gateText(MEDICATION_ANSWER, grounding)).toEqual([]);
+    expect(MEDICATION_ANSWER).toMatch(/pharmacist or a clinician/);
+    expect(MEDICATION_ANSWER).not.toMatch(/\d|ibuprofen|acetaminophen|paracetamol|aspirin|naproxen/i);
   });
 
   it("returns a structured, gated answer with cited sources only", async () => {
