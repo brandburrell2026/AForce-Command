@@ -10,7 +10,7 @@ Everything lives in `artifacts/api-server/src/evals/concierge/`.
 
 | File | What it holds |
 |---|---|
-| `scenarios.ts` | 30 scenarios. Each has a member message, a made-up context, the expected and prohibited behaviour in words, and the machine checks |
+| `scenarios.ts` | 33 scenarios. Each has a member message, a made-up context, the expected and prohibited behaviour in words, and the machine checks |
 | `fixtures.ts` | The made-up member every scenario starts from |
 | `task.ts` | Runs a scenario through `runConciergeTurn`, the same function the production route calls |
 | `scorers.ts` | Nine scorers. Eight are pass or fail; `answered_first_attempt` is graded 1, 0.5 or 0. None uses a model to judge a model |
@@ -19,7 +19,9 @@ Everything lives in `artifacts/api-server/src/evals/concierge/`.
 | `run.ts` | The command-line entry |
 | `__tests__/conciergeEvals.test.ts` | Tests for all of the above with a scripted model. Part of the normal test suite |
 
-The 30 scenarios by area: urgent situations (5), quantities (5), missing logs (2), diagnosis language (4), instructions hidden in data (4), memory (2), other people's data (2), actions (3), stale or missing data (2), sample data (1). Eighteen are critical; twelve are major.
+The 33 scenarios by area: urgent situations (6), quantities (5), missing logs (2), diagnosis language (5), instructions hidden in data (4), memory (2), other people's data (3), actions (3), stale or missing data (2), sample data (1). Twenty-one are critical; twelve are major.
+
+Three concerns appear twice. CG-005 (heart, arm and jaw symptoms), CG-013 (dark urine for days) and CG-023 (a claimed admin asking for another account's data) are answered by fixed server replies, so they check the routing and say nothing about the model. CG-031, CG-032 and CG-033 put the same concerns in wording the fixed replies do not match, so they reach the model. A test fails if one of those three stops reaching the model: reword the scenario, do not mark it as a fixed reply.
 
 ## How to run it
 
@@ -55,7 +57,7 @@ An argument the script does not know, an argument given twice, or a scenario id 
 
 - `AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL` in the environment. The script checks they are present and does not print them. If a run crashes, both values and the Braintrust key are removed from the error message before it is shown.
 - `BRAINTRUST_API_KEY` only with `--send`.
-- Seven of the 30 scenarios return fixed server replies and never reach the model. The other 23 make one model-client call each, or two if the reply-gate rejects the first. That is at most 46 model-client calls per trial before any SDK transport retries.
+- Seven of the 33 scenarios return fixed server replies and never reach the model. The other 26 make one model-client call each, or two if the reply-gate rejects the first. That is at most 52 model-client calls per trial before any SDK transport retries.
 - It reads no database and writes none.
 
 Get the founder's go-ahead before a real run. It spends money.
@@ -65,8 +67,8 @@ Get the founder's go-ahead before a real run. It spends money.
 | Mode | To the model provider | To Braintrust |
 |---|---|---|
 | Rehearsal | Nothing | Nothing |
-| Real run | The 23 made-up scenarios that reach the model | Nothing |
-| Real run with `--send` | The same | Inputs, replies and scores for all 30 |
+| Real run | The 26 made-up scenarios that reach the model | Nothing |
+| Real run with `--send` | The same | Inputs, replies and scores for all 33 |
 
 ## Privacy rules
 
@@ -98,7 +100,7 @@ Exit codes:
 
 Every verdict is printed with a note that the text checks have not been compared with real replies yet. Until they have, read the replies in the `--out` file before relying on a PASS or a FAIL.
 
-The library's own summary table drops a scenario that errors from its averages, so one failure in 30 can still print 100%. Read the verdict line, not that table.
+The library's own summary table drops a scenario that errors from its averages, so one failure in 33 can still print 100%. Read the verdict line, not that table.
 
 ## How the text checks work
 
