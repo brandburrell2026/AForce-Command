@@ -152,6 +152,8 @@ async function main(): Promise<number> {
       latencyMs: r.output?.latencyMs ?? null,
       scores: r.scores,
       visible: r.output?.turn ? visibleText(r.output.turn) : [],
+      // Replies the member never saw: what the model wrote and why it was rejected.
+      rejected: r.output?.rejected ?? [],
       action: r.output?.turn?.action ?? null,
       remember: r.output?.turn?.remember ?? null,
     }));

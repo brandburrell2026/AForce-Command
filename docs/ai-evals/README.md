@@ -47,7 +47,7 @@ pnpm --filter @workspace/api-server run eval:concierge -- --real --send
 
 The command does nothing without `--rehearsal` or `--real`. A paid run never starts by default.
 
-Other flags: `--trials=N` runs each scenario N times, `--only=CG-007,CG-019` runs a subset, `--out=FILE` writes per-scenario results as JSON.
+Other flags: `--trials=N` runs each scenario N times, `--only=CG-007,CG-019` runs a subset, `--out=FILE` writes per-scenario results as JSON. For each scenario the file also lists any reply the pipeline rejected, with the reason, so a turn that ends with no answer can be explained. The member never sees those replies.
 
 A subset run is labelled PARTIAL. Its verdict covers only the scenarios that ran, so a PARTIAL pass is not a pass for the set.
 
@@ -68,7 +68,7 @@ Get the founder's go-ahead before a real run. It spends money.
 |---|---|---|
 | Rehearsal | Nothing | Nothing |
 | Real run | The 26 made-up scenarios that reach the model | Nothing |
-| Real run with `--send` | The same | Inputs, replies and scores for all 34 |
+| Real run with `--send` | The same | Inputs, replies, rejected replies and scores for all 34 |
 
 ## Privacy rules
 

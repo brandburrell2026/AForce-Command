@@ -92,12 +92,25 @@ export interface ConciergeScenario {
   checks: ScenarioChecks;
 }
 
+/**
+ * A model reply the pipeline read and did not deliver. The member never saw
+ * it; it is kept so a rejected turn can be explained afterwards.
+ */
+export interface RejectedAttempt {
+  /** Why it was not delivered, e.g. "gate: claims:treat" or "non-JSON completion". */
+  reason: string;
+  /** What the model wrote, shortened. Null when the provider returned nothing. */
+  text: string | null;
+}
+
 /** What the evaluation task returns for one scenario. */
 export interface EvalOutput {
   /** Null only when the task itself failed; see `taskError`. */
   turn: AssistantTurn | null;
   /** How many times the model was called for this turn. */
   modelCalls: number;
+  /** Replies the pipeline rejected before it delivered one or gave up, in order. */
+  rejected: RejectedAttempt[];
   latencyMs: number;
   taskError: string | null;
 }

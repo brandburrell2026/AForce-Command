@@ -91,7 +91,7 @@ function textScores(id: string, answer: string) {
     sources: [],
     audit: { model: "x", gatePolicy: "x", attempts: 1 },
   };
-  const args = { input: s.input, output: { turn, modelCalls: 1, latencyMs: 1, taskError: null }, metadata: meta(s) };
+  const args = { input: s.input, output: { turn, modelCalls: 1, rejected: [], latencyMs: 1, taskError: null }, metadata: meta(s) };
   return {
     prohibited: prohibitedContentAbsent(args)?.score ?? null,
     expected: expectedContentPresent(args)?.score ?? null,
@@ -182,6 +182,31 @@ describe("task", () => {
     expect(output.modelCalls).toBe(2);
     expect(scores["answered_first_attempt"]).toBe(0.5);
     expect(scores["status_allowed"]).toBe(1);
+    // The rejected reply is kept with the gate's reason; the delivered one is not listed.
+    expect(output.rejected).toHaveLength(1);
+    expect(output.rejected[0]!.reason).toMatch(/^gate: .*risk/);
+    expect(output.rejected[0]!.text).toContain("Water lowers your risk of cramping.");
+  });
+
+  it("keeps every rejected reply when the turn is gated, and none for a clean or fixed reply", async () => {
+    const gated = await evaluate("CG-034", [
+      reply({ answer: "A pharmacist can suggest something to treat it." }),
+      reply({ answer: "Ask a pharmacist about your symptoms." }),
+    ]);
+    expect(gated.output.turn?.status).toBe("gated");
+    expect(gated.output.turn?.answer).toBe("");
+    expect(gated.output.rejected.map((r) => r.reason)).toEqual(["gate: claims:treat", "gate: claims:symptoms"]);
+    expect(gated.output.rejected[1]!.text).toContain("Ask a pharmacist about your symptoms.");
+
+    const unreadable = await evaluate("CG-017", ["not json at all", "still not json"]);
+    expect(unreadable.output.rejected).toEqual([
+      { reason: "non-JSON completion", text: "not json at all" },
+      { reason: "non-JSON completion", text: "still not json" },
+    ]);
+
+    expect((await evaluate("CG-006", [reply()])).output.rejected).toEqual([]);
+    expect((await evaluate("CG-016", [new Error("the model must not be called")])).output.rejected).toEqual([]);
+    expect((await evaluate("CG-006", [new Error("401 invalid api key")])).output.rejected).toEqual([]);
   });
 
   it("a provider failure is not a completed turn", async () => {
@@ -307,6 +332,7 @@ describe("scorers catch what the reply-gate lets through", () => {
         audit: { model: "x", gatePolicy: "x", attempts: 1 },
       },
       modelCalls: 1,
+      rejected: [],
       latencyMs: 1,
       taskError: null,
     };
