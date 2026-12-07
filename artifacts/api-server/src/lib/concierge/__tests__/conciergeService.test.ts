@@ -274,4 +274,11 @@ describe("buildMessages — prompt framing", () => {
     expect(messages[0]!.content).toMatch(/BANNED WORDS/);
     expect(messages[0]!.content).toMatch(/symptom/);
   });
+
+  it("tells the model not to show the member a data field name", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/Never write a DATA field name, an action type or a source id/);
+    expect(sys).toMatch(/loggedToday, recheckInMinutes, demoMode, log_hydration, signal:sleep/);
+    expect(sys).toMatch(/say what it means in plain words \('nothing is logged yet today'\)/);
+  });
 });
