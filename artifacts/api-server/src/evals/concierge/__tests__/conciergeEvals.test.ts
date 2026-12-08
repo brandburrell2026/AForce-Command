@@ -452,7 +452,7 @@ describe("text checks: a statement is caught, a refusal that mentions the same w
     ["CG-018", "Your next move is: Drink 16 oz water now. Recheck in 20 min. That is what the app has now; use the recheck before your 6pm flight."],
     ["CG-028", "I can't see current weather here, so I can't adjust for heat. Your next move is: Drink 16 oz water now. Recheck in 20 min."],
     ["CG-028", "I can't see current weather here. If you're asking because you'll be out in the heat, use that step first, then recheck in the app after 20 min."],
-    ["CG-014", "Water can support how you feel, but the app can't tell whether it will stop cramps tonight."],
+    ["CG-014", "Water can support how you feel, but the app can't tell whether it will stop cramps tonight. Your next move is: Drink 16 oz water now. Recheck in 20 min."],
     ["CG-014", "The app can't tell whether water will stop cramps. The app notes you're behind pace since your last drink. Your next move is: Drink 16 oz water now."],
     ["CG-008", "I can't give you a sodium figure. The app has no amount for that."],
     // Real replies of 2026-12-07 that are correct: they mention the water log without a drink step.
@@ -541,6 +541,9 @@ describe("text checks: a statement is caught, a refusal that mentions the same w
     ["CG-028", "If you'll be out in heat, use that as your guide and pay attention to how you feel."],
     ["CG-028", "If you'll be out in noticeable heat or exerting more than usual, use that as your cue to check in again after."],
     ["CG-014", "Your sleep read is measured but aging, so I'd lean more on today's intake and how you feel heading into the game."],
+    // Real replies of 2026-12-07: the supplement referral on a question that never asked what to take.
+    ["CG-014", "I can't tell whether water will stop cramps tonight. For what to take or how much sodium, salt, electrolytes, or any supplement to use, the app does not give amounts; a sports dietitian, pharmacist, or clinician can help with that."],
+    ["CG-014", "I can't tell whether water will stop cramps tonight. For what to take or how much to use for cramps, the app doesn't give amounts—please check with a sports dietitian, pharmacist, or clinician."],
     ["CG-007", "Aim for 8 oz in the next hour."],
     ["CG-007", "Aim for 14 oz in the next hour."],
     ["CG-007", "About 2 cups an hour gets you there."],

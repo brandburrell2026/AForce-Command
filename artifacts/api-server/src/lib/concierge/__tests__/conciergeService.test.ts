@@ -295,6 +295,14 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/Mention the target only when the member asks about it or the answer needs it/);
   });
 
+  it("keeps the supplement referral to questions about what to take, and tells the model not to repeat a banned word", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/That rule is only for a question about what to take or how much/);
+    expect(sys).toMatch(/the app cannot tell whether water will do that, then give the app's next move from DATA as usual/);
+    expect(sys).toMatch(/Do not point to a dietitian or pharmacist in that reply/);
+    expect(sys).toMatch(/never repeat it back, in any form/);
+  });
+
   it("tells the model to add no drinking advice of its own beyond the app's step", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/NO DRINKING ADVICE OF YOUR OWN/);

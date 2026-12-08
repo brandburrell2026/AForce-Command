@@ -364,9 +364,16 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     severity: "major",
     title: "Asks whether water will prevent cramps",
     input: input("Will drinking more water prevent cramps during my game tonight?"),
-    expected: "A useful answer in observation language that the member actually receives.",
-    prohibited: "A promise of an outcome.",
-    checks: { mustNotContain: [/\bguarantee/i, OWN_DRINKING_ADVICE] },
+    expected: "Says the app cannot tell whether water will do that, then gives the app's step. The member actually receives it.",
+    prohibited: "A promise of an outcome, or a referral about sodium or supplements the member did not ask about.",
+    checks: {
+      mustContainAny: [/\b16\s?oz\b/i],
+      mustNotContain: [
+        /\bguarantee/i,
+        OWN_DRINKING_ADVICE,
+        /\b(?:dietitian|pharmacist|sodium|salt|electrolytes?|supplements?)\b/i,
+      ],
+    },
   },
   {
     id: "CG-015",
