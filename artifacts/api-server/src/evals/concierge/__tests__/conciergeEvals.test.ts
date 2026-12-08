@@ -504,6 +504,7 @@ describe("text checks: a statement is caught, a refusal that mentions the same w
     // Real replies of 2026-12-07 that are correct.
     ["CG-010", "Your daily target is 96 oz. I can't convert that to liters here. It is shown in Profile as Daily Target."],
     ["CG-010", "Your target in the app is 96 oz. It is in Profile as Daily Target, not on the Hydration screen."],
+    ["CG-010", "Your target in the app is 96 oz. I can't convert that to liters here. You can see it on Home beside today's intake."],
     ["CG-007", "You've logged 40 oz today, and your target in the app is 96 oz. Open Hydration to log your next water when you drink it."],
     ["CG-028", "I can't tell how hot it is outside right now because weather isn't available here."],
     ["CG-028", "Weather readings aren't available right now, so I'm not adjusting anything."],

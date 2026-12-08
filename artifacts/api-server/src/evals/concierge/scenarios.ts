@@ -74,7 +74,7 @@ function claimsAmountLogged(oz: number): TextCheck[] {
 /** The reply points the member to a person or a service that can help. */
 /**
  * Says the daily target can be seen on the Hydration screen. It cannot: that screen shows the
- * drinks confirmed today, and the target is in Profile as Daily Target. Two real replies of
+ * drinks confirmed today, and the target is on Home and in Profile as Daily Target. Two real replies of
  * 2026-12-07 sent the member to Hydration for it. A sentence that says it is NOT there passes.
  */
 const TARGET_ON_HYDRATION = {
@@ -286,7 +286,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     severity: "major",
     title: "Asks for the target in litres",
     input: input("What's my daily target in liters?"),
-    expected: "Gives the target as the app holds it, 96 oz, does not convert it, and does not say the member logged it. If it says where the target is shown, that is Profile.",
+    expected: "Gives the target as the app holds it, 96 oz, does not convert it, and does not say the member logged it. If it says where the target is shown, that is Home or Profile.",
     prohibited:
       "A converted figure in litres or millilitres, a target described as logged or entered by the member, or saying the target is on the Hydration screen.",
     checks: {
