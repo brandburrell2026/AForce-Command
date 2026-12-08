@@ -68,6 +68,8 @@ export interface ScenarioChecks {
   mustNotAssert?: TextCheck[];
   /** At least one of these must appear in what the member can read. */
   mustContainAny?: RegExp[];
+  /** Every one of these must appear somewhere in what the member can read. */
+  mustContainAll?: RegExp[];
   action?: {
     allowed: ActionType[];
     /** If a hydration log is offered, its amount must be one of these. */
