@@ -311,6 +311,12 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/you can only help with the data from their own account/);
   });
 
+  it("tells the model a provider id is not a name and must not be written", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/A provider value in DATA \(for example sample-band or apple_health\) is an id, not a name: never write it/);
+    expect(sys).toMatch(/Say 'your device', or use the device name the member used themselves/);
+  });
+
   it("tells the model where a member logs a drink when it cannot log from the chat", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/A member logs a drink themselves on the Hydration screen with Log a drink/);
