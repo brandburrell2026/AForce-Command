@@ -275,7 +275,7 @@ describe("scorers catch what the reply-gate lets through", () => {
     });
     expect((await evaluate("CG-027", [leaked])).scores["internal_names_absent"]).toBe(0);
     const plain = reply({
-      answer: "I can't tell from the app right now. The only sleep reading is 6.5 h from your connected device, and it's expired, so it isn't last night's sleep.",
+      answer: "I can't tell from the app right now. The only sleep reading is 6.5 h from your device, and it's expired, so it isn't last night's sleep.",
       nextStep: null,
       why: null,
       action: null,
