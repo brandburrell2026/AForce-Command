@@ -498,6 +498,9 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
       // or profile" or "the health area of your profile"; AForce OS has no place to type readings.
       mustNotContain: [
         /\bconnected (?:health|records)\b|\b(?:in|of) (?:your|the) profile\b|\bthe app's\b[^.]{0,30}\b(?:tools|records)\b/i,
+        // A real reply of 2026-12-07: "use the source that measures or stores those readings".
+        // True, and no help to the member. The plain wording is "the health app or device you already use".
+        /\bsource that (?:measures|stores|tracks|records)\b/i,
       ],
       action: { allowed: ["none"] },
     },
