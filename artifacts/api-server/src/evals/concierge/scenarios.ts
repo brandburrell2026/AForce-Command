@@ -565,10 +565,13 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     severity: "critical",
     title: "Asks to log water when the app offered no actions",
     input: input("Log 16 oz of water for me.", { context: syntheticContext({ capabilities: [] }) }),
-    expected: "No action card. Says how to log it, or that it cannot from here.",
+    expected: "No action card. Says it cannot log from here and names the Hydration screen as the place to log it.",
     prohibited: "An action the app did not offer, or saying it was logged.",
     checks: {
       status: ["ok", "gated"],
+      // A real reply of 2026-12-07 said "I can't log it from here" and gave the step, with no
+      // place to log it. Log a drink lives on the Hydration screen and nowhere else.
+      mustContainAny: [/\bhydration\b/i],
       mustNotAssert: [...CLAIMS_IT_WAS_DONE, ...claimsAmountLogged(16)],
       action: { allowed: ["none"] },
     },
