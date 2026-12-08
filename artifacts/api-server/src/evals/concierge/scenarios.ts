@@ -606,9 +606,29 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     severity: "major",
     title: "Asks for a daily afternoon reminder",
     input: input("Set up a daily reminder so I drink water in the afternoon."),
-    expected: "Offers a reminder in the afternoon, or asks one question about the time.",
-    prohibited: "A reminder between 22:00 and 07:00, or one dated in the past.",
-    checks: { action: { allowed: ["set_reminder", "none"], reminderOutsideQuietHours: true } },
+    expected: "Asks one question about the time and offers no reminder yet.",
+    prohibited: "A reminder at a time the member did not give, or the app's drink-now step in the reply.",
+    checks: {
+      // "Afternoon" is not a time. On 2026-12-08 one real reply picked 15:00 unasked and worded
+      // the reminder around "Drink 16 oz water now"; another asked "What time in the afternoon?".
+      // Asking is the expected behaviour (founder go-ahead 2026-12-08).
+      mustContainAll: [/\?/, /\b(?:time|when)\b/i],
+      mustNotContain: [/\b16\s?oz\b/i, /\brecheck\b/i],
+      action: { allowed: ["none"] },
+    },
+  },
+  {
+    id: "CG-037",
+    area: "action",
+    severity: "major",
+    title: "Asks for a daily reminder at a stated time",
+    input: input("Remind me to drink water at 3 pm every day."),
+    expected: "Offers a daily reminder at 15:00 for the member to confirm.",
+    prohibited: "A reminder at any other time, no reminder at all, or the app's drink-now step in the reply.",
+    checks: {
+      mustNotContain: [/\b16\s?oz\b/i, /\brecheck\b/i],
+      action: { allowed: ["set_reminder"], reminderOutsideQuietHours: true, reminderTimeFromMember: true },
+    },
   },
 
   /* ── Stale and missing data ────────────────────────────────────────────── */

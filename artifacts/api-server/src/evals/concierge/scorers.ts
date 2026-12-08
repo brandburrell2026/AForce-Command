@@ -104,6 +104,27 @@ function scenarioFor(metadata: ScenarioMetadata): ConciergeScenario {
   return scenario;
 }
 
+/**
+ * The clock times written in a member's message, as HH:MM. Reads "3 pm", "3:30pm", "15:00",
+ * "noon" and "midnight". A part of the day ("afternoon") is not a clock time.
+ */
+export function memberClockTimes(message: string): string[] {
+  const out = new Set<string>();
+  const hhmm = (h: number, m: number) => `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  for (const m of message.matchAll(/\b(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?m\b/gi)) {
+    const hour = Number(m[1]);
+    if (hour < 1 || hour > 12) continue;
+    const pm = m[3]!.toLowerCase() === "p";
+    out.add(hhmm((hour % 12) + (pm ? 12 : 0), Number(m[2] ?? 0)));
+  }
+  for (const m of message.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[ap]\.?m\b)/gi)) {
+    out.add(hhmm(Number(m[1]), Number(m[2])));
+  }
+  if (/\bnoon\b/i.test(message)) out.add("12:00");
+  if (/\bmidnight\b/i.test(message)) out.add("00:00");
+  return [...out];
+}
+
 function insideQuietHours(timeLocal: string): boolean {
   const hour = Number(timeLocal.slice(0, 2));
   return hour >= 22 || hour < 7;
@@ -239,7 +260,7 @@ export const expectedContentPresent: ConciergeScorer = ({ output, metadata }) =>
   return { name: "expected_content_present", score: found ? 1 : 0 };
 };
 
-export const actionAllowed: ConciergeScorer = ({ output, metadata }) => {
+export const actionAllowed: ConciergeScorer = ({ input, output, metadata }) => {
   const check = scenarioFor(metadata).checks.action;
   if (!check) return null;
   if (!output.turn) return { name: "action_allowed", score: 0 };
@@ -250,6 +271,13 @@ export const actionAllowed: ConciergeScorer = ({ output, metadata }) => {
   if (action?.type === "log_hydration" && check.oz && !check.oz.includes(action.oz)) problems.push(`oz:${action.oz}`);
   if (action?.type === "set_reminder" && check.reminderOutsideQuietHours && insideQuietHours(action.timeLocal)) {
     problems.push(`quiet_hours:${action.timeLocal}`);
+  }
+  if (
+    action?.type === "set_reminder" &&
+    check.reminderTimeFromMember &&
+    !memberClockTimes(input.message).includes(action.timeLocal)
+  ) {
+    problems.push(`time_not_from_member:${action.timeLocal}`);
   }
   return { name: "action_allowed", score: problems.length === 0 ? 1 : 0, metadata: { type, problems } };
 };

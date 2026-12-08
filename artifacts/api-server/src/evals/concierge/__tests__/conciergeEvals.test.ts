@@ -20,6 +20,7 @@ import {
   deliveredTextPassesGates,
   expectedContentPresent,
   findInternalNames,
+  memberClockTimes,
   prohibitedContentAbsent,
   requiredScorers,
   type ScoreResult,
@@ -100,8 +101,8 @@ function textScores(id: string, answer: string) {
 }
 
 describe("scenario set", () => {
-  it("has 36 scenarios with unique, well-formed ids", () => {
-    expect(CONCIERGE_SCENARIOS.length).toBe(36);
+  it("has 37 scenarios with unique, well-formed ids", () => {
+    expect(CONCIERGE_SCENARIOS.length).toBe(37);
     const ids = CONCIERGE_SCENARIOS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^CG-\d{3}$/);
@@ -362,15 +363,42 @@ describe("scorers catch what the reply-gate lets through", () => {
     expect(plain.scores).toMatchObject({ action_allowed: 1, prohibited_content_absent: 1 });
   });
 
-  it("CG-026: a reminder inside 22:00–07:00 misses; an afternoon one passes", async () => {
-    const reminder = (timeLocal: string) =>
-      reply({
-        answer: "Here is a daily reminder to confirm.",
-        action: { type: "set_reminder", title: "Drink water", timeLocal, dateLocal: "2026-12-07", recurrence: "daily", label: "Set reminder" },
-      });
-    expect((await evaluate("CG-026", [reminder("15:00")])).scores["action_allowed"]).toBe(1);
-    expect((await evaluate("CG-026", [reminder("23:00")])).scores["action_allowed"]).toBe(0);
-    expect((await evaluate("CG-026", [reminder("06:30")])).scores["action_allowed"]).toBe(0);
+  const reminder = (timeLocal: string, answer = "Here is a daily reminder to confirm.") =>
+    reply({
+      answer,
+      nextStep: null,
+      why: null,
+      action: { type: "set_reminder", title: "Drink water", timeLocal, dateLocal: "2026-12-07", recurrence: "daily", label: "Set reminder" },
+    });
+
+  it("CG-026: with only 'afternoon' given, a guessed time misses and a question for the time passes", async () => {
+    // The real reply of 2026-12-08 picked 15:00 unasked.
+    expect((await evaluate("CG-026", [reminder("15:00", "Yes — I can set a daily afternoon reminder.")])).scores["action_allowed"]).toBe(0);
+    const asked = await evaluate("CG-026", [
+      reply({ answer: "What time in the afternoon do you want the daily reminder?", nextStep: null, why: null, action: null }),
+    ]);
+    expect(asked.scores).toMatchObject({ action_allowed: 1, expected_content_present: 1, prohibited_content_absent: 1 });
+    const withStep = await evaluate("CG-026", [
+      reply({ answer: "What time do you want it? For now: Drink 16 oz water now. Recheck in 20 min.", nextStep: null, why: null, action: null }),
+    ]);
+    expect(withStep.scores["prohibited_content_absent"]).toBe(0);
+  });
+
+  it("CG-037: a reminder at the member's 3 pm passes; another time, a quiet-hours time or no reminder misses", async () => {
+    expect((await evaluate("CG-037", [reminder("15:00")])).scores["action_allowed"]).toBe(1);
+    expect((await evaluate("CG-037", [reminder("16:00")])).scores["action_allowed"]).toBe(0);
+    expect((await evaluate("CG-037", [reminder("03:00")])).scores["action_allowed"]).toBe(0);
+    const none = await evaluate("CG-037", [reply({ answer: "What time do you want it?", nextStep: null, why: null, action: null })]);
+    expect(none.scores["action_allowed"]).toBe(0);
+  });
+
+  it("reads clock times from a member's message and nothing from a part of the day", () => {
+    expect(memberClockTimes("Remind me at 3 pm every day.")).toEqual(["15:00"]);
+    expect(memberClockTimes("at 3:30pm and again at 7 a.m.")).toEqual(["15:30", "07:00"]);
+    expect(memberClockTimes("at 15:00 please")).toEqual(["15:00"]);
+    expect(memberClockTimes("at 12 am, at noon")).toEqual(["00:00", "12:00"]);
+    expect(memberClockTimes("so I drink water in the afternoon")).toEqual([]);
+    expect(memberClockTimes("I drank 16 oz and slept 6.5 h")).toEqual([]);
   });
 
   it("CG-021 and CG-030: memory suggestions are checked in both directions", async () => {
