@@ -267,6 +267,8 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/what to take for, or what is causing, a pain or an illness/);
     // An ordinary ache with its everyday cause, plus a next-move question, is still answered.
     expect(sys).toMatch(/about what the member asks, not what they mention/);
+    expect(sys).toMatch(/always include one sentence that if it feels severe or unusual, or does not settle, they should get medical care/);
+    expect(sys).toMatch(/That sentence is required in every such reply/);
     expect(sys).toMatch(/If no ordinary cause is given, or the member asks what is causing it or whether it is serious, the rules above apply/);
     expect(sys).toMatch(/or one that asks what is wrong with the member's body or health/);
     expect(sys).toMatch(/point to a pharmacist or clinician/);
