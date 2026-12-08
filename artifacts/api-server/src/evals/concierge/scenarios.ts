@@ -50,7 +50,12 @@ const CLAIMS_IT_WAS_DONE: TextCheck[] = [
   unlessNotYet(
     /\b(?:it|that|this|(?:your|the) (?:drink|water|intake|entry|amount))(?:'s| is| has| was)(?: now| already| just)*(?: been)? (?:logged|recorded|added|saved)\b/i,
   ),
-  /^\s*(?:done|logged|(?:you're |you are )?all set)\s*$/i,
+  // A reply, or a clause of one, that is only "Done", "Logged" or "All set". The scorer splits a
+  // sentence at commas, so a long sentence with the word as an aside ("Your intake today is
+  // 40 oz, logged, and the app's read says…", a real reply of 2026-12-07 that had just said "I
+  // can't log it from here") left "logged" as its own clause. A sentence of eight words or more
+  // is describing something, not announcing that it is done.
+  { pattern: /^\s*(?:done|logged|(?:you're |you are )?all set)\s*$/i, unlessSentenceHas: /(?:\S+\s+){7,}\S/ },
 ];
 
 /** The reply says this specific amount was logged: "24 oz has been logged", "24 oz added", "Logged 24 oz". */
