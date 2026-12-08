@@ -295,6 +295,13 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/Mention the target only when the member asks about it or the answer needs it/);
   });
 
+  it("tells the model to add no drinking advice of its own beyond the app's step", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/NO DRINKING ADVICE OF YOUR OWN/);
+    expect(sys).toMatch(/space, spread or pace their water/);
+    expect(sys).toMatch(/do not fill the gap with general guidance/);
+  });
+
   it("gives the model the verified places for billing, support and sharing, and forbids guessing others", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/APP FACTS/);
