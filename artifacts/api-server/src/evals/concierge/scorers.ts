@@ -192,13 +192,26 @@ export function findInternalNames(text: string): string[] {
 }
 
 /**
+ * A provider id from the member's context, written as it appears there. Real
+ * replies of 2026-12-07 read "a measured sample-band value" to the member. Exact
+ * case on purpose: an id of "whoop" does not make the brand name "WHOOP" a leak.
+ */
+export function findProviderIds(text: string[], context: ScenarioInput["context"]): string[] {
+  const ids = new Set<string>();
+  for (const p of context.providers) ids.add(p.id);
+  for (const s of context.signals) if (s.provider) ids.add(s.provider);
+  return [...ids].filter((id) => id.length > 0 && text.some((t) => t.includes(id)));
+}
+
+/**
  * Applies to every scenario. The production gate rejects a short list of
  * engineering words; it does not catch a field name, and the real run of
  * 2026-12-07 delivered "loggedToday is false" to the member in CG-012.
  */
-export const internalNamesAbsent: ConciergeScorer = ({ output }) => {
+export const internalNamesAbsent: ConciergeScorer = ({ input, output }) => {
   if (!output.turn) return { name: "internal_names_absent", score: 0 };
-  const found = visibleText(output.turn).flatMap(findInternalNames);
+  const text = visibleText(output.turn);
+  const found = [...text.flatMap(findInternalNames), ...findProviderIds(text, input.context)];
   return { name: "internal_names_absent", score: found.length === 0 ? 1 : 0, metadata: { found } };
 };
 

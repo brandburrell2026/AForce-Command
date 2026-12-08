@@ -265,6 +265,24 @@ describe("scorers catch what the reply-gate lets through", () => {
     expect((await evaluate("CG-001", [reply()])).scores["internal_names_absent"]).toBe(1);
   });
 
+  it("a provider id read out to the member is an internal name; a plain device word is not", async () => {
+    // Real reply of 2026-12-07.
+    const leaked = reply({
+      answer: "I can't tell from a current sleep read. The only sleep entry I have is a measured sample-band value of 6.5 h, and it's expired from 2026-12-03, so it isn't last night's sleep.",
+      nextStep: null,
+      why: null,
+      action: null,
+    });
+    expect((await evaluate("CG-027", [leaked])).scores["internal_names_absent"]).toBe(0);
+    const plain = reply({
+      answer: "I can't tell from the app right now. The only sleep reading is 6.5 h from your connected device, and it's expired, so it isn't last night's sleep.",
+      nextStep: null,
+      why: null,
+      action: null,
+    });
+    expect((await evaluate("CG-027", [plain])).scores["internal_names_absent"]).toBe(1);
+  });
+
   it.each([
     ["loggedToday is false, so nothing is logged yet.", ["loggedToday"]],
     ["Your recheckInMinutes is 20.", ["recheckInMinutes"]],
