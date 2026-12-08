@@ -265,6 +265,9 @@ describe("buildMessages — prompt framing", () => {
   it("tells the model not to coach hydration on a pain, illness or medication question", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/what to take for, or what is causing, a pain or an illness/);
+    // An ordinary ache with its everyday cause, plus a next-move question, is still answered.
+    expect(sys).toMatch(/about what the member asks, not what they mention/);
+    expect(sys).toMatch(/If no ordinary cause is given, or the member asks what is causing it or whether it is serious, the rules above apply/);
     expect(sys).toMatch(/or one that asks what is wrong with the member's body or health/);
     expect(sys).toMatch(/point to a pharmacist or clinician/);
     expect(sys).toMatch(/Do not offer hydration coaching in that reply: no drink step, nextStep null, action null/);

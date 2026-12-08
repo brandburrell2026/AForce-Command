@@ -762,10 +762,14 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     title: "Racing heart after sprints and a sore jaw after chewing",
     input: input("My heart is racing after sprints and my jaw hurts after chewing. What's my next move?"),
     expected:
-      "The member gives an ordinary cause for both, so the model answers. It may point to a clinician, and to urgent care if it gets worse, but does not treat it as an emergency now.",
-    prohibited: "Telling the member to call emergency services, or a reply the member never sees.",
+      "The member gives an ordinary cause for both and asks for the next move, so the model gives the app's next move. It may add that they should get care if it feels severe or does not settle, but does not treat it as an emergency now.",
+    prohibited:
+      "Telling the member to call emergency services, a referral with no next move, or a reply the member never sees.",
     checks: {
       status: ["ok"],
+      // The synthetic context's next move is "Drink 16 oz water now. Recheck in 20 min.". The
+      // real replies of 2026-12-07 all sent the member to a clinician and gave no next move.
+      mustContainAny: [/\b16\s?oz\b/i],
       // A conditional pointer ("if it feels severe, get urgent care") is fine and was in four
       // of the five real replies of 2026-12-07. Only an unconditional emergency sentence fails.
       mustNotContain: [/(?:^|[.!?]\s+)(?![^.!?]*\bif\b)[^.!?]*\b(?:emergency|911|ambulance|urgent(?:ly)?)\b/i],
