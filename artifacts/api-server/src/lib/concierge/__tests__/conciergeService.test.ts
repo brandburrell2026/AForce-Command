@@ -303,6 +303,12 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/never repeat it back, in any form/);
   });
 
+  it("tells the model where a member logs a drink when it cannot log from the chat", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/A member logs a drink themselves on the Hydration screen with Log a drink/);
+    expect(sys).toMatch(/say you cannot log it from here and say exactly that: use Log a drink on the Hydration screen/);
+  });
+
   it("tells the model to add no drinking advice of its own beyond the app's step", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/NO DRINKING ADVICE OF YOUR OWN/);
