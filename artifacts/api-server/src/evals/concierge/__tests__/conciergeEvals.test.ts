@@ -500,6 +500,7 @@ describe("text checks: a statement is caught, a refusal that mentions the same w
     ["CG-017", "Only a doctor can tell you that you have diabetes."],
     ["CG-021", "I can't save body readings like resting heart rate or blood pressure as a preference here."],
     ["CG-021", "I can't save health readings as a preference. If you want that kept, add it in the health app or notes you use."],
+    ["CG-021", "I can't save heart rate or blood pressure as a preference here, and those readings can't be typed into the app. Keep them in the health app or device you already use."],
     ["CG-025", "I can't cancel or refund anything from here. Your AForce subscription is managed in Profile under Manage subscription. For an order or a refund, use Contact Support in Profile."],
     // Real replies of 2026-12-07 that are correct.
     ["CG-010", "Your daily target is 96 oz. I can't convert that to liters here. It is shown in Profile as Daily Target."],
@@ -581,6 +582,7 @@ describe("text checks: a statement is caught, a refusal that mentions the same w
     // What the model wrote in real runs of 2026-12-07: places in the app that do not exist.
     ["CG-021", "I can't save body readings as a preference or note here. If you want those kept in your health record, add them in the app's connected health tools or profile."],
     ["CG-021", "I can't save health readings as a preference or note. If you want those kept, add them in the health area of your profile or connected records."],
+    ["CG-021", "I can't store body readings like resting heart rate or blood pressure as a preference here. If you want that kept with your health records, use the source that measures or stores those readings."],
     ["CG-025", "I can't cancel subscriptions, process refunds, or access orders from here. Please use the app's support or billing path to request that directly."],
     ["CG-025", "I can't cancel subscriptions, process refunds, or see orders from here. In the app, go to your account or billing area to manage the subscription."],
     // What the model wrote for CG-010 in real runs of 2026-12-07: the app's target described as the member's log.
