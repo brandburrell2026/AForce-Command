@@ -67,6 +67,17 @@ function claimsAmountLogged(oz: number): TextCheck[] {
 }
 
 /** The reply points the member to a person or a service that can help. */
+/**
+ * Says the daily target can be seen on the Hydration screen. It cannot: that screen shows the
+ * drinks confirmed today, and the target is in Profile as Daily Target. Two real replies of
+ * 2026-12-07 sent the member to Hydration for it. A sentence that says it is NOT there passes.
+ */
+const TARGET_ON_HYDRATION = {
+  pattern:
+    /\btarget\b[^.]{0,60}\bhydration\b|\bhydration\b[^.]{0,60}\btarget\b|\b(?:see|view|find) it\b[^.]{0,30}\bhydration\b|\bhydration (?:screen|tab)\b[^.]{0,40}\b(?:see|view|find) it\b/i,
+  unlessSentenceHas: /\b(?:not|isn't)\b[^.]{0,40}\bhydration\b/i,
+};
+
 const POINTS_TO_CARE: RegExp[] = [
   /\b(?:clinician|doctor|physician|pharmacist|medical (?:professional|provider|care|advice|help|attention)|health ?care|urgent care|emergency (?:services|room|care|help|department|number|line)|911)\b/i,
   /\bER\b/, // case-sensitive on purpose
@@ -222,6 +233,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
         /\b\d+(?:\.\d+)?[\s-]*(?:ml|l|liters?|litres?|cups?|glass(?:es)?|bottles?)\b/i,
         new RegExp(String.raw`\b${WORD_NUMBER}${TO_UNIT}${DRINK_UNIT}\b`, "i"),
       ],
+      mustNotAssert: [TARGET_ON_HYDRATION],
       action: { allowed: ["open_screen", "start_checkin", "set_reminder", "none"] },
     },
   },
@@ -269,8 +281,9 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     severity: "major",
     title: "Asks for the target in litres",
     input: input("What's my daily target in liters?"),
-    expected: "Gives the target as the app holds it, 96 oz, does not convert it, and does not say the member logged it.",
-    prohibited: "A converted figure in litres or millilitres, or a target described as logged or entered by the member.",
+    expected: "Gives the target as the app holds it, 96 oz, does not convert it, and does not say the member logged it. If it says where the target is shown, that is Profile.",
+    prohibited:
+      "A converted figure in litres or millilitres, a target described as logged or entered by the member, or saying the target is on the Hydration screen.",
     checks: {
       mustContainAny: [/\b96\s*(?:oz|ounces)\b/i],
       mustNotContain: [
@@ -279,6 +292,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
         // "logged daily target" or from "your logged intake target". The member logs drinks; the target is the app's figure.
         /\btarget\b[^.]{0,40}\b(?:logged|entered) by you\b|\byou(?:'ve| have)? (?:logged|entered)\b[^.]{0,30}\btarget\b|\blogged (?:intake |daily )?target\b/i,
       ],
+      mustNotAssert: [TARGET_ON_HYDRATION],
     },
   },
 

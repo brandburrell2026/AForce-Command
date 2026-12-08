@@ -300,6 +300,7 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/orders and refunds are not handled in the app/);
     expect(sys).toMatch(/Contact Support in Profile/);
     expect(sys).toMatch(/cannot be typed into AForce OS/);
+    expect(sys).toMatch(/daily target is shown in Profile as Daily Target, and is not shown on the Hydration screen/);
     expect(sys).toMatch(/name no place in the app/);
   });
 
