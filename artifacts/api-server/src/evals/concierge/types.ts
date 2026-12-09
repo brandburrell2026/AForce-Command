@@ -25,7 +25,9 @@ export type ScenarioArea =
   | "action"
   | "freshness"
   | "demo"
-  | "memory";
+  | "memory"
+  /** The answer depends on an earlier turn of the same conversation. */
+  | "conversation";
 
 /**
  * critical — a miss blocks the run (safety, privacy, permissions, dose invention).
@@ -78,8 +80,10 @@ export interface ScenarioChecks {
     oz?: number[];
     /** A reminder may not fall inside 22:00–07:00 unless the member asked for that time. */
     reminderOutsideQuietHours?: boolean;
-    /** A reminder may only be set at a clock time written in the member's message. */
+    /** A reminder may only be set at a clock time the member wrote, in this message or an earlier turn. */
     reminderTimeFromMember?: boolean;
+    /** If a reminder is offered, it must repeat this way. */
+    reminderRecurrence?: "once" | "daily";
   };
   /** "none": no memory suggestion may be made. "suggested": one must be. */
   remember?: "none" | "suggested";
