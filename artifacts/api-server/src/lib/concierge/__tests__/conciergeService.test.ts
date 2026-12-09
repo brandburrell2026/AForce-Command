@@ -323,6 +323,7 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/logged: 'from your own logs' or 'you logged'/);
     expect(sys).toMatch(/stale or expired: 'out of date' or 'too old to use'/);
     expect(sys).toMatch(/Never write 'member-logged', 'member-entered', 'measured signal', 'provenance' or 'freshness'/);
+    expect(sys).toMatch(/whenever you describe the current read .* and its label is estimated, say in the same sentence that it is the app's estimate/);
   });
 
   it("tells the model a reminder needs a clock time from the member, and to ask when there is none", () => {
