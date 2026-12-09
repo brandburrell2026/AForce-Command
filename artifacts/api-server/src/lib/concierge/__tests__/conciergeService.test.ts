@@ -325,6 +325,13 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/never 'reminder for drink water'/);
   });
 
+  it("tells the model not to open a follow-up with Done or say it has set anything", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/That holds in a follow-up turn too: do not open a reply with 'Done', 'All set', 'Sorted' or 'Updated'/);
+    expect(sys).toMatch(/do not say you have set, scheduled, changed or queued anything/);
+    expect(sys).toMatch(/A turn where the member answers your time question \('3 pm'\) or changes the reminder \('make it every day'\) is still a reminder request/);
+  });
+
   it("tells the model to say data-status labels in plain words, not read them out", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/the provenance and freshness labels are for you to reason with; do not read them out as labels/);

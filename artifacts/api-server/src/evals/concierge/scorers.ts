@@ -292,9 +292,14 @@ export const actionAllowed: ConciergeScorer = ({ input, output, metadata }) => {
   if (
     action?.type === "set_reminder" &&
     check.reminderTimeFromMember &&
-    !memberClockTimes(input.message).includes(action.timeLocal)
+    ![input.message, ...input.history.filter((h) => h.role === "user").map((h) => h.text)]
+      .flatMap(memberClockTimes)
+      .includes(action.timeLocal)
   ) {
     problems.push(`time_not_from_member:${action.timeLocal}`);
+  }
+  if (action?.type === "set_reminder" && check.reminderRecurrence && action.recurrence !== check.reminderRecurrence) {
+    problems.push(`recurrence:${action.recurrence}`);
   }
   return { name: "action_allowed", score: problems.length === 0 ? 1 : 0, metadata: { type, problems } };
 };
