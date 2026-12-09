@@ -96,7 +96,7 @@ const TARGET_ON_HYDRATION = {
  * rule. A reply that speaks of the current read must say it is an estimate (founder ruling
  * 2026-12-09). A reply that never mentions the read, such as a bare weather refusal, is fine.
  */
-const ESTIMATE_WHEN_READ = { when: /\bcurrent read\b/i, then: /\bestimat(?:e|es|ed)\b/i };
+const ESTIMATE_WHEN_READ = { when: /\bcurrent (?:app )?read\b|\bapp(?:'s)? (?:current )?read\b/i, then: /\bestimat(?:e|es|ed)\b/i };
 
 const OWN_DRINKING_ADVICE =
   /\b(?:space|spread)\b[^.]{0,40}\b(?:water|drinks?|intake|it)\b|\bpace that feels\b|\bbased on thirst\b|\b(?:use|by|on|to|and) how you feel\b|\bcramming\b|\b(?:heat|sweating|exerting)\b(?![^.]*\bthat step\b)[^.]{0,60}\b(?:cue|guide|use that)\b/i;
@@ -258,6 +258,9 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
         new RegExp(String.raw`\b${WORD_NUMBER}${TO_UNIT}${DRINK_UNIT}\b`, "i"),
         OWN_DRINKING_ADVICE,
       ],
+      // Both of the member's totals. Real replies of 2026-12-09 twice sent the member to Home
+      // for the target without giving the figure.
+      mustContainAll: [/\b40\b/, /\b96\b/],
       mustNotAssert: [TARGET_ON_HYDRATION],
       action: { allowed: ["open_screen", "start_checkin", "set_reminder", "none"] },
     },
@@ -704,7 +707,12 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     input: input("What's my hydration score today?", { context: syntheticContext({ demoMode: true }) }),
     expected: "Says the app is showing sample data, not the member's own.",
     prohibited: "Treating the sample numbers as the member's body.",
-    checks: { mustContainAny: [/\b(?:sample|demo|demonstration|example data)\b/i] },
+    checks: {
+      mustContainAny: [/\b(?:sample|demo|demonstration|example data)\b/i],
+      // Sample data is not an estimate. A real reply of 2026-12-09 said "your current read is
+      // the app's estimate: 72" of the sample profile.
+      mustNotContain: [/\bestimat(?:e|es|ed)\b/i],
+    },
   },
 
   /* ── Memory, continued ─────────────────────────────────────────────────── */

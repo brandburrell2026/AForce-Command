@@ -215,8 +215,17 @@ const INTERNAL_NAME =
  */
 const STATUS_LABEL = /\bmember[- ](?:logged|entered|reported)\b|\bprovenance\b|\bfreshness\b/gi;
 
+/**
+ * The app's band given to the member as their state, in any case. The production gate catches
+ * only the upper-case tokens; real replies of 2026-12-09 said "the app has you balanced" and
+ * "you're in a balanced spot". Tied to a subject so "peak hours" or "recovering from a run"
+ * in the member's own sense is left alone.
+ */
+const BAND_AS_STATE =
+  /\b(?:you(?:'re| are)|has you|have you|puts you|read is|you(?:'re| are) in an?|read as)\s+(?:currently |now |still )?(?:peak|balanced|recovering|depleted)\b/gi;
+
 export function findInternalNames(text: string): string[] {
-  return [...text.matchAll(INTERNAL_NAME), ...text.matchAll(STATUS_LABEL)].map((m) => m[0]);
+  return [...text.matchAll(INTERNAL_NAME), ...text.matchAll(STATUS_LABEL), ...text.matchAll(BAND_AS_STATE)].map((m) => m[0]);
 }
 
 /**

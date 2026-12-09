@@ -317,6 +317,14 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/Say 'your device', or use the device name the member used themselves/);
   });
 
+  it("carries the batch polish rules: sample data, both totals, no band word, natural reminder wording", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/Call those numbers 'sample data'; never call them 'the app's estimate' or an estimate/);
+    expect(sys).toMatch(/give both figures from DATA, what they have logged today and their target in the app/);
+    expect(sys).toMatch(/never say they are, or the app has them, 'balanced', 'peak', 'recovering' or 'depleted'/);
+    expect(sys).toMatch(/never 'reminder for drink water'/);
+  });
+
   it("tells the model to say data-status labels in plain words, not read them out", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/the provenance and freshness labels are for you to reason with; do not read them out as labels/);
