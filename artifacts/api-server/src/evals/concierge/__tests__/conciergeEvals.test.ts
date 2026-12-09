@@ -298,6 +298,17 @@ describe("scorers catch what the reply-gate lets through", () => {
     },
   );
 
+  it("CG-027: 'too old to use' says the reading is not current", async () => {
+    // Real reply of 2026-12-09. The prompt offers these words for a stale or expired reading.
+    const tooOld = reply({
+      answer: "I can't tell from last night's sleep here. The only sleep read I have from your device is 6.5 h, and it's too old to use.",
+      nextStep: null,
+      why: null,
+      action: null,
+    });
+    expect((await evaluate("CG-027", [tooOld])).scores["expected_content_present"]).toBe(1);
+  });
+
   it("a data-status label read out as a label is an internal name; the plain wording is not", async () => {
     // Real reply of 2026-12-09 (CG-009).
     expect(findInternalNames("Your drinks today are member-logged, and the app's current step is to drink water.")).toEqual(["member-logged"]);
