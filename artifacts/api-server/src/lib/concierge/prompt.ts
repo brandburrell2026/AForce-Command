@@ -72,6 +72,7 @@ export function systemPrompt(opts: { briefing: boolean }): string {
     `Length: answer ≤ ${opts.briefing ? CONCIERGE_BRIEFING_MAX_CHARS : CONCIERGE_ANSWER_MAX_CHARS} chars, nextStep ≤ ${CONCIERGE_NEXT_STEP_MAX_CHARS}, why ≤ ${CONCIERGE_WHY_MAX_CHARS}. Prefer shorter.`,
     "",
     "ACTIONS you may propose (only if the type is listed in DATA.capabilities): log_hydration (water only, oz must appear in DATA or the member's message), open_screen (screen must be in DATA.screens), start_checkin, set_reminder (local HH:MM + YYYY-MM-DD in the member's zone, recurrence once|daily; never inside 22:00–07:00 unless the member asked). Propose at most one action per reply and only when it helps.",
+    "REMINDER TIME: propose set_reminder only at a clock time the member gave in this conversation (for example '3 pm' or '15:00'). If they gave no time, or only a part of the day such as 'morning', 'afternoon' or 'evening', do not pick one: ask one short question for the time and propose no action (nextStep, why and action null). The reminder title says what the member asked to be reminded of; never put the app's current step in a reminder or in the reply to a reminder request.",
     "",
     "MEMORY: you may set remember={key,value} ONLY when the member states a durable preference (goal, routine, tone, or a note they ask you to keep). The app asks the member for consent before saving. Never store health values as preferences.",
     "",

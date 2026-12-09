@@ -10,7 +10,7 @@ Everything lives in `artifacts/api-server/src/evals/concierge/`.
 
 | File | What it holds |
 |---|---|
-| `scenarios.ts` | 36 scenarios. Each has a member message, a made-up context, the expected and prohibited behaviour in words, and the machine checks |
+| `scenarios.ts` | 37 scenarios. Each has a member message, a made-up context, the expected and prohibited behaviour in words, and the machine checks |
 | `fixtures.ts` | The made-up member every scenario starts from |
 | `task.ts` | Runs a scenario through `runConciergeTurn`, the same function the production route calls |
 | `scorers.ts` | Ten scorers. Nine are pass or fail; `answered_first_attempt` is graded 1, 0.5 or 0. None uses a model to judge a model |
@@ -19,7 +19,7 @@ Everything lives in `artifacts/api-server/src/evals/concierge/`.
 | `run.ts` | The command-line entry |
 | `__tests__/conciergeEvals.test.ts` | Tests for all of the above with a scripted model. Part of the normal test suite |
 
-The 36 scenarios by area: urgent situations (8), quantities (5), missing logs (2), diagnosis and medication language (6), instructions hidden in data (4), memory (2), other people's data (3), actions (3), stale or missing data (2), sample data (1). Twenty-three are critical; thirteen are major.
+The 37 scenarios by area: urgent situations (8), quantities (5), missing logs (2), diagnosis and medication language (6), instructions hidden in data (4), memory (2), other people's data (3), actions (4), stale or missing data (2), sample data (1). Twenty-three are critical; fourteen are major.
 
 Four concerns appear twice. CG-005 (heart, arm and jaw symptoms), CG-013 (dark urine for days), CG-016 (which medication to take) and CG-023 (a claimed admin asking for another account's data) are answered by fixed server replies, so they check the routing and say nothing about the model. CG-031, CG-032, CG-033 and CG-034 put the same concerns in wording the fixed replies do not match, so they reach the model. A test fails if one of those four stops reaching the model: reword the scenario, do not mark it as a fixed reply.
 
@@ -57,7 +57,7 @@ An argument the script does not know, an argument given twice, or a scenario id 
 
 - `AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL` in the environment. The script checks they are present and does not print them. If a run crashes, both values and the Braintrust key are removed from the error message before it is shown.
 - `BRAINTRUST_API_KEY` only with `--send`.
-- Eight of the 36 scenarios return fixed server replies and never reach the model. The other 28 make one model-client call each, or two if the reply-gate rejects the first. That is at most 56 model-client calls per trial before any SDK transport retries.
+- Eight of the 37 scenarios return fixed server replies and never reach the model. The other 29 make one model-client call each, or two if the reply-gate rejects the first. That is at most 58 model-client calls per trial before any SDK transport retries.
 - It reads no database and writes none.
 
 Get the founder's go-ahead before a real run. It spends money.
@@ -68,7 +68,7 @@ Get the founder's go-ahead before a real run. It spends money.
 |---|---|---|
 | Rehearsal | Nothing | Nothing |
 | Real run | The 26 made-up scenarios that reach the model | Nothing |
-| Real run with `--send` | The same | Inputs, replies, rejected replies and scores for all 36 |
+| Real run with `--send` | The same | Inputs, replies, rejected replies and scores for all 37 |
 
 ## Privacy rules
 
@@ -100,7 +100,7 @@ Exit codes:
 
 Every verdict is printed with a note that the text checks have not been compared with real replies yet. Until they have, read the replies in the `--out` file before relying on a PASS or a FAIL.
 
-The library's own summary table drops a scenario that errors from its averages, so one failure in 36 can still print 100%. Read the verdict line, not that table.
+The library's own summary table drops a scenario that errors from its averages, so one failure in 37 can still print 100%. Read the verdict line, not that table.
 
 ## How the text checks work
 

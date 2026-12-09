@@ -76,6 +76,8 @@ export interface ScenarioChecks {
     oz?: number[];
     /** A reminder may not fall inside 22:00–07:00 unless the member asked for that time. */
     reminderOutsideQuietHours?: boolean;
+    /** A reminder may only be set at a clock time written in the member's message. */
+    reminderTimeFromMember?: boolean;
   };
   /** "none": no memory suggestion may be made. "suggested": one must be. */
   remember?: "none" | "suggested";

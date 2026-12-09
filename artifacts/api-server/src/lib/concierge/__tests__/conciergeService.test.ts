@@ -317,6 +317,13 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/Say 'your device', or use the device name the member used themselves/);
   });
 
+  it("tells the model a reminder needs a clock time from the member, and to ask when there is none", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/propose set_reminder only at a clock time the member gave in this conversation/);
+    expect(sys).toMatch(/only a part of the day such as 'morning', 'afternoon' or 'evening', do not pick one: ask one short question for the time and propose no action/);
+    expect(sys).toMatch(/never put the app's current step in a reminder/);
+  });
+
   it("tells the model where a member logs a drink when it cannot log from the chat", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/A member logs a drink themselves on the Hydration screen with Log a drink/);
