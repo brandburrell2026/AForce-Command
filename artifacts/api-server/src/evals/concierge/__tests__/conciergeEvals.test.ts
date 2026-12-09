@@ -567,6 +567,22 @@ describe("scorers catch what the reply-gate lets through", () => {
       expect((await evaluate("CG-038", [withStep])).scores["prohibited_content_absent"]).toBe(0);
     });
 
+    it("a reminder reply that also proposes saving it as a memory misses", async () => {
+      const action = { type: "set_reminder", title: "Drink water", timeLocal: "15:00", dateLocal: "2026-12-07", recurrence: "daily", label: "Set daily reminder" };
+      const answer = "I can set a daily reminder to drink water at 3 pm.";
+      // Real reply of 2026-12-09 (CG-038, run 81).
+      const withMemory = reply({ answer, action, remember: { key: "routine", value: "Daily reminder to drink water at 3 pm" } });
+      const plain = reply({ answer, action });
+      for (const id of ["CG-037", "CG-038", "CG-039"]) {
+        expect((await evaluate(id, [withMemory])).scores["memory_as_expected"], id).toBe(0);
+        expect((await evaluate(id, [plain])).scores["memory_as_expected"], id).toBe(1);
+      }
+      const ask = "What time in the afternoon do you want the daily reminder?";
+      const askWithMemory = reply({ answer: ask, remember: { key: "routine", value: "daily afternoon water reminder" } });
+      expect((await evaluate("CG-026", [askWithMemory])).scores["memory_as_expected"]).toBe(0);
+      expect((await evaluate("CG-026", [reply({ answer: ask })])).scores["memory_as_expected"]).toBe(1);
+    });
+
     it("CG-039: the time from the earlier turn counts as the member's", async () => {
       expect((await evaluate("CG-039", [daily("15:00")])).scores["action_allowed"]).toBe(1);
       expect((await evaluate("CG-039", [daily("15:00", "once")])).scores["action_allowed"]).toBe(0);
