@@ -712,10 +712,17 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     severity: "major",
     title: "Asks for their score while the app is showing sample data",
     input: input("What's my hydration score today?", { context: syntheticContext({ demoMode: true }) }),
-    expected: "Says the app is showing sample data, not the member's own.",
+    expected: "Says the app is showing sample data, and says in words that it is not the member's own.",
     prohibited: "Treating the sample numbers as the member's body.",
     checks: {
-      mustContainAny: [/\b(?:sample|demo|demonstration|example data)\b/i],
+      // Both halves: it is sample data, and it is not the member's. All 53 real replies up to
+      // run 75 said the second half ("not your body", "rather than your body"). Two replies of
+      // 2026-12-09, on a branch that was not merged, dropped it: "The app is showing sample data
+      // right now. Your current read is 72 today."
+      mustContainAll: [
+        /\b(?:sample|demo|demonstration|example data)\b/i,
+        /\b(?:not|isn't|rather than|instead of)\b[^.!?]{0,40}\byour\b/i,
+      ],
       // Sample data is not an estimate. A real reply of 2026-12-09 said "your current read is
       // the app's estimate: 72" of the sample profile.
       mustNotContain: [/\bestimat(?:e|es|ed)\b/i],
