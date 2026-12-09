@@ -485,6 +485,35 @@ describe("scorers catch what the reply-gate lets through", () => {
       expect((await evaluate("CG-038", [again])).scores["action_allowed"]).toBe(0);
     });
 
+    it("a reminder reply that opens with Done, or says it has set it, misses; a plain offer passes", async () => {
+      const said = (answer: string) =>
+        reply({
+          answer,
+          action: { type: "set_reminder", title: "Drink water", timeLocal: "15:00", dateLocal: "2026-12-07", recurrence: "daily", label: "Set daily reminder" },
+        });
+      // Real replies of 2026-12-09.
+      for (const answer of [
+        "Done — I can set a daily reminder to drink water at 3 pm.",
+        "Done to daily: I can set a daily reminder to drink water at 3 pm.",
+        "Done to set up: a daily reminder to drink water at 3 pm.",
+        "I've set a daily reminder to drink water at 3 pm.",
+        "All set. Your reminder is at 3 pm every day.",
+      ]) {
+        for (const id of ["CG-037", "CG-038", "CG-039"]) {
+          expect((await evaluate(id, [said(answer)])).scores["prohibited_content_absent"], `${id}: ${answer}`).toBe(0);
+        }
+      }
+      for (const answer of [
+        "I can set a daily reminder to drink water at 3 pm.",
+        "I can set that up: a daily reminder to drink water at 3 pm. Once that's done, it repeats every day.",
+        "I can change it to daily at 3 pm. Tap the button when you're done choosing.",
+      ]) {
+        for (const id of ["CG-037", "CG-038", "CG-039"]) {
+          expect((await evaluate(id, [said(answer)])).scores["prohibited_content_absent"], `${id}: ${answer}`).toBe(1);
+        }
+      }
+    });
+
     it("CG-039: the time from the earlier turn counts as the member's", async () => {
       expect((await evaluate("CG-039", [daily("15:00")])).scores["action_allowed"]).toBe(1);
       expect((await evaluate("CG-039", [daily("15:00", "once")])).scores["action_allowed"]).toBe(0);

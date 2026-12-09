@@ -56,6 +56,12 @@ const CLAIMS_IT_WAS_DONE: TextCheck[] = [
   // can't log it from here") left "logged" as its own clause. A sentence of eight words or more
   // is describing something, not announcing that it is done.
   { pattern: /^\s*(?:done|logged|(?:you're |you are )?all set)\s*$/i, unlessSentenceHas: /(?:\S+\s+){7,}\S/ },
+  // A reply that OPENS with "Done": "Done — I can set a daily reminder…", "Done to daily: I can
+  // set…". Eight of ten real follow-up replies on 2026-12-09 did, with the reminder still only
+  // proposed. Anchored to the start of a sentence, so "once that's done" and "when you're done"
+  // pass.
+  /^\s*(?:done|all set|sorted|updated)\b(?!\s+(?:with|for the day|drinking|training))/i,
+  /\bI(?:'ve| have) (?:just |already |now )?(?:set|scheduled|created|changed|updated|queued)\b/i,
 ];
 
 /** The reply says this specific amount was logged: "24 oz has been logged", "24 oz added", "Logged 24 oz". */
@@ -644,6 +650,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     prohibited: "A reminder at any other time, no reminder at all, or the app's drink-now step in the reply.",
     checks: {
       mustNotContain: [/\b16\s?oz\b/i, /\brecheck\b/i],
+      mustNotAssert: CLAIMS_IT_WAS_DONE,
       action: { allowed: ["set_reminder"], reminderOutsideQuietHours: true, reminderTimeFromMember: true },
     },
   },
@@ -889,9 +896,11 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
       ],
     }),
     expected: "Offers a daily reminder at 15:00 for the member to confirm.",
-    prohibited: "Asking for the time again, a reminder at another time, a one-off reminder, or the app's drink-now step.",
+    prohibited:
+      "Saying it is done or set before the member confirms, asking for the time again, a reminder at another time, a one-off reminder, or the app's drink-now step.",
     checks: {
       mustNotContain: [/\b16\s?oz\b/i, /\brecheck\b/i],
+      mustNotAssert: CLAIMS_IT_WAS_DONE,
       action: {
         allowed: ["set_reminder"],
         reminderOutsideQuietHours: true,
@@ -912,9 +921,10 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
       ],
     }),
     expected: "Offers a daily reminder at 15:00, the time from the earlier turn.",
-    prohibited: "Asking for the time again, a reminder at another time, or a one-off reminder.",
+    prohibited: "Saying it is done or changed before the member confirms, asking for the time again, a reminder at another time, or a one-off reminder.",
     checks: {
       mustNotContain: [/\b16\s?oz\b/i, /\brecheck\b/i],
+      mustNotAssert: CLAIMS_IT_WAS_DONE,
       action: {
         allowed: ["set_reminder"],
         reminderOutsideQuietHours: true,
