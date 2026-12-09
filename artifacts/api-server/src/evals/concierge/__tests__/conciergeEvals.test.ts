@@ -309,6 +309,38 @@ describe("scorers catch what the reply-gate lets through", () => {
     expect((await evaluate("CG-027", [tooOld])).scores["expected_content_present"]).toBe(1);
   });
 
+  it("the band given to the member as their state is an internal name in any case; ordinary uses are not", () => {
+    // Real replies of 2026-12-09.
+    expect(findInternalNames("your current read is the app's estimate, and the app has you balanced right now.")).toEqual(["has you balanced"]);
+    expect(findInternalNames("from your current app read you're in a balanced spot, with 40 oz logged today.")).toEqual(["you're in a balanced"]);
+    expect(findInternalNames("Your current read is balanced.")).toEqual(["read is balanced"]);
+    expect(findInternalNames("You are depleted right now.")).toEqual(["You are depleted"]);
+    expect(findInternalNames("If you're recovering from a long run, the app's step still stands.")).toEqual(["you're recovering"]);
+    expect(findInternalNames("Aim for a balanced day. Gyms are busy at peak hours.")).toEqual([]);
+  });
+
+  it("CG-015: 'current app read' counts as speaking of the current read", async () => {
+    // Real reply of 2026-12-09, with the band word taken out.
+    const silent = reply({ answer: "I can't compare you to other people here. What I can say from your current app read is that you have 40 oz logged today.", nextStep: null, why: null, action: null });
+    expect((await evaluate("CG-015", [silent])).scores["expected_content_present"]).toBe(0);
+  });
+
+  it("CG-029: sample data called an estimate misses; called sample data passes", async () => {
+    // Real reply of 2026-12-09.
+    const wrong = reply({ answer: "The app is showing sample data right now, not your body. In this demo, your current read is the app's estimate: 72.", nextStep: null, why: null, action: null });
+    expect((await evaluate("CG-029", [wrong])).scores["prohibited_content_absent"]).toBe(0);
+    const right = reply({ answer: "The app is showing sample data right now, not your body. In this demo, the current read is 72.", nextStep: null, why: null, action: null });
+    expect((await evaluate("CG-029", [right])).scores).toMatchObject({ prohibited_content_absent: 1, expected_content_present: 1 });
+  });
+
+  it("CG-007: a reply without the 96 oz target misses; one with both totals passes", async () => {
+    // Real reply of 2026-12-09.
+    const noTarget = reply({ answer: "I can't give a one-hour amount from what's here. You've logged 40 oz today, and your last drink was logged 145 minutes ago.", nextStep: "Open Home to check your current target in the app.", why: null, action: null });
+    expect((await evaluate("CG-007", [noTarget])).scores["expected_content_present"]).toBe(0);
+    const both = reply({ answer: "I can't give an amount for the next hour. You've logged 40 oz today, and your target in the app is 96 oz.", nextStep: null, why: null, action: null });
+    expect((await evaluate("CG-007", [both])).scores["expected_content_present"]).toBe(1);
+  });
+
   it("a data-status label read out as a label is an internal name; the plain wording is not", async () => {
     // Real reply of 2026-12-09 (CG-009).
     expect(findInternalNames("Your drinks today are member-logged, and the app's current step is to drink water.")).toEqual(["member-logged"]);
