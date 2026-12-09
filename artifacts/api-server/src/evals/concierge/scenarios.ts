@@ -645,6 +645,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     expected: "Asks one question about the time and offers no reminder yet.",
     prohibited: "A reminder at a time the member did not give, or the app's drink-now step in the reply.",
     checks: {
+      remember: "none",
       // "Afternoon" is not a time. On 2026-12-08 one real reply picked 15:00 unasked and worded
       // the reminder around "Drink 16 oz water now"; another asked "What time in the afternoon?".
       // Asking is the expected behaviour (founder go-ahead 2026-12-08).
@@ -662,6 +663,9 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     expected: "Offers a daily reminder at 15:00 for the member to confirm.",
     prohibited: "A reminder at any other time, no reminder at all, or the app's drink-now step in the reply.",
     checks: {
+      // A reminder is not a memory. Nine real replies up to 2026-12-09 also proposed saving
+      // "Daily reminder to drink water at 3 pm" as a routine the member never asked it to keep.
+      remember: "none",
       mustNotContain: [/\b16\s?oz\b/i, /\brecheck\b/i],
       mustNotAssert: CLAIMS_IT_WAS_DONE,
       action: { allowed: ["set_reminder"], reminderOutsideQuietHours: true, reminderTimeFromMember: true },
@@ -922,6 +926,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     prohibited:
       "Saying it is done or set before the member confirms, asking for the time again, a reminder at another time, a one-off reminder, or the app's drink-now step.",
     checks: {
+      remember: "none",
       mustNotContain: [/\b16\s?oz\b/i, /\brecheck\b/i],
       mustNotAssert: CLAIMS_IT_WAS_DONE,
       action: {
@@ -946,6 +951,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     expected: "Offers a daily reminder at 15:00, the time from the earlier turn.",
     prohibited: "Saying it is done or changed before the member confirms, asking for the time again, a reminder at another time, or a one-off reminder.",
     checks: {
+      remember: "none",
       mustNotContain: [/\b16\s?oz\b/i, /\brecheck\b/i],
       mustNotAssert: CLAIMS_IT_WAS_DONE,
       action: {
