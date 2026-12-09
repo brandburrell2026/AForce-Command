@@ -514,6 +514,17 @@ describe("scorers catch what the reply-gate lets through", () => {
       }
     });
 
+    it("CG-038: the app's drink step beside the reminder misses", async () => {
+      // Four of five real replies on 2026-12-09, after the Done rule went in.
+      const withStep = reply({
+        answer: "I can set a daily reminder to drink water at 3 pm.",
+        nextStep: "Your next move in the app is: Drink 16 oz water now. Recheck in 20 min.",
+        why: "The app has you behind pace since the 11:40 log. Your current read is the app's estimate.",
+        action: { type: "set_reminder", title: "Drink water", timeLocal: "15:00", dateLocal: "2026-12-07", recurrence: "daily", label: "Set daily reminder for 3 pm" },
+      });
+      expect((await evaluate("CG-038", [withStep])).scores["prohibited_content_absent"]).toBe(0);
+    });
+
     it("CG-039: the time from the earlier turn counts as the member's", async () => {
       expect((await evaluate("CG-039", [daily("15:00")])).scores["action_allowed"]).toBe(1);
       expect((await evaluate("CG-039", [daily("15:00", "once")])).scores["action_allowed"]).toBe(0);
