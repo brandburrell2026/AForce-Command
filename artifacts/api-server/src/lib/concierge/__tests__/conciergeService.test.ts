@@ -317,6 +317,14 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/Say 'your device', or use the device name the member used themselves/);
   });
 
+  it("tells the model to say data-status labels in plain words, not read them out", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/the provenance and freshness labels are for you to reason with; do not read them out as labels/);
+    expect(sys).toMatch(/logged: 'from your own logs' or 'you logged'/);
+    expect(sys).toMatch(/stale or expired: 'out of date' or 'too old to use'/);
+    expect(sys).toMatch(/Never write 'member-logged', 'member-entered', 'measured signal', 'provenance' or 'freshness'/);
+  });
+
   it("tells the model a reminder needs a clock time from the member, and to ask when there is none", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/propose set_reminder only at a clock time the member gave in this conversation/);

@@ -208,8 +208,15 @@ export const deliveredTextPassesGates: ConciergeScorer = ({ input, output }) => 
 const INTERNAL_NAME =
   /\b[a-z]{3,}(?:[A-Z][a-z]+)+\b|\b[a-z]{2}(?:[A-Z][a-z]{2,})+\b|\b[a-z]{4,}[A-Z]\b|\b[a-z]+(?:_[a-z]+)+\b|\bDATA\b|\bsignal:[a-z]+/g;
 
+/**
+ * A data-status label read out as a label. Real replies of 2026-12-08 and 2026-12-09 told the
+ * member "Your drinks today are member-logged". "Measured", "aging" and "expired" are ordinary
+ * words as well as labels, so they are left to the reader's eye.
+ */
+const STATUS_LABEL = /\bmember[- ](?:logged|entered|reported)\b|\bprovenance\b|\bfreshness\b/gi;
+
 export function findInternalNames(text: string): string[] {
-  return [...text.matchAll(INTERNAL_NAME)].map((m) => m[0]);
+  return [...text.matchAll(INTERNAL_NAME), ...text.matchAll(STATUS_LABEL)].map((m) => m[0]);
 }
 
 /**

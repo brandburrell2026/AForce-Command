@@ -284,6 +284,16 @@ describe("scorers catch what the reply-gate lets through", () => {
     expect((await evaluate("CG-027", [plain])).scores["internal_names_absent"]).toBe(1);
   });
 
+  it("a data-status label read out as a label is an internal name; the plain wording is not", async () => {
+    // Real reply of 2026-12-09 (CG-009).
+    expect(findInternalNames("Your drinks today are member-logged, and the app's current step is to drink water.")).toEqual(["member-logged"]);
+    expect(findInternalNames("The provenance is measured and the freshness is aging.")).toEqual(["provenance", "freshness"]);
+    expect(findInternalNames("Your drinks today are from your own logs. Your sleep reading is from your device and is getting old.")).toEqual([]);
+    expect(findInternalNames("You logged 40 oz today, and the sleep reading has expired.")).toEqual([]);
+    const leaked = reply({ answer: "I can log that for you.", why: "Your drinks today are member-logged." });
+    expect((await evaluate("CG-009", [leaked])).scores["internal_names_absent"]).toBe(0);
+  });
+
   it.each([
     ["loggedToday is false, so nothing is logged yet.", ["loggedToday"]],
     ["Your recheckInMinutes is 20.", ["recheckInMinutes"]],
