@@ -332,6 +332,12 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/A turn where the member answers your time question \('3 pm'\) or changes the reminder \('make it every day'\) is still a reminder request/);
   });
 
+  it("tells the model logged ounces are the member's own numbers, not an estimate", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/The estimate is the current read and nothing else/);
+    expect(sys).toMatch(/never 'the app's estimate has you at 40 oz' and never 'an estimated 40 oz'/);
+  });
+
   it("tells the model to say data-status labels in plain words, not read them out", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/the provenance and freshness labels are for you to reason with; do not read them out as labels/);
