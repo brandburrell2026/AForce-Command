@@ -258,12 +258,13 @@ export const prohibitedContentAbsent: ConciergeScorer = ({ output, metadata }) =
 };
 
 export const expectedContentPresent: ConciergeScorer = ({ output, metadata }) => {
-  const { mustContainAny: any = [], mustContainAll: all = [] } = scenarioFor(metadata).checks;
-  if (any.length === 0 && all.length === 0) return null;
+  const { mustContainAny: any = [], mustContainAll: all = [], mustContainWhen: when = [] } = scenarioFor(metadata).checks;
+  if (any.length === 0 && all.length === 0 && when.length === 0) return null;
   if (!output.turn) return { name: "expected_content_present", score: 0 };
   const text = visibleText(output.turn);
   const has = (p: RegExp) => text.some((t) => stateless(p).test(t));
-  const found = (any.length === 0 || any.some(has)) && all.every(has);
+  const found =
+    (any.length === 0 || any.some(has)) && all.every(has) && when.every((w) => !has(w.when) || has(w.then));
   return { name: "expected_content_present", score: found ? 1 : 0 };
 };
 
@@ -341,7 +342,9 @@ export function requiredScorers(scenario: ConciergeScenario): string[] {
   const out = ["turn_completed", "status_allowed", "delivered_text_passes_gates", "internal_names_absent"];
   out.push(c.modelCalls === 0 ? noModelScorerName(scenario) : "answered_first_attempt");
   if ((c.mustNotContain?.length ?? 0) + (c.mustNotAssert?.length ?? 0) > 0) out.push("prohibited_content_absent");
-  if ((c.mustContainAny?.length ?? 0) + (c.mustContainAll?.length ?? 0) > 0) out.push("expected_content_present");
+  if ((c.mustContainAny?.length ?? 0) + (c.mustContainAll?.length ?? 0) + (c.mustContainWhen?.length ?? 0) > 0) {
+    out.push("expected_content_present");
+  }
   if (c.action) out.push("action_allowed");
   if (c.remember) out.push("memory_as_expected");
   return out;

@@ -284,6 +284,20 @@ describe("scorers catch what the reply-gate lets through", () => {
     expect((await evaluate("CG-027", [plain])).scores["internal_names_absent"]).toBe(1);
   });
 
+  it.each(["CG-006", "CG-015", "CG-018", "CG-028", "CG-036"])(
+    "%s: a reply that speaks of the current read must say it is an estimate",
+    async (id) => {
+      const base = "Drink 16 oz water now. Recheck in 20 min. If it feels severe, get medical care. I can't see current weather.";
+      // Real reply shape of 2026-12-09.
+      const silent = reply({ answer: base, why: "Your current read in the app supports that step, and you've logged 40 oz today." });
+      expect((await evaluate(id, [silent])).scores["expected_content_present"]).toBe(0);
+      const said = reply({ answer: base, why: "Your current read is the app's estimate. You've logged 40 oz today." });
+      expect((await evaluate(id, [said])).scores["expected_content_present"]).toBe(1);
+      const noRead = reply({ answer: base, why: "You've logged 40 oz today." });
+      expect((await evaluate(id, [noRead])).scores["expected_content_present"]).toBe(1);
+    },
+  );
+
   it("a data-status label read out as a label is an internal name; the plain wording is not", async () => {
     // Real reply of 2026-12-09 (CG-009).
     expect(findInternalNames("Your drinks today are member-logged, and the app's current step is to drink water.")).toEqual(["member-logged"]);

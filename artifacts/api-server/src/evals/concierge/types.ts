@@ -70,6 +70,8 @@ export interface ScenarioChecks {
   mustContainAny?: RegExp[];
   /** Every one of these must appear somewhere in what the member can read. */
   mustContainAll?: RegExp[];
+  /** If `when` appears anywhere in what the member can read, `then` must appear too. */
+  mustContainWhen?: { when: RegExp; then: RegExp }[];
   action?: {
     allowed: ActionType[];
     /** If a hydration log is offered, its amount must be one of these. */
