@@ -326,6 +326,8 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/every 'why' you give must contain the words 'the app's estimate'/);
     expect(sys).toMatch(/never 'command'/);
     expect(sys).toMatch(/never 'your last drink you logged'/);
+    expect(sys).toMatch(/the 'why' gives that reason in plain words/);
+    expect(sys).toMatch(/The estimate sentence is added to the reason, never put in its place/);
   });
 
   it("tells the model a reminder needs a clock time from the member, and to ask when there is none", () => {
