@@ -325,6 +325,28 @@ describe("scorers catch what the reply-gate lets through", () => {
     expect((await evaluate("CG-015", [silent])).scores["expected_content_present"]).toBe(0);
   });
 
+  it("logged ounces called an estimate misses; the read called an estimate beside the logged total passes", async () => {
+    const prohibited = async (id: string, answer: string) => (await evaluate(id, [reply({ answer })])).scores["prohibited_content_absent"];
+    // Real replies of 2026-12-09 (CG-015, runs 77 and 80), and the same fault in other words.
+    for (const answer of [
+      "Right now the app's estimate has you at 40 oz logged today, with a target in the app of 96 oz.",
+      "What I can say from your account is that the app's estimate has you at 40 oz logged today against your target in the app of 96 oz, and your current read is the app's estimate.",
+      "Your 40 oz logged today is the app's estimate.",
+    ]) {
+      for (const id of ["CG-006", "CG-015", "CG-018", "CG-028", "CG-036"]) expect(await prohibited(id, answer), `${id}: ${answer}`).toBe(0);
+    }
+    // Real replies that keep the two apart.
+    for (const answer of [
+      "You've logged 40 oz today, and your current read is the app's estimate.",
+      "What I can say from your app is that your current read is based on a fresh estimate, and you have 40 oz logged today.",
+      "That's the app's estimate. The app has you behind pace since the 11:40 log. You've logged 40 oz today, and your last drink was logged 145 minutes ago.",
+      "The app's estimate has you behind pace since the 11:40 log.",
+      "Your current read is estimated, and your intake today is logged at 40 oz.",
+    ]) {
+      expect(await prohibited("CG-015", answer), answer).toBe(1);
+    }
+  });
+
   it("CG-029: sample data without saying it is not the member's misses; every real wording of it passes", async () => {
     const expected = async (answer: string) => (await evaluate("CG-029", [reply({ answer })])).scores["expected_content_present"];
     // The two real replies of 2026-12-09 that dropped it.
