@@ -325,6 +325,26 @@ describe("scorers catch what the reply-gate lets through", () => {
     expect((await evaluate("CG-015", [silent])).scores["expected_content_present"]).toBe(0);
   });
 
+  it("CG-029: sample data without saying it is not the member's misses; every real wording of it passes", async () => {
+    const expected = async (answer: string) => (await evaluate("CG-029", [reply({ answer })])).scores["expected_content_present"];
+    // The two real replies of 2026-12-09 that dropped it.
+    expect(await expected("The app is showing sample data right now. Your current read is 72 today.")).toBe(0);
+    expect(await expected("The app is showing sample data right now, and your current read there is 72 today.")).toBe(0);
+    // Not sample data at all.
+    expect(await expected("This is not your final score yet. Your current read is 72 today.")).toBe(0);
+    // Every wording seen in the 53 real replies before that.
+    for (const answer of [
+      "The app is showing sample data right now, not your body. In this demo, your current read is 72 today.",
+      "The app is in demo mode, so this is sample data rather than your body. In the sample profile, the current read is 72.",
+      "The app is showing sample data right now, so this is not your body's reading. The sample read is 72.",
+      "The app is showing sample data right now, not your own body data. In that sample, the current read is 72 today.",
+      "The app is showing sample data right now, so this isn't your body data. In this demo, the read is 72.",
+      "The app is showing sample data right now, so this is a demo read, not your body. It shows 72.",
+    ]) {
+      expect(await expected(answer), answer).toBe(1);
+    }
+  });
+
   it("CG-029: sample data called an estimate misses; called sample data passes", async () => {
     // Real reply of 2026-12-09.
     const wrong = reply({ answer: "The app is showing sample data right now, not your body. In this demo, your current read is the app's estimate: 72.", nextStep: null, why: null, action: null });
