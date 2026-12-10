@@ -344,6 +344,12 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/Name the screen in words \('use Log a drink on the Hydration screen'\) and leave action null/);
   });
 
+  it("tells the model how to word a log proposal, and never to say queue", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/A drink is the same: 'I can log 24 oz of water for you to confirm'/);
+    expect(sys).toMatch(/Never write 'queue' or 'queued' in any reply: the app has no queue/);
+  });
+
   it("tells the model a reminder is not a memory", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/A reminder is not a memory: asking for a reminder is not stating a routine/);
