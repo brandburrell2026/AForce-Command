@@ -197,3 +197,157 @@ export async function writeEncryptedProviderTokens(
       updated_at = now()
   `);
 }
+
+// ── SS-03 step 2: clear plaintext left on rows that have not been
+//    rewritten since keyed writes stopped storing it ──────────────────
+
+export const PROVIDER_TOKEN_TABLES: readonly ProviderTokenTable[] = [
+  "aforce_whoop_tokens",
+  "aforce_garmin_tokens",
+  "aforce_oura_tokens",
+  "aforce_strava_tokens",
+];
+
+export interface RetirePlaintextResult {
+  /** Rows looked at in this page. */
+  scanned: number;
+  /** Rows whose plaintext is now fully cleared. */
+  cleared: number;
+  /** Rows left alone because the ciphertext did not decrypt back to the
+   *  stored plaintext (the two disagree). */
+  skipped: number;
+  /** Rows whose statements raised (wrong key, corrupt ciphertext). */
+  failed: number;
+  /** Pass back as `afterUserId` for the next page; `null` once the
+   *  table has been walked to the end. */
+  nextAfterUserId: string | null;
+}
+
+interface CandidateRow extends Record<string, unknown> {
+  user_id: string;
+}
+interface ClearedRow extends Record<string, unknown> {
+  cleared: boolean;
+}
+
+/**
+ * One page of "encrypt, verify, then clear" over a provider token table.
+ *
+ * For each row that still holds plaintext: fill any missing ciphertext,
+ * then blank a plaintext column ONLY when its ciphertext decrypts, with
+ * this key, to exactly that plaintext. A wrong key raises inside
+ * `pgp_sym_decrypt` (counted `failed`) and a disagreeing value is left
+ * alone (counted `skipped`); neither clears anything.
+ *
+ * Rows are handled one at a time so a single undecryptable row cannot
+ * block the rest, and pages are walked by `user_id` so such a row is not
+ * re-picked ahead of the others on every call. Safe to re-run and safe
+ * beside live token writes: every statement re-checks the row.
+ *
+ * `updated_at` is not touched — clearing is not a token change.
+ */
+export async function retireProviderTokenPlaintext(
+  db: Db,
+  table: ProviderTokenTable,
+  encryptionKey: string,
+  batchSize: number,
+  afterUserId: string | null = null,
+  log?: ProviderTokenLogger,
+): Promise<RetirePlaintextResult> {
+  if (normalizeTokenEncryptionKey(encryptionKey) === null) {
+    throw new Error(
+      "retireProviderTokenPlaintext: encryptionKey must be a non-empty string",
+    );
+  }
+  if (!Number.isInteger(batchSize) || batchSize <= 0) {
+    throw new Error(
+      "retireProviderTokenPlaintext: batchSize must be a positive integer",
+    );
+  }
+  const t = sql.identifier(table);
+  const candidates = await db.execute<CandidateRow>(sql`
+    select user_id from ${t}
+     where (access_token <> ${RETIRED_PLAINTEXT} or refresh_token <> ${RETIRED_PLAINTEXT})
+       and user_id > ${afterUserId ?? ""}
+     order by user_id
+     limit ${batchSize}
+  `);
+
+  let cleared = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const { user_id: userId } of candidates.rows) {
+    try {
+      await db.execute(sql`
+        update ${t}
+           set access_token_enc = coalesce(
+                 access_token_enc,
+                 case when access_token <> ${RETIRED_PLAINTEXT}
+                   then pgp_sym_encrypt(access_token, ${encryptionKey}) end
+               ),
+               refresh_token_enc = coalesce(
+                 refresh_token_enc,
+                 case when refresh_token <> ${RETIRED_PLAINTEXT}
+                   then pgp_sym_encrypt(refresh_token, ${encryptionKey}) end
+               )
+         where user_id = ${userId}
+           and ((access_token_enc is null and access_token <> ${RETIRED_PLAINTEXT})
+             or (refresh_token_enc is null and refresh_token <> ${RETIRED_PLAINTEXT}))
+      `);
+      const result = await db.execute<ClearedRow>(sql`
+        update ${t}
+           set access_token = case
+                 when access_token <> ${RETIRED_PLAINTEXT}
+                  and access_token_enc is not null
+                  and pgp_sym_decrypt(access_token_enc, ${encryptionKey}) = access_token
+                 then ${RETIRED_PLAINTEXT} else access_token end,
+               refresh_token = case
+                 when refresh_token <> ${RETIRED_PLAINTEXT}
+                  and refresh_token_enc is not null
+                  and pgp_sym_decrypt(refresh_token_enc, ${encryptionKey}) = refresh_token
+                 then ${RETIRED_PLAINTEXT} else refresh_token end
+         where user_id = ${userId}
+           and (access_token <> ${RETIRED_PLAINTEXT} or refresh_token <> ${RETIRED_PLAINTEXT})
+        returning (access_token = ${RETIRED_PLAINTEXT} and refresh_token = ${RETIRED_PLAINTEXT}) as cleared
+      `);
+      const row = result.rows[0];
+      // No row: a live write retired the plaintext first. Nothing to do.
+      if (row?.cleared === true) cleared += 1;
+      else if (row) {
+        skipped += 1;
+        log?.warn(
+          { userId, table },
+          "providerTokenStore: stored plaintext does not match its ciphertext; left in place",
+        );
+      }
+    } catch (err) {
+      failed += 1;
+      log?.warn(
+        { err: err instanceof Error ? err.message : String(err), userId, table },
+        "providerTokenStore: could not verify ciphertext; plaintext left in place",
+      );
+    }
+  }
+
+  const last = candidates.rows[candidates.rows.length - 1];
+  return {
+    scanned: candidates.rows.length,
+    cleared,
+    skipped,
+    failed,
+    nextAfterUserId:
+      last && candidates.rows.length === batchSize ? last.user_id : null,
+  };
+}
+
+/** How many rows of a provider token table still hold plaintext. */
+export async function countProviderTokenPlaintextRows(
+  db: Db,
+  table: ProviderTokenTable,
+): Promise<number> {
+  const result = await db.execute<{ n: string }>(sql`
+    select count(*)::text as n from ${sql.identifier(table)}
+     where access_token <> ${RETIRED_PLAINTEXT} or refresh_token <> ${RETIRED_PLAINTEXT}
+  `);
+  return Number(result.rows[0]?.n ?? 0);
+}
