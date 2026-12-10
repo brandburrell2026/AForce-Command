@@ -36,9 +36,6 @@ function makeSocialRollup(): NonNullable<ScoreEngineOutput['social']> {
     drinkCount: 2,
     hangoverRisk: { level: 'LOW', score: 0, reasons: [] } as never,
     alcoholMultiplier: 1.2,
-    bac: { value: 0.04, range: [0.03, 0.05], trend: 'rising', confidence: 'med' } as never,
-    impairment: { level: 'ELEVATED', label: 'Elevated', color: '#FFA01E' } as never,
-    transportation: { show: false, title: '', body: '' } as never,
     recoveryCapacity: {
       score: 72,
       band: 'stable',

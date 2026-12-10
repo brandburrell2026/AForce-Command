@@ -2,8 +2,8 @@
  * services/recoveryCapacity.ts
  *
  * Recovery Capacity Score — the AForce replacement for the BAC /
- * impairment math that previously lived in `bacEstimationService.ts`
- * and `legalSafetyService.ts`.
+ * impairment math that previously lived in the blood-alcohol and
+ * transport-safety services (both deleted, stop-ship SS-05).
  *
  * Per the master update spec:
  *
