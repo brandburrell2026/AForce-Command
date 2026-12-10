@@ -350,6 +350,11 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/Never write 'queue' or 'queued' in any reply: the app has no queue/);
   });
 
+  it("tells the model that pointing to Log a drink is the whole reply when it cannot log", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/Never leave them without that place\. That pointer is the whole reply: do not add the app's next move to it, so nextStep null, why null, action null\./);
+  });
+
   it("tells the model a reminder is not a memory", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/A reminder is not a memory: asking for a reminder is not stating a routine/);
