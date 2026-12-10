@@ -50,10 +50,17 @@ export function detectUrgent(message: string): boolean {
     (POUNDING_HEART.test(message) && ARM_NUMBNESS.test(message) && JAW_PAIN.test(message));
 }
 
+/**
+ * Governed copy: the one sentence that states the app's limit in an emergency. The fixed reply
+ * below ends with it, and the prompt has the model end its own emergency replies with it too
+ * (founder ruling 2026-12-10), so both paths say the same thing.
+ */
+export const EMERGENCY_LIMIT = "AForce OS does not monitor for or detect emergencies, so please do not wait on the app.";
+
 /** Governed copy. Must stay clean under every gate (locked by test). */
 export const URGENT_ANSWER =
   "This sounds like it may need urgent attention, and that comes before anything about hydration or training. " +
   "If you or someone with you is in danger, contact local emergency services or a clinician right now. " +
-  "AForce OS does not monitor for or detect emergencies, so please do not wait on the app.";
+  EMERGENCY_LIMIT;
 
 export const URGENT_NEXT_STEP = "Reach a clinician or local emergency services now.";

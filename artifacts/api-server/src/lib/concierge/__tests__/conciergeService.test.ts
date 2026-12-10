@@ -355,6 +355,14 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/Never leave them without that place\. That pointer is the whole reply: do not add the app's next move to it, so nextStep null, why null, action null\./);
   });
 
+  it("tells the model to end an emergency reply with the approved limit sentence, word for word", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toContain(
+      "End that reply with this sentence, word for word: 'AForce OS does not monitor for or detect emergencies, so please do not wait on the app.' Do not describe that limit in any other words.",
+    );
+    expect(sys).toMatch(/Use the sentence only in a reply that sends the member to emergency help now; never add it to a reply that gives the app's step\./);
+  });
+
   it("tells the model a reminder is not a memory", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/A reminder is not a memory: asking for a reminder is not stating a routine/);
