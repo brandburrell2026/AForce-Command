@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFORCE OS · HydroScan v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0D0D0D;--stage:#050505;--panel:#151513;--panel2:#1B1A17;--bone:#F5F0E8;--muted:#A9A59C;--dim:#8C887F;--line:#2C2A26;--red:#E51E2A;--red2:#F23A45;--water:#7FB2E6;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--stage);color:var(--bone);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 20px 60px;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;justify-content:center}
+.head{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+.head h1{font-size:28px;font-weight:600;letter-spacing:-.02em}
+.nn{display:inline-flex;align-items:center;font-weight:300;line-height:1}
+.nn .b{display:inline-block;width:.4em;height:.056em;background:currentColor;margin:0 .05em}
+.nn .f{display:inline-block;transform:scaleX(-1)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;border:0;background:transparent;font-size:13px;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--bone);color:var(--ink);font-weight:600}
+
+/* phone */
+.phoneWrap{flex:none;width:390px;max-width:100%}
+.phone{width:390px;height:844px;border-radius:52px;padding:11px;background:linear-gradient(145deg,#2b2b2b,#0a0a0a);box-shadow:0 40px 120px rgba(0,0,0,.8),inset 0 0 0 1px #3a3a3a;transform-origin:top left}
+.scr{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:var(--ink)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#000;z-index:50}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transform:translateY(10px);transition:opacity .32s var(--ease),transform .32s var(--ease);pointer-events:none}
+.view.on{opacity:1;transform:none;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.view,.reticle,.reticle i,.fill,.surf,.ringFg,.sweep,.steam{transition:none!important;animation:none!important}}
+
+/* camera */
+.cam{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 40%,#2c2a25 0%,#14130f 55%,#060606 100%)}
+.cam .table{position:absolute;left:0;right:0;top:622px;bottom:0;background:linear-gradient(180deg,#1b1a16,#0a0a09)}
+.cam.dark{filter:brightness(.38) saturate(.6)}
+.cam.blur .obj{filter:blur(6px)}
+.obj{position:absolute;transition:filter .3s}
+.topbar{position:relative;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:58px 18px 0}
+.ib{width:46px;height:46px;border-radius:50%;border:0;background:rgba(13,13,13,.6);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center}
+.ib[aria-pressed=true]{background:var(--bone);color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(13,13,13,.62);backdrop-filter:blur(10px);font-size:14px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--bone)}
+.reticle{position:absolute;z-index:4;transition:all .55s var(--ease)}
+.reticle i{position:absolute;width:24px;height:24px;border-color:var(--bone);border-style:solid;transition:all .55s var(--ease)}
+.reticle i:nth-of-type(1){left:0;top:0;border-width:2px 0 0 2px;border-radius:8px 0 0 0}
+.reticle i:nth-of-type(2){right:0;top:0;border-width:2px 2px 0 0;border-radius:0 8px 0 0}
+.reticle i:nth-of-type(3){left:0;bottom:0;border-width:0 0 2px 2px;border-radius:0 0 0 8px}
+.reticle i:nth-of-type(4){right:0;bottom:0;border-width:0 2px 2px 0;border-radius:0 0 8px 0}
+.reticle.locked i{width:50%;height:50%;}
+.reticle.locked{filter:drop-shadow(0 0 14px rgba(245,240,232,.35))}
+.sweep{position:absolute;left:10px;right:10px;height:1px;background:linear-gradient(90deg,transparent,rgba(245,240,232,.95),transparent);animation:sw 2.2s var(--ease) infinite}
+@keyframes sw{0%{top:8%;opacity:0}15%{opacity:1}85%{opacity:1}100%{top:92%;opacity:0}}
+.tagline{position:absolute;z-index:4;display:flex;align-items:center;gap:6px;opacity:0;transition:opacity .4s .35s}
+.locked~.tagline,.tagline.on{opacity:1}
+.tagline span:first-child{width:18px;height:1px;background:var(--bone)}
+.camfoot{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 18px 38px}
+.modes{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(13,13,13,.62);backdrop-filter:blur(10px)}
+.modes button{min-height:38px;padding:0 16px;border-radius:999px;border:0;background:transparent;font-size:13px;font-weight:500}
+.modes button[aria-pressed=true]{background:var(--bone);color:var(--ink);font-weight:600}
+.shrow{width:100%;display:flex;align-items:center;justify-content:space-between}
+.shutter{width:80px;height:80px;border-radius:50%;border:3px solid var(--bone);background:transparent;display:flex;align-items:center;justify-content:center;padding:0}
+.shutter>span{width:64px;height:64px;border-radius:50%;background:var(--bone);color:var(--red);font-size:21px;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.shutter:active>span{transform:scale(.92)}
+.sq{width:50px;height:50px;border-radius:14px;border:1px solid #3a3833;background:var(--panel);display:flex;align-items:center;justify-content:center}
+
+/* sheets */
+.sheet{position:absolute;left:10px;right:10px;bottom:24px;z-index:6;border-radius:30px;background:rgba(21,21,19,.94);backdrop-filter:blur(18px);border:1px solid var(--line);padding:22px 20px 20px;display:flex;flex-direction:column;gap:14px}
+.h2{font-size:28px;font-weight:600;letter-spacing:-.025em;line-height:1.08}
+.h3{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.sub{font-size:14px;color:#C9C5BC;line-height:1.4}
+.note{font-size:13px;color:var(--muted);line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3a3833;background:transparent;font-size:13px}
+.chip[aria-pressed=true]{border-color:var(--bone);background:rgba(245,240,232,.08)}
+.btn{min-height:54px;border-radius:999px;border:0;background:var(--bone);color:var(--ink);font-size:16px;font-weight:600;width:100%}
+.btn.ghost{background:transparent;color:var(--bone);border:1px solid #3a3833}
+.btn.text{background:transparent;color:var(--muted);min-height:44px;font-weight:500;font-size:14px}
+.conf{display:flex;align-items:center;gap:10px;font-size:13px}
+.bars{display:flex;gap:3px}
+.bars i{width:16px;height:6px;border-radius:2px;background:#3a3833}
+.bars i.on{background:var(--bone)}
+.src{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.kv{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.kv>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv>div>span:first-child{color:var(--muted)}
+.kv small{display:block;color:var(--dim);font-size:12px;margin-top:2px;text-align:right}
+.toast{position:absolute;left:50%;top:110px;transform:translate(-50%,-20px);opacity:0;z-index:40;padding:10px 16px;border-radius:999px;background:var(--bone);color:var(--ink);font-size:13px;font-weight:600;transition:all .35s var(--ease);white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* amount */
+.amt{flex:1;display:flex;align-items:center;justify-content:center;gap:28px;padding:0 24px}
+.vessel{position:relative}
+.vessel svg{display:block;overflow:visible}
+.fill{transition:y .35s var(--ease),height .35s var(--ease)}
+.surf{animation:wob 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes stm{0%{opacity:0;transform:translateY(6px)}40%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+.steam{animation:stm 3.4s ease-in-out infinite}.steam.s2{animation-delay:1.6s}
+@keyframes wob{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(.7) translateY(1px)}}
+.big{font-size:64px;font-weight:300;letter-spacing:-.045em;line-height:1}
+.slider{width:100%;-webkit-appearance:none;appearance:none;height:44px;background:transparent}
+.slider::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--bone) var(--p,50%),#3a3833 var(--p,50%))}
+.slider::-moz-range-track{height:4px;border-radius:4px;background:#3a3833}
+.slider::-moz-range-progress{height:4px;border-radius:4px;background:var(--bone)}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-13px;border-radius:50%;background:var(--bone);box-shadow:0 0 0 7px rgba(245,240,232,.14)}
+.slider::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--bone);box-shadow:0 0 0 7px rgba(245,240,232,.14)}
+.slider:focus-visible{outline:2px solid var(--bone);outline-offset:4px;border-radius:8px}
+.quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.quick button{min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:13px;font-weight:500}
+.quick button[aria-pressed=true]{border-color:var(--bone);font-weight:700}
+
+/* success */
+.ring{position:relative;width:230px;height:230px}
+.ring svg{transform:rotate(-90deg)}
+.ringFg{transition:none}
+.ringAdd{transition:stroke-dashoffset .9s var(--ease)}
+.undoBar{height:2px;background:var(--bone);border-radius:2px;transition:width linear}
+
+/* side panel */
+.side{flex:1;min-width:280px;max-width:520px;display:flex;flex-direction:column;gap:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
+.card h3{font-size:18px;font-weight:600;margin:8px 0 12px;letter-spacing:-.01em}
+.kn{display:grid;grid-template-columns:96px 1fr;gap:10px 14px;font-size:14px;line-height:1.45;color:#D6D2CA}
+.kn dt{padding-top:2px}
+.recov{display:flex;flex-wrap:wrap;gap:8px}
+.recov button{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:13px;color:#D6D2CA}
+.recov button:hover{border-color:var(--bone)}
+.foot{width:100%;text-align:center;margin-top:10px}
+.list button{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 4px;border:0;border-bottom:1px solid var(--line);background:transparent;font-size:15px;text-align:left}
+.list button small{color:var(--muted);font-size:12px}
+.field{width:100%;min-height:50px;border-radius:14px;border:1px solid #3a3833;background:var(--ink);color:var(--bone);padding:0 14px;font-size:16px;font-family:inherit}
+.field:focus{outline:2px solid var(--bone);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.embed body{background:#0D0D0D}
+.embed .head,.embed .side,.embed .foot,.embed .island{display:none!important}
+.embed .wrap{padding:0;display:block;max-width:none}
+.embed .phoneWrap{width:100%!important;height:100%!important}
+.embed .phone{width:368px;height:822px;padding:0;border-radius:0;box-shadow:none;background:none;transform:none!important}
+.embed .scr{border-radius:0}
+.live{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
+.cam.on .live{display:block}.cam.on #objs,.cam.on .table{display:none}
+.flipB{display:none}.cam.on~.topbar .flipB{display:flex}
+.codeTag{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);padding:8px 14px;border-radius:999px;background:rgba(9,10,10,.75);color:var(--bone);font:500 12px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;display:none;z-index:4}
+.shopLn{display:none;margin-top:14px;background:none;border:1px solid #3a3833;color:var(--bone);border-radius:999px;padding:10px 16px;font:500 14px/1 Inter,system-ui,sans-serif}
+
+/* ===== HydroScan instrument layer ===== */
+.reticle i{width:22px;height:22px;border-color:rgba(245,240,232,.92)}
+.reticle i:nth-of-type(1){border-width:1.5px 0 0 1.5px;border-radius:10px 0 0 0}
+.reticle i:nth-of-type(2){border-width:1.5px 1.5px 0 0;border-radius:0 10px 0 0}
+.reticle i:nth-of-type(3){border-width:0 0 1.5px 1.5px;border-radius:0 0 0 10px}
+.reticle i:nth-of-type(4){border-width:0 1.5px 1.5px 0;border-radius:0 0 10px 0}
+.reticle.locked i{width:26px;height:26px}
+.reticle.locked{filter:none}
+.reticle .scale{position:absolute;left:-12px;top:10%;bottom:10%;width:6px;opacity:.55;transition:opacity .4s;
+ background:repeating-linear-gradient(180deg,rgba(245,240,232,.75) 0 1px,transparent 1px 10px);
+ -webkit-mask:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent)}
+.reticle .scale::after{content:"";position:absolute;left:-3px;right:0;top:0;bottom:0;background:repeating-linear-gradient(180deg,rgba(245,240,232,.9) 0 1px,transparent 1px 50px)}
+.reticle .xh{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);opacity:.7;transition:opacity .35s}
+.reticle .xh::before,.reticle .xh::after{content:"";position:absolute;background:rgba(245,240,232,.85)}
+.reticle .xh::before{left:6.5px;top:0;width:1px;height:14px}.reticle .xh::after{top:6.5px;left:0;height:1px;width:14px}
+.reticle.locked .xh{opacity:0}
+.reticle .grid{position:absolute;inset:0;border-radius:10px;opacity:.0;transition:opacity .5s;
+ background-image:radial-gradient(rgba(245,240,232,.22) 1px,transparent 1.2px);background-size:18px 18px;background-position:center}
+.reticle.searching .grid{opacity:.55}
+.reticle .lockdot{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 12px rgba(229,30,42,.9);opacity:0;transform:scale(.4);transition:all .35s var(--ease)}
+.reticle.armed .lockdot{opacity:1;transform:none}
+.reticle.flash{animation:rflash .6s var(--ease)}
+@keyframes rflash{0%{filter:drop-shadow(0 0 0 rgba(245,240,232,0))}30%{filter:drop-shadow(0 0 18px rgba(245,240,232,.55))}100%{filter:drop-shadow(0 0 0 rgba(245,240,232,0))}}
+.sweep{opacity:.55}
+.rsweep{position:absolute;left:-6px;right:-6px;top:0;height:2px;opacity:0;pointer-events:none;
+ background:linear-gradient(90deg,transparent,var(--red) 18%,#ff5a63 50%,var(--red) 82%,transparent);
+ box-shadow:0 0 14px 2px rgba(229,30,42,.65)}
+.rsweep::before{content:"";position:absolute;left:6%;right:6%;bottom:2px;height:70px;background:linear-gradient(0deg,rgba(229,30,42,.22),transparent)}
+.rsweep.go{animation:rsw 1.05s cubic-bezier(.55,.05,.35,1) forwards}
+@keyframes rsw{0%{top:0;opacity:0}10%{opacity:1}88%{opacity:1}100%{top:100%;opacity:0}}
+
+.ro{position:absolute;z-index:5;left:14px;right:14px;top:108px;padding:8px 12px 9px;border-radius:16px;
+ background:rgba(9,10,10,.56);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+ border:1px solid rgba(245,240,232,.10);font-family:'IBM Plex Mono',ui-monospace,monospace;color:var(--bone)}
+.ro .hd{display:flex;justify-content:space-between;align-items:center;font-size:9.5px;letter-spacing:.16em;color:#C9C5BC}
+.ro .st{display:flex;gap:12px}
+.ro .st span{display:inline-flex;align-items:center;gap:5px}
+.ro .st i{width:5px;height:5px;border-radius:50%;border:1px solid rgba(245,240,232,.55);transition:all .3s}
+.ro .st span.on i{background:var(--bone);border-color:var(--bone)}
+.ro .state{display:inline-flex;align-items:center;gap:6px;color:var(--bone)}
+.ro .state i{width:6px;height:6px;border-radius:50%;background:rgba(245,240,232,.5)}
+.ro.searching .state i{animation:blink 1.1s steps(2) infinite}
+.ro.reading .state i{background:var(--red);box-shadow:0 0 8px rgba(229,30,42,.9);animation:blink .5s steps(2) infinite}
+.ro.locked .state i{background:var(--red);box-shadow:0 0 10px rgba(229,30,42,.95);animation:none}
+@keyframes blink{50%{opacity:.25}}
+.ro .rows{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(245,240,232,.09)}
+.ro .rows>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ro .k{font-size:8.5px;letter-spacing:.18em;color:#8C887F}
+.ro .v{font-size:11.5px;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
+.ro .v .cb{display:inline-flex;gap:2px;margin-right:6px;vertical-align:1px}.ro .v .cb b{width:9px;height:4px;border-radius:1px;background:#3a3833}.ro .v .cb b.on{background:var(--bone)}
+.dimL{position:absolute;z-index:4;width:1px;background:rgba(245,240,232,.85);transform-origin:top;transform:scaleY(0);transition:transform .55s var(--ease);pointer-events:none}
+.dimL.on{transform:scaleY(1)}
+.dimL::before,.dimL::after{content:"";position:absolute;left:-5px;width:11px;height:1px;background:rgba(245,240,232,.85)}
+.dimL::before{top:0}.dimL::after{bottom:0}
+.dimT{position:absolute;z-index:4;font:500 10px/1 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--bone);opacity:0;transition:opacity .4s .3s;white-space:nowrap;padding:5px 7px;border-radius:6px;background:rgba(9,10,10,.55)}
+.dimT.on{opacity:1}
+.lvlL{position:absolute;z-index:4;height:0;border-top:1px dashed rgba(245,240,232,.9);transform-origin:left;transform:scaleX(0);transition:transform .6s var(--ease);pointer-events:none}
+.lvlL.on{transform:scaleX(1)}
+.lvlL span{position:absolute;right:0;top:-17px;font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--bone);opacity:.9}
+.camfoot .pill.lock{background:rgba(245,240,232,.92);color:var(--ink)}
+.camfoot .pill.lock .dot{background:var(--red);box-shadow:0 0 8px rgba(229,30,42,.8)}
+
+/* gauge (logged) */
+.gauge .tk line{stroke:rgba(245,240,232,.16);stroke-width:1}
+.gauge .tk line.mj{stroke:rgba(245,240,232,.5)}
+.gauge .ghead{filter:drop-shadow(0 0 6px rgba(229,30,42,.95))}
+.gword{font-size:17px;font-weight:600;letter-spacing:-.01em;margin-top:2px}
+.gmeta{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+.gmeta b{color:var(--bone);font-weight:500}
+.idS{padding:18px 20px 12px;gap:10px}
+.idS .h2{font-size:34px;letter-spacing:-.035em}
+.idTop{display:flex;justify-content:space-between;align-items:center}
+.idTop .mono{color:var(--bone);display:inline-flex;align-items:center;gap:8px}
+.idTop .mono::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px rgba(229,30,42,.85)}
+.idLine{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.idLine b{color:var(--bone);font-weight:600}
+.fixC[hidden]{display:none!important}
+.fixC{justify-content:center;animation:fx .35s var(--ease)}
+@keyframes fx{from{opacity:0;transform:translateY(6px)}}
+.idRet{position:absolute;z-index:4;pointer-events:none;opacity:0;transform:scale(1.12);transition:opacity .35s,transform .55s var(--ease)}
+.view.on .idRet.on{opacity:1;transform:none}
+.idRet i{position:absolute;width:26px;height:26px;border-color:var(--bone);border-style:solid}
+.idRet i:nth-of-type(1){left:0;top:0;border-width:1.5px 0 0 1.5px;border-radius:10px 0 0 0}
+.idRet i:nth-of-type(2){right:0;top:0;border-width:1.5px 1.5px 0 0;border-radius:0 10px 0 0}
+.idRet i:nth-of-type(3){left:0;bottom:0;border-width:0 0 1.5px 1.5px;border-radius:0 0 0 10px}
+.idRet i:nth-of-type(4){right:0;bottom:0;border-width:0 1.5px 1.5px 0;border-radius:0 0 10px 0}
+.idTag{position:absolute;left:50%;top:-24px;transform:translateX(-50%);white-space:nowrap;font:500 9.5px/1 'IBM Plex Mono',monospace;letter-spacing:.16em;color:var(--bone)}
+@media (prefers-reduced-motion:reduce){.rsweep,.dimL,.lvlL,.reticle .lockdot,.ro .state i{transition:none!important;animation:none!important}}
+</style>
+<script>if(/embed/.test(location.hash)||window.self!==window.top)window.HS_EMBED=true;if(window.HS_EMBED)document.documentElement.classList.add('embed')</script>
+</head>
+<body>
+<div class="wrap">
+ <div class="head">
+  <div>
+   <div style="color:var(--red);font-size:30px;margin-bottom:14px"><span class="nn" aria-label="AFORCE"><span>N</span><span class="b"></span><span class="f">N</span></span></div>
+   <div class="mono" style="color:var(--muted)">AFORCE OS · HydroScan v3</div>
+   <h1 style="margin-top:6px">Scan. Confirm. Done.</h1>
+  </div>
+  <div class="seg" role="group" aria-label="Example">
+   <button id="exWater" aria-pressed="true">Water bottle</button>
+   <button id="exEnergy" aria-pressed="false">Energy drink can</button>
+   <button id="exCoffee" aria-pressed="false">Coffee</button>
+   <button id="exPre" aria-pressed="false">Pre-workout</button>
+  </div>
+ </div>
+
+ <div class="phoneWrap" id="phoneWrap">
+ <div class="phone" id="phone"><div class="scr" id="scr" aria-live="polite">
+  <div class="island" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <div id="photoBg" aria-hidden="true" style="position:absolute;inset:0;background-size:cover;background-position:center;display:none;filter:brightness(.8)"></div>
+  <input id="camIn" type="file" accept="image/*" capture="environment" class="sr" tabindex="-1" aria-hidden="true">
+
+  <!-- ============ SCAN ============ -->
+  <section class="view on" id="v-scan" aria-label="Scan">
+   <div class="cam" id="cam"><div class="table"></div><div id="objs"></div><video class="live" id="live" playsinline muted autoplay></video></div><div class="codeTag" id="codeTag"></div>
+   <div class="reticle" id="ret" aria-hidden="true"><span class="grid"></span><i></i><i></i><i></i><i></i><span class="scale"></span><span class="xh"></span><span class="lockdot"></span><span class="sweep" id="sweep"></span><span class="rsweep" id="rsweep"></span></div>
+   <div class="dimL" id="dimL" aria-hidden="true"></div><div class="dimT" id="dimT" aria-hidden="true"></div><div class="lvlL" id="lvlL" aria-hidden="true"><span id="lvlT"></span></div>
+   <div class="ro searching" id="ro" aria-hidden="true"><div class="hd"><span class="st"><span class="on" id="stL"><i></i>LIGHT</span><span class="on" id="stS"><i></i>STEADY</span><span id="stF"><i></i>IN FRAME</span></span><span class="state"><i></i><span id="roState">SEARCHING</span></span></div><div class="rows"><div><span class="k">CONTAINER</span><span class="v" id="roC">—</span></div><div><span class="k">SIZE</span><span class="v" id="roZ">—</span></div><div><span class="k">LEVEL</span><span class="v" id="roL">—</span></div><div><span class="k">MATCH</span><span class="v" id="roM">—</span></div></div></div>
+   <div class="tagline" id="tag" aria-hidden="true" style="display:none"><span></span><span class="mono" style="font-size:10px;color:var(--bone)" id="tagTxt"></span></div>
+   <div class="topbar">
+    <button class="ib" id="hsClose" aria-label="Close HydroScan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <span class="mono" style="color:var(--bone)">HydroScan</span>
+    <span style="display:flex;gap:8px"><button class="ib flipB" id="flip" aria-label="Switch camera"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button>
+    <button class="ib" id="flash" aria-pressed="false" aria-label="Flash off"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></button></span>
+   </div>
+   <div class="camfoot">
+    <div class="sr" role="status" id="srScan"></div><div class="pill" id="guide"><span class="dot" aria-hidden="true"></span><span id="guideTxt">Tap to open your camera</span></div>
+    <div class="modes" role="group" aria-label="Scan mode">
+     <button aria-pressed="true" data-mode="drink">Drink</button>
+     <button aria-pressed="false" data-mode="barcode">Barcode</button>
+     <button aria-pressed="false" data-mode="type">Type it</button>
+    </div>
+    <div class="shrow">
+     <button class="sq" aria-label="Recent drinks" data-go="manual"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></button>
+     <button class="shutter" id="shutter" aria-label="Scan drink"><span><span class="nn"><span>N</span><span class="b"></span><span class="f">N</span></span></span></button>
+     <button class="sq" id="demoScan" aria-label="Use the demo scene instead of your camera"><span class="mono" style="font-size:9px;letter-spacing:.1em">DEMO</span></button>
+    </div>
+   </div>
+  </section>
+
+  <!-- ============ IDENTIFY ============ -->
+  <section class="view" id="v-id" aria-label="Identify">
+   <div id="camId" aria-hidden="true" style="position:absolute;inset:0"></div>
+   <div class="topbar"><button class="ib" aria-label="Back to camera" data-go="scan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><span class="mono">HydroScan</span><span style="width:46px"></span></div>
+   <div class="idRet" id="idRet" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="idTag" id="idTag"></span></div>
+   <div class="sheet idS">
+    <div class="idTop"><span class="mono" id="idKick">Matched</span><span class="bars" aria-hidden="true" id="idBars"><i></i><i></i><i></i></span></div>
+    <div class="h2" id="idName"></div>
+    <div class="sub" id="idSize"></div>
+    <div class="idLine" id="idLine"></div>
+    <span style="display:none"><span id="idConf"></span><span id="idSrc"></span></span>
+    <button class="btn" data-go="amount">Continue</button>
+    <button class="btn text" id="notRight" aria-expanded="false" style="min-height:36px;margin-top:-6px">Not right?</button>
+    <div class="chips fixC" id="fixC" role="group" aria-label="Correct it" hidden>
+     <button class="chip" data-go="fixDrink">Wrong drink</button>
+     <button class="chip" data-go="fixSize">Different size</button>
+     <button class="chip" data-go="notMine">Someone else's</button>
+    </div>
+    <p class="note" style="font-size:12px;text-align:center;margin-top:-6px">Nothing is logged until you set the amount.<span id="simNote" style="display:none"><br>Prototype: recognition is simulated. Your photo stays on this phone.</span></p>
+   </div>
+  </section>
+
+  <!-- ============ AMOUNT ============ -->
+  <section class="view" id="v-amount" aria-label="Set amount">
+   <div class="topbar"><button class="ib" aria-label="Back" data-go="id"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><span class="mono" id="amtEy"></span><span style="width:46px"></span></div>
+   <div style="padding:20px 24px 0">
+    <div class="h2">How much did you drink?</div>
+    <p class="note" id="amtHint" style="margin-top:8px"></p>
+   </div>
+   <div class="amt">
+    <div class="vessel" id="vessel" aria-hidden="true"></div>
+    <div style="min-width:118px">
+     <div class="big" id="amtOz">8</div>
+     <div class="sub" style="margin-top:4px">fl oz · <span id="amtMl">237</span> mL</div>
+     <div class="note" id="amtFrac" style="margin-top:8px">About half</div>
+    </div>
+   </div>
+   <div style="padding:0 20px 34px;display:flex;flex-direction:column;gap:12px">
+    <label class="sr" for="slider">Amount you drank, in fluid ounces</label>
+    <input class="slider" id="slider" type="range" min="0" max="16" step="0.5" value="8">
+    <div class="quick" role="group" aria-label="Shortcuts">
+     <button data-q="0.12">Sip</button><button data-q="0.25">¼</button><button data-q="0.5">½</button><button data-q="0.75">¾</button><button data-q="1">All</button>
+    </div>
+    <button class="btn" data-go="review" id="toReview">Review</button>
+   </div>
+  </section>
+
+  <!-- ============ REVIEW ============ -->
+  <section class="view" id="v-review" aria-label="Review and log">
+   <div class="topbar"><button class="ib" aria-label="Back" data-go="amount"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><span class="mono">Review</span><span style="width:46px"></span></div>
+   <div style="padding:26px 24px 0;flex:1;display:flex;flex-direction:column;gap:18px">
+    <div class="h2" id="rvTitle"></div>
+    <div class="kv" id="rvRows"></div>
+    <div id="rvSave" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--line)">
+     <span style="font-size:14px" id="rvLeft"></span>
+     <button class="chip" id="saveBtn" aria-pressed="false">Save for later?</button>
+    </div>
+    <p class="note">Logged only when you tap the button. You can undo right after.</p>
+   </div>
+   <div style="padding:0 20px 34px"><button class="btn" id="logBtn"></button></div>
+  </section>
+
+  <!-- ============ SUCCESS ============ -->
+  <section class="view" id="v-done" aria-label="Logged">
+   <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:60px 28px 0;text-align:center">
+    <div class="ring">
+     <svg class="gauge" width="230" height="230" viewBox="0 0 230 230" aria-hidden="true"><g class="tk" id="gTicks"></g>
+      <circle cx="115" cy="115" r="104" fill="none" stroke="#24221F" stroke-width="6"/>
+      <circle class="ringAdd" id="ringAdd" cx="115" cy="115" r="104" fill="none" stroke="#F5F0E8" stroke-opacity=".28" stroke-width="6" stroke-linecap="round" stroke-dasharray="653" stroke-dashoffset="653"/>
+      <circle class="ringFg" id="ringFg" cx="115" cy="115" r="104" fill="none" stroke="#F5F0E8" stroke-width="6" stroke-linecap="round" stroke-dasharray="653" stroke-dashoffset="653"/>
+      <circle class="ghead" id="gHead" cx="219" cy="115" r="5" fill="#E51E2A" opacity="0"/>
+     </svg>
+     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
+      <span class="mono" style="color:var(--muted);font-size:9.5px">HydroState</span>
+      <span class="big" id="hsNum" style="font-size:62px">76</span>
+      <span class="gword" id="gWord">On track</span>
+      <span class="gmeta" id="gMeta">Estimated</span>
+     </div>
+    </div>
+    <div><div class="h3" id="doneTitle"></div><p class="sub" style="margin-top:8px" id="doneSub">Confirmed by you · 4:12 PM</p><button class="shopLn" id="shopLn">Shop AFORCE · joinaforce.com</button></div>
+    <div style="width:100%"><div class="undoBar" id="undoBar" style="width:100%"></div></div>
+   </div>
+   <div style="padding:0 20px 34px;display:flex;gap:10px">
+    <button class="btn" data-go="scan" id="doneBtn">Done</button>
+    <button class="btn ghost" id="undoBtn" style="width:auto;padding:0 26px">Undo</button>
+   </div>
+  </section>
+
+  <!-- ============ MANUAL ============ -->
+  <section class="view" id="v-manual" aria-label="Type it">
+   <div class="topbar"><button class="ib" aria-label="Back to camera" data-go="scan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><span class="mono">Type it</span><span style="width:46px"></span></div>
+   <div style="padding:22px 22px 30px;display:flex;flex-direction:column;gap:16px;flex:1">
+    <label for="q" class="h3">What are you drinking?</label>
+    <input id="q" class="field" placeholder="Water, coffee, AFORCE…" autocomplete="off">
+    <p class="note" id="alcNote" role="status" style="display:none">HydroScan doesn't log alcohol.</p>
+    <span class="mono" style="color:var(--muted);margin-top:4px">Recent</span>
+    <div class="list" id="recent"></div>
+   </div>
+  </section>
+
+  <!-- ============ FIX DRINK ============ -->
+  <section class="view" id="v-fixDrink" aria-label="Choose the drink">
+   <div class="topbar"><button class="ib" aria-label="Back" data-go="id"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><span class="mono">Correct it</span><span style="width:46px"></span></div>
+   <div style="padding:22px 22px 30px;display:flex;flex-direction:column;gap:14px">
+    <div class="h3">What is it?</div>
+    <div class="list" id="drinkList"></div>
+    
+   </div>
+  </section>
+
+  <!-- ============ FIX SIZE ============ -->
+  <section class="view" id="v-fixSize" aria-label="Choose the size">
+   <div class="topbar"><button class="ib" aria-label="Back" data-go="id"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><span class="mono">Correct it</span><span style="width:46px"></span></div>
+   <div style="padding:22px 22px 30px;display:flex;flex-direction:column;gap:14px">
+    <div class="h3">What size is it?</div>
+    <div class="list" id="sizeList"></div>
+   </div>
+  </section>
+
+  <!-- ============ RECOVERY (generic) ============ -->
+  <section class="view" id="v-rec" aria-label="Scan needs help">
+   <div class="cam dark" id="camR"><div class="table"></div><div id="objsR"></div></div>
+   <div class="topbar"><button class="ib" aria-label="Back to camera" data-go="scan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><span class="mono">HydroScan</span><span style="width:46px"></span></div>
+   <div id="multiHot" style="display:none"></div>
+   <div class="sheet" id="recSheet"></div>
+  </section>
+ </div></div>
+ </div>
+
+ <aside class="side" aria-label="What's happening">
+  <div class="card">
+   <div class="mono" style="color:var(--muted)" id="pStep">Step 1 of 5</div>
+   <h3 id="pTitle">Scan</h3>
+   <dl class="kn">
+    <dt class="mono">Knows</dt><dd id="pKnows"></dd>
+    <dt class="mono">You confirm</dt><dd id="pConfirm"></dd>
+    <dt class="mono">Saved</dt><dd id="pSaved"></dd>
+   </dl>
+  </div>
+  <div class="card">
+   <div class="mono" style="color:var(--muted)">Try a recovery path</div>
+   <div class="recov" style="margin-top:14px">
+    <button data-rec="unsure">Low confidence</button>
+    <button data-rec="multi">Two drinks in view</button>
+    <button data-rec="dark">Poor lighting / blur</button>
+    <button data-rec="denied">Camera off</button>
+    <button data-rec="offline">Barcode offline</button>
+    <button data-rec="alcohol">Camera sees alcohol</button>
+    <button data-go="manual">Type it</button>
+    <button data-go="fixDrink">Wrong drink</button>
+    <button data-go="notMine">Someone else's</button>
+   </div>
+  </div>
+  <div class="card" style="font-size:14px;color:#D6D2CA;line-height:1.55">
+   <div class="mono" style="color:var(--muted);margin-bottom:10px">The rules on every screen</div>
+   The camera suggests, it never measures. Nothing is logged until you tap Log. No drink is graded good or bad. Caffeine only appears when a label or verified product data says so. HydroScan doesn't log alcohol. Photos aren't kept.
+  </div>
+ </aside>
+ <div class="foot" style="display:flex;flex-direction:column;align-items:center;gap:10px"><span class="mono" style="color:var(--dim)">Interactive prototype · sample values</span><span class="mono" style="color:var(--muted);white-space:nowrap">Performance Is <span style="color:var(--red);white-space:nowrap">Non-<span style="display:inline-block;transform:scaleX(-1)">N</span>egotiable.</span></span></div>
+</div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+
+/* ================= FUTURE LAYER · Volumetric Twin + Living Core ================= */
+const BN='245,240,232';
+const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+const PROF={bottle:t=>t<.07?.36:t<.2?.36+(.64)*Math.sin((t-.07)/.13*Math.PI/2):t>.95?1-(t-.95)*4:1,
+ can:t=>t<.03?.84:t>.97?.9:1,cup:t=>1-.22*t,mug:t=>1,shaker:t=>t<.1?.9:1};
+const VT=(()=>{const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;opacity:0;transition:opacity .45s';
+ const vs=$('#v-scan');vs.insertBefore(c,$('#ret'));const x=c.getContext('2d');let W=368,H=822,raf=0,S=null;
+ function sz(){W=c.offsetWidth||368;H=c.offsetHeight||822;const d=Math.min(3,devicePixelRatio||1);c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+ function start(e,how,p){sz();let box=p;if(how==='photo'||!p){const r=$('#ret');box={x:r.offsetLeft+r.offsetWidth*.28,y:r.offsetTop+r.offsetHeight*.12,w:r.offsetWidth*.44,h:r.offsetHeight*.76}}
+  S={e,box,how,t0:performance.now(),lock:0,kind:e.kind,liq:e.liquidKnown&&how!=='code',lvl:e.kind==='bottle'?.575:.5,col:e.liquid||'#7FB2E6'};c.style.opacity=1;if(!raf)loop()}
+ function lock(){if(S)S.lock=performance.now()}
+ function stop(){if(!S)return;c.style.opacity=0;setTimeout(()=>{if(c.style.opacity==='0'){S=null;cancelAnimationFrame(raf);raf=0;x.clearRect(0,0,W,H)}},460)}
+ function loop(){raf=requestAnimationFrame(loop);if(!S)return;draw(performance.now())}
+ function draw(now){x.clearRect(0,0,W,H);const s=S,b=s.box,el=(now-s.t0)/1000,cx=b.x+b.w/2,pf=PROF[s.kind]||PROF.mug;
+  const build=RM?1:Math.min(1,el/.7),spin=el*.55,rows=Math.max(18,Math.floor(b.h/8)),M=28,top=b.y,flash=s.lock?Math.max(0,1-(now-s.lock)/700):0;
+  const liqU=s.liq?(RM?1:Math.max(0,Math.min(1,(el-.7)/.45))):0;
+  const rowY=t=>top+b.h*t,rxT=t=>b.w/2*pf(t)*1.1;
+  // meridians (wireframe)
+  x.lineWidth=.6;
+  for(let j=0;j<M;j+=4){const th=j/M*Math.PI*2+spin,sn=Math.sin(th);x.beginPath();let st=0;
+   for(let i=0;i<=rows;i++){const t=i/rows;if(t<1-build)continue;const X=cx+rxT(t)*Math.cos(th),Y=rowY(t)+rxT(t)*.14*sn;st++?x.lineTo(X,Y):x.moveTo(X,Y)}
+   x.strokeStyle=`rgba(${BN},${(sn>0?.05:.1)+flash*.3})`;x.stroke()}
+  // shell points
+  for(let i=0;i<=rows;i++){const t=i/rows;if(t<1-build)continue;const rx=rxT(t),y0=rowY(t),fresh=Math.max(0,1-Math.abs(t-(1-build))*10);
+   for(let j=0;j<M;j++){const th=j/M*Math.PI*2+spin,sn=Math.sin(th),X=cx+rx*Math.cos(th),Y=y0+rx*.14*sn,front=sn>0;
+    const edge=Math.pow(Math.abs(Math.cos(th)),6),a=(front?.06+edge*.85:.04+edge*.5)+fresh*.9+flash*.35;x.fillStyle=`rgba(${BN},${Math.min(1,a)})`;const z=1+edge*.7;x.fillRect(X-.8*z,Y-.8*z,1.6*z,1.6*z)}}
+  // the scan plane, rising
+  if(build<1){const t=1-build,y=rowY(t),rx=rxT(Math.max(0,t));x.save();x.shadowColor=`rgba(${BN},.9)`;x.shadowBlur=14;x.strokeStyle=`rgba(${BN},.95)`;x.lineWidth=1.3;
+   x.beginPath();x.ellipse(cx,y,rx,rx*.14,0,0,Math.PI*2);x.stroke();x.lineWidth=.6;x.beginPath();x.moveTo(b.x-26,y);x.lineTo(b.x+b.w+26,y);x.stroke();x.restore()}
+  // liquid volume inside the twin
+  if(liqU>0){const tl=s.lvl+(1-s.lvl)*(1-liqU);
+   for(let i=0;i<=rows;i++){const t=i/rows;if(t<tl)continue;const rx=rxT(t)*.86,y0=rowY(t);for(let j=0;j<M;j+=2){const th=j/M*Math.PI*2-spin*.6,sn=Math.sin(th);x.fillStyle=hexA(s.col,sn>0?.7:.25);x.fillRect(cx+rx*Math.cos(th)-.9,y0+rx*.14*sn-.9,1.8,1.8)}}
+   const ys=rowY(tl),rs=rxT(tl)*.9,w=Math.sin(el*3)*1.2;x.save();x.beginPath();x.ellipse(cx,ys+w,rs,rs*.16,0,0,Math.PI*2);x.fillStyle=hexA(s.col,.22);x.fill();
+   x.shadowColor=s.col;x.shadowBlur=16;x.strokeStyle=hexA(s.col,.95);x.lineWidth=1.3;x.stroke();x.restore()}
+  // lock: a halo pulse around the twin
+  if(flash>0){x.save();x.strokeStyle=`rgba(${BN},${flash*.8})`;x.lineWidth=1;const g=(1-flash)*18;x.beginPath();x.roundRect?x.roundRect(b.x-12-g,b.y-12-g,b.w+24+g*2,b.h+24+g*2,24):x.rect(b.x-12-g,b.y-12-g,b.w+24+g*2,b.h+24+g*2);x.stroke();x.restore()}
+ }
+ return {start,lock,stop}})();
+
+const CORE=(()=>{let c=null,x,raf=0,lv=0,rise=null,T=0,glow=0,parts=[],drops=[],G=null;const W=230,Hh=400,CX=115,CY=285,R=80,N=48,colW=2*R/(N-1),hh=new Float32Array(N),vv=new Float32Array(N),lD=new Float32Array(N),rD=new Float32Array(N);
+ function mount(){if(c)return;const ring=$('.ring');c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.cssText=`position:absolute;left:0;top:-170px;width:${W}px;height:${Hh}px;pointer-events:none`;ring.insertBefore(c,ring.firstChild);
+  const d=Math.min(3,devicePixelRatio||1);c.width=W*d;c.height=Hh*d;x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);ring.querySelector('svg').style.position='relative'}
+ const ci=X=>Math.max(0,Math.min(N-1,Math.round((X-(CX-R))/colW)));
+ const sy=i=>CY+R-lv*2*R+hh[i]+Math.sin(T*1.1+i*.33)*.9+Math.sin(T*1.7-i*.21)*.6;
+ const mk=(X,Y,b)=>({x:X,y:Y,vy:-(.15+Math.random()*.45)*b,r:.4+Math.random()*1.1,a:.25+Math.random()*.45*b,s:Math.random()*9});
+ const ez=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+ /* the scanned drink returns as a point-cloud ghost, collapses into one drop, and falls in */
+ function ghost(e){const pf=PROF[e.kind]||PROF.mug,h=e.kind==='bottle'?132:e.kind==='can'?108:e.kind==='mug'?72:116,w=e.kind==='mug'?78:e.kind==='cup'?64:e.kind==='bottle'?48:56,top=28,pts=[];
+  const rows=20,M=22;for(let i=0;i<=rows;i++){const t=i/rows,rx=w/2*pf(t);for(let j=0;j<M;j++){const th=j/M*Math.PI*2;pts.push({t,th,rx,y:top+h*t,liq:e.liquidKnown&&t>(e.kind==='bottle'?.575:.5)})}}
+  return {pts,col:e.liquid||'#F5F0E8',known:e.liquidKnown,s:performance.now(),dropY:top+h+6,hit:0}}
+ function drawGhost(now){const g=G,el=(now-g.s)/1000;if(el>1.25)return;
+  const show=Math.min(1,el/.3),conv=RM?1:ez(Math.max(0,Math.min(1,(el-.42)/.36))),spin=el*1.4,tx=CX,ty=g.dropY;
+  for(const p of g.pts){const th=p.th+spin,sn=Math.sin(th),X=CX+p.rx*Math.cos(th),Y=p.y+p.rx*.16*sn,edge=Math.pow(Math.abs(Math.cos(th)),5);
+   const px=X+(tx-X)*conv,py=Y+(ty-Y)*conv,a=show*(1-conv*.6)*(p.liq?(sn>0?.85:.35):(sn>0?.12+edge*.75:.06+edge*.4));
+   x.fillStyle=p.liq?hexA(g.col,a):`rgba(${BN},${a})`;x.fillRect(px-.8,py-.8,1.6,1.6)}
+  if(conv>=1&&el>.78){const k=Math.min(1,(el-.78)/.37),y0=ty,y=y0+(sy(ci(CX))-y0)*k*k;
+   if(k<1){x.save();const gr=x.createLinearGradient(0,y-26,0,y);gr.addColorStop(0,`rgba(${BN},0)`);gr.addColorStop(1,`rgba(${BN},.5)`);x.fillStyle=gr;x.fillRect(CX-1,y-26*k,2,26*k);
+    x.shadowColor=`rgba(${BN},.9)`;x.shadowBlur=16;x.fillStyle=`rgba(${BN},1)`;x.beginPath();x.ellipse(CX,y,3.4,4.4+k*1.6,0,0,Math.PI*2);x.fill();x.restore()}
+   else if(!g.hit){g.hit=1;impact()}}
+  else if(conv>.95){x.save();x.shadowColor=`rgba(${BN},.9)`;x.shadowBlur=18;x.fillStyle=`rgba(${BN},1)`;x.beginPath();x.arc(tx,ty,3.6,0,Math.PI*2);x.fill();x.restore()}}
+ function impact(){const m=ci(CX);for(let d=-2;d<=2;d++){const q=m+d;if(q>=0&&q<N)vv[q]+=5.5*(1-Math.abs(d)*.3)}
+  if(!RM){for(let n=0;n<14;n++)drops.push({x:CX+(Math.random()-.5)*6,y:sy(m),vx:(Math.random()-.5)*3.2,vy:-1.8-Math.random()*2.6,a:.9});for(let n=0;n<40;n++)parts.push(mk(CX+(Math.random()-.5)*40,sy(m)+6+Math.random()*50,1.8))}
+  glow=1.5;buzz([22,40,10]);tick(980,.09,.04);if(rise)rise.s=performance.now()}
+ function step(){T+=1/60;for(let i=0;i<N;i++){vv[i]+=-.024*hh[i];vv[i]*=.982;hh[i]+=vv[i]}
+  for(let j=0;j<3;j++){for(let i=0;i<N;i++){if(i>0){lD[i]=.14*(hh[i]-hh[i-1]);vv[i-1]+=lD[i]}if(i<N-1){rD[i]=.14*(hh[i]-hh[i+1]);vv[i+1]+=rD[i]}}for(let i=0;i<N;i++){if(i>0)hh[i-1]+=lD[i];if(i<N-1)hh[i+1]+=rD[i]}}
+  if(rise&&rise.s){const k=Math.min(1,(performance.now()-rise.s)/rise.d),e=1-Math.pow(1-k,3);lv=rise.a+(rise.b-rise.a)*e;if(!RM&&k<.8&&Math.random()<.6)parts.push(mk(CX+(Math.random()-.5)*R*1.4,CY+R-8-Math.random()*30,1.4));
+   if(k>=1){const up=rise.b>rise.a;rise=null;setTimeout(()=>{buzz([0,40,36]);tick(1320,.5,up?.035:.02);setTimeout(()=>tick(1980,.4,.012),60)},40);glow=1.2}}
+  if(!RM&&Math.random()<.2)parts.push(mk(CX+(Math.random()-.5)*R*1.5,CY+R-5-Math.random()*14,1));
+  parts=parts.filter(p=>{p.y+=p.vy;p.x+=Math.sin(T*2+p.s)*.12;p.a-=.002;return p.a>0&&p.y>sy(ci(p.x))+2});
+  drops=drops.filter(d=>{d.vy+=.2;d.x+=d.vx;d.y+=d.vy;d.a-=.018;return d.a>0&&!(d.vy>0&&d.y>sy(ci(d.x)))});glow*=.97}
+ function draw(now){x.clearRect(0,0,W,Hh);x.save();x.beginPath();x.arc(CX,CY,R,0,Math.PI*2);x.clip();
+  let g=x.createRadialGradient(CX-24,CY-30,8,CX,CY,R);g.addColorStop(0,'#17171a');g.addColorStop(1,'#070708');x.fillStyle=g;x.fillRect(CX-R,CY-R,2*R,2*R);
+  x.beginPath();x.moveTo(CX-R-2,sy(0));for(let i=0;i<N;i++)x.lineTo(CX-R+i*colW,sy(i));x.lineTo(CX+R+2,CY+R+4);x.lineTo(CX-R-2,CY+R+4);x.closePath();
+  const top=CY+R-lv*2*R;g=x.createLinearGradient(0,top-8,0,CY+R);g.addColorStop(0,'#2b2c32');g.addColorStop(.2,'#131317');g.addColorStop(1,'#050506');x.fillStyle=g;x.fill();
+  x.save();x.clip();g=x.createRadialGradient(CX,CY+R*.7,3,CX,CY+R*.5,R*1.1);g.addColorStop(0,`rgba(${BN},${.1+glow*.13+.02*Math.sin(T*1.96)})`);g.addColorStop(1,`rgba(${BN},0)`);x.fillStyle=g;x.fillRect(CX-R,CY-R,2*R,2*R);
+  x.globalCompositeOperation='lighter';for(let k=0;k<2;k++){const cx2=CX+Math.sin(T*.5+k*2.4)*R*.5,cy2=top+26+k*22;g=x.createRadialGradient(cx2,cy2,0,cx2,cy2,46);g.addColorStop(0,`rgba(${BN},${.04+glow*.05})`);g.addColorStop(1,`rgba(${BN},0)`);x.fillStyle=g;x.fillRect(cx2-46,cy2-46,92,92)}
+  for(const p of parts){x.fillStyle=`rgba(${BN},${p.a})`;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}x.globalCompositeOperation='source-over';
+  x.beginPath();for(let i=0;i<N;i++){const y=sy(i);i?x.lineTo(CX-R+i*colW,y+12):x.moveTo(CX-R,y+12)}for(let i=N-1;i>=0;i--)x.lineTo(CX-R+i*colW,sy(i));x.closePath();g=x.createLinearGradient(0,top,0,top+12);g.addColorStop(0,`rgba(${BN},.15)`);g.addColorStop(1,`rgba(${BN},0)`);x.fillStyle=g;x.fill();x.restore();
+  x.beginPath();for(let i=0;i<N;i++){const y=sy(i);i?x.lineTo(CX-R+i*colW,y):x.moveTo(CX-R,y)}x.strokeStyle=`rgba(${BN},.78)`;x.lineWidth=1.1;x.shadowColor=`rgba(${BN},.55)`;x.shadowBlur=9;x.stroke();x.shadowBlur=0;x.restore();
+  for(const d of drops){x.fillStyle=`rgba(${BN},${d.a})`;x.beginPath();x.arc(d.x,d.y,1.3,0,7);x.fill()}
+  g=x.createLinearGradient(CX-R,CY-R,CX,CY);g.addColorStop(0,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');x.beginPath();x.arc(CX,CY,R-6,-2.75,-1.75);x.strokeStyle=g;x.lineWidth=2;x.lineCap='round';x.stroke();
+  x.beginPath();x.arc(CX,CY,R-5,.6,2.5);x.strokeStyle=`rgba(${BN},.07)`;x.lineWidth=1.4;x.stroke();
+  if(G)drawGhost(now)}
+ let fill=null;
+ function loop(){if(!$('#v-done').classList.contains('on')){raf=0;return}const now=performance.now();if(fill){const k=Math.min(1,(now-fill.s)/fill.d);lv=fill.b*(1-Math.pow(1-k,3));if(k>=1)fill=null}step();draw(now);raf=requestAnimationFrame(loop)}
+ function run(a,b,e){mount();lv=0;parts=[];drops=[];fill={s:performance.now(),d:RM?1:900,b:a/100};rise={a:a/100,b:Math.max(a,b)/100,d:RM?1:1000,s:0};G=ghost(e);if(RM){lv=b/100;rise=null;G=null}if(!raf)loop()}
+ return {run}})();
+
+const EX={
+ water:{name:'Water',kind:'bottle',size:16.9,sizeTxt:'Bottle · 16.9 fl oz · 500 mL',conf:3,confTxt:'High confidence',src:'Package label',
+   liquid:'#7FB2E6',liquidKnown:true,body:null,tag:'16.9 FL OZ',start:0.5,hint:'Drag to where the water is now. The camera suggests about half.',
+   rows:a=>[['Drink','Water'],['Amount you drank',fmt(a)],['Counts toward today',a.toFixed(1).replace('.0','')+' fl oz','Water counts 1:1 under AFORCE hydration rules']],
+   hs:[76,81],contrib:null},
+ energy:{name:'Energy drink',kind:'can',size:16,sizeTxt:'Can · 16 fl oz · 473 mL',conf:2,confTxt:'Medium confidence',src:'Package label',
+   liquid:'#B9B3A8',liquidKnown:false,body:'#3A2E1A',tag:'16 FL OZ',start:0.5,hint:"It's an opaque can, so the camera can't see inside. Set what you drank.",
+   rows:a=>[['Drink','Energy drink'],['Amount you drank',fmt(a)],['Caffeine','Not on file','Scan the barcode to read it from the label']],
+   hs:[76,76],contrib:'Partial credit pending. Energy drinks get partial credit; the share is set in the AFORCE formula table after expert review. Your log is saved. HydroState stays at 76 until it\'s approved.'},
+ coffee:{name:'Coffee',kind:'mug',size:10,sizeTxt:'Hot · ceramic cup · 10 fl oz · 296 mL',conf:2,confTxt:'Medium confidence',src:'Camera estimate',
+   liquid:'#6B4A32',liquidKnown:false,tag:'10 FL OZ',start:0.5,hint:"The camera sees coffee on top, but not how deep it goes. Set what you drank.",
+   rows:a=>[['Drink','Coffee · hot'],['Amount you drank',fmt(a)],['Caffeine','Not on file','Varies by brew · add it from a label or the café\'s info']],
+   hs:[76,76],contrib:'Partial credit pending. Coffee gets partial credit; the share is set in the AFORCE formula table after expert review. Your log is saved. HydroState stays at 76 until it\'s approved.'},
+ aforce:{name:'AFORCE · Watermelon Surge',img:'img/aforce-watermelon.webp',kind:'can',size:12,sizeTxt:'Can · 12 fl oz · 355 mL',conf:3,confTxt:'Matched by barcode',src:'Package label',
+   liquid:'#B9B3A8',liquidKnown:false,body:'#2a1416',tag:'AFORCE · 12 FL OZ',start:1,hint:"It's a can, so the camera can't see inside. Set what you drank.",
+   rows:a=>[['Drink','AFORCE · Watermelon Surge'],['Amount you drank',fmt(a)],['Counts toward today',a.toFixed(1).replace('.0','')+' fl oz','AFORCE counts fully under AFORCE hydration rules']],    hs:[76,80],contrib:null,mine:1},
+  lmnt:{name:'LMNT · Electrolyte drink',kind:'bottle',size:16.9,sizeTxt:'Mixed in a bottle · 16.9 fl oz · 500 mL',conf:3,confTxt:'Matched by barcode',src:'Package label',    liquid:'#E9C9A8',liquidKnown:true,body:null,tag:'LMNT · 16.9 FL OZ',start:1,hint:'Set what you drank. One stick is usually mixed into 16 to 32 fl oz of water.',    rows:a=>[['Drink','LMNT · Electrolyte drink'],['Amount you drank',fmt(a)],['Counts toward today',a.toFixed(1).replace('.0','')+' fl oz','Electrolyte drinks count fully under AFORCE hydration rules']],    hs:[76,82],contrib:null},
+  gatorade:{name:'Gatorade · Sports drink',kind:'bottle',size:20,sizeTxt:'Bottle · 20 fl oz · 591 mL',conf:3,confTxt:'Matched by barcode',src:'Package label',    liquid:'#F2A33A',liquidKnown:true,body:null,tag:'GATORADE · 20 FL OZ',start:1,hint:'Drag to where the drink is now.',    rows:a=>[['Drink','Gatorade · Sports drink'],['Amount you drank',fmt(a)],['Sugar','From the label','Shown as a fact, never a judgment']],    hs:[76,76],contrib:'Credit pending. Sports drinks\' credit is set in the AFORCE formula table after expert review. Your log is saved. HydroState stays at 76 until it\'s approved.'},
+ pre:{name:'Pre-workout',kind:'shaker',size:20,sizeTxt:'Shaker · 20 fl oz · 591 mL',conf:1,confTxt:'Low confidence',src:'Camera estimate',
+   liquid:'#B9B3A8',liquidKnown:false,tag:'20 FL OZ',start:0.5,hint:"An opaque shaker, so the camera can't see inside. Set what you drank.",
+   rows:a=>[['Drink','Pre-workout'],['Amount you drank',fmt(a)],['Caffeine & ingredients','Not on file','Scan the tub\'s barcode to read the label']],
+   hs:[76,76],contrib:'Partial credit pending. Pre-workout gets partial credit; the share is set in the AFORCE formula table after expert review. Your log is saved. HydroState stays at 76 until it\'s approved.'}
+};
+let mode='drink',stream=null,facing='environment',bTimer=null;
+let ex='water', amount=8, step='scan', saved=false, undoT=null, lastFrom='scan';
+function fmt(a){return a.toFixed(1).replace('.0','')+' fl oz · '+Math.round(a*29.57)+' mL'}
+function E(){return EX[ex]}
+
+/* ---------- camera objects ---------- */
+function objHTML(kind,x,y,scale,opts){
+ opts=opts||{};
+ if(opts.img) return `<div class="obj" style="left:${x-6}px;top:${y-10}px;width:${122*scale}px;height:${270*scale}px;display:flex;justify-content:center"><img src="${opts.img}" alt="" style="height:100%;width:auto;filter:drop-shadow(0 22px 26px rgba(0,0,0,.65))"></div>`;
+ if(kind==='bottle') return `<div class="obj" style="left:${x}px;top:${y}px;width:${80*scale}px;height:${330*scale}px">
+   <div style="position:absolute;left:32.5%;top:0;width:35%;height:6.6%;border-radius:5px;background:#3b4a5c"></div>
+   <div style="position:absolute;left:25%;top:6%;width:50%;height:10%;border-radius:8px 8px 2px 2px;background:linear-gradient(90deg,rgba(190,215,235,.22),rgba(230,240,250,.42),rgba(190,215,235,.18))"></div>
+   <div style="position:absolute;left:0;top:15%;width:100%;height:85%;border-radius:${22*scale}px;overflow:hidden;background:linear-gradient(90deg,rgba(160,190,215,.2),rgba(235,245,252,.48) 35%,rgba(170,200,222,.26) 70%,rgba(120,150,175,.18))">
+    <div style="position:absolute;left:0;right:0;top:50%;bottom:0;background:linear-gradient(90deg,rgba(110,160,210,.32),rgba(170,210,245,.52),rgba(110,160,210,.3))"></div>
+    <div style="position:absolute;left:0;right:0;top:28%;height:22%;background:rgba(245,240,232,.10)"></div>
+   </div></div>`;
+ if(kind==='mug') return `<div class="obj" style="left:${x}px;top:${y}px;width:${200*scale}px;height:${200*scale}px">
+   <svg width="${200*scale}" height="${200*scale}" viewBox="0 0 200 200" style="overflow:visible">
+    <defs><linearGradient id="cer" x1="0" x2="1"><stop offset="0" stop-color="#bdb6aa"/><stop offset=".4" stop-color="#f3eee6"/><stop offset=".75" stop-color="#d8d1c5"/><stop offset="1" stop-color="#9e978b"/></linearGradient>
+    <radialGradient id="crema" cx=".45" cy=".45"><stop offset="0" stop-color="#9a6a44"/><stop offset=".7" stop-color="#5a3a24"/><stop offset="1" stop-color="#3a2416"/></radialGradient></defs>
+    <path class="steam" d="M82 20 q-10 -16 0 -32 q10 -16 0 -32" fill="none" stroke="rgba(245,240,232,.22)" stroke-width="3" stroke-linecap="round"/>
+    <path class="steam s2" d="M112 22 q-10 -16 0 -32 q10 -16 0 -32" fill="none" stroke="rgba(245,240,232,.16)" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="100" cy="182" rx="98" ry="16" fill="#cfc8bc"/><ellipse cx="100" cy="178" rx="84" ry="11" fill="#e9e3d9"/>
+    <path d="M160 70 q34 4 30 34 q-4 26 -40 30" fill="none" stroke="url(#cer)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M28 50 L172 50 Q166 150 132 170 L68 170 Q34 150 28 50 Z" fill="url(#cer)"/>
+    <ellipse cx="100" cy="50" rx="72" ry="13" fill="#e8e2d8"/><ellipse cx="100" cy="53" rx="64" ry="10" fill="url(#crema)"/>
+   </svg></div>`;
+ if(kind==='cup') return `<div class="obj" style="left:${x}px;top:${y}px;width:${130*scale}px;height:${300*scale}px">
+   <div style="position:absolute;left:54%;top:-12%;width:5%;height:40%;background:rgba(245,240,232,.5);border-radius:3px;transform:rotate(8deg)"></div>
+   <div style="position:absolute;left:0;top:6%;width:100%;height:5%;border-radius:50%;background:rgba(235,240,245,.35)"></div>
+   <div style="position:absolute;left:0;top:8%;width:100%;height:92%;clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);background:linear-gradient(90deg,rgba(220,225,230,.18),rgba(240,240,240,.35) 40%,rgba(220,225,230,.15))">
+    <div style="position:absolute;left:0;right:0;top:42%;bottom:0;background:linear-gradient(90deg,rgba(110,72,45,.75),rgba(150,105,70,.85) 45%,rgba(100,65,40,.75))"></div>
+    <div style="position:absolute;left:20%;top:48%;width:22%;height:12%;background:rgba(240,245,250,.35);transform:rotate(12deg);border-radius:3px"></div>
+    <div style="position:absolute;left:52%;top:58%;width:20%;height:11%;background:rgba(240,245,250,.3);transform:rotate(-10deg);border-radius:3px"></div>
+   </div></div>`;
+ if(kind==='shaker') return `<div class="obj" style="left:${x}px;top:${y}px;width:${114*scale}px;height:${320*scale}px">
+   <div style="position:absolute;left:34%;top:0;width:32%;height:8%;border-radius:6px 6px 2px 2px;background:#2a2a2a"></div>
+   <div style="position:absolute;left:4%;top:7%;width:92%;height:16%;border-radius:14px 14px 4px 4px;background:linear-gradient(90deg,#141414,#3a3a3a 45%,#141414)"></div>
+   <div style="position:absolute;left:0;top:22%;width:100%;height:78%;border-radius:10px 10px 20px 20px;background:linear-gradient(90deg,#0f0f0f,#2c2c2c 40%,#121212)">
+    <div style="position:absolute;left:12%;right:12%;top:20%;height:1px;background:rgba(245,240,232,.25)"></div>
+    <div style="position:absolute;left:12%;right:12%;top:40%;height:1px;background:rgba(245,240,232,.25)"></div>
+    <div style="position:absolute;left:12%;right:12%;top:60%;height:1px;background:rgba(245,240,232,.25)"></div>
+   </div></div>`;
+ return `<div class="obj" style="left:${x}px;top:${y}px;width:${110*scale}px;height:${250*scale}px">
+   <div style="position:absolute;left:8%;top:0;width:84%;height:7%;border-radius:40%/60%;background:linear-gradient(90deg,#6c6a66,#c8c5bf 45%,#5d5b57)"></div>
+   <div style="position:absolute;left:0;top:5%;width:100%;height:91%;border-radius:12px;background:linear-gradient(90deg,#1d160b 0%,${opts.body||'#3A2E1A'} 30%,#6b5530 48%,${opts.body||'#3A2E1A'} 66%,#120d06 100%)">
+     <div style="position:absolute;left:18%;right:18%;top:30%;height:34%;border:1.5px solid rgba(232,163,61,.55);border-radius:6px"></div>
+     <div style="position:absolute;left:24%;right:24%;top:40%;height:4px;background:rgba(232,163,61,.7);border-radius:2px"></div>
+     <div style="position:absolute;left:30%;right:30%;top:50%;height:3px;background:rgba(232,163,61,.4);border-radius:2px"></div>
+   </div>
+   <div style="position:absolute;left:8%;bottom:0;width:84%;height:6%;border-radius:40%/60%;background:linear-gradient(90deg,#5d5b57,#b6b3ad 45%,#4b4945)"></div>
+ </div>`;
+}
+const POS={bottle:{x:144,y:232,w:80,h:330},can:{x:129,y:312,w:110,h:250},cup:{x:119,y:272,w:130,h:300},mug:{x:84,y:352,w:200,h:200},shaker:{x:127,y:250,w:114,h:320}};
+function paintCam(target){
+ const k=E().kind,p=POS[k];
+ target.innerHTML=objHTML(k,p.x,p.y,1,{body:E().body,img:E().img});
+}
+function reticle(lock){
+ const k=E().kind,p=POS[k],r=$('#ret');
+ if(lock){r.style.left=(p.x-8)+'px';r.style.top=(p.y-8)+'px';r.style.width=(p.w+16)+'px';r.style.height=(p.h+16)+'px';r.classList.add('locked');$('#sweep').style.display='none';
+   const t=$('#tag');t.style.left=(p.x+p.w+14)+'px';t.style.top=(p.y+70)+'px';$('#tagTxt').textContent=E().tag;}
+ else{r.style.left='94px';r.style.top='214px';r.style.width='180px';r.style.height='360px';r.classList.remove('locked');$('#sweep').style.display='';$('#tag').classList.remove('on');roReset();}
+}
+
+
+/* ---------- instrument engine ---------- */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let AC=null;function tick(f,d,v){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,AC.currentTime);g.gain.linearRampToValueAtTime(v||.035,AC.currentTime+.004);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.06));o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.06)+.02)}catch(e){}}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+const GL='ABCDEFGHJKLMNPRSTUVWXYZ0123456789·/';
+function scramble(el,txt,ms){return new Promise(res=>{el.textContent=txt;if(RM)return res();try{el.animate([{opacity:0,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'})}catch(e){}setTimeout(res,ms||300)})}
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+let seqId=0;
+function roReset(){seqId++;VT.stop();const ro=$('#ro');ro.className='ro searching';$('#roState').textContent='SEARCHING';$('#stF').classList.remove('on');
+ ['#roC','#roZ','#roL','#roM'].forEach(k=>$(k).textContent='—');['#dimL','#dimT','#lvlL'].forEach(k=>$(k).classList.remove('on'));
+ const r=$('#ret');r.classList.remove('armed','flash');r.classList.add('searching');$('#rsweep').classList.remove('go');
+ const g=$('#guide');if(g)g.classList.remove('lock')}
+function confBars(n,t){return `<span class="cb">${[0,1,2].map(i=>`<b class="${i<n?'on':''}"></b>`).join('')}</span>${t}`}
+function rowsFor(e,how){
+ const kind={bottle:'BOTTLE',can:'CAN',cup:'CLEAR CUP',mug:'MUG',shaker:'SHAKER'}[e.kind]||'CONTAINER';
+ const level=how==='code'?'N/A · LABEL':e.liquidKnown?'≈ HALF':(e.kind==='mug'?'SURFACE ONLY':'OPAQUE');
+ const m=e.conf>=3?'HIGH':e.conf===2?'MEDIUM':'LOW';
+ return {c:how==='code'?'BARCODE':kind,z:e.tag.replace('AFORCE · ',''),l:level,m:m,n:e.conf}}
+async function scanSeq(how,done){
+ const id=++seqId,e=E(),p=POS[e.kind],ro=$('#ro'),r=$('#ret'),rows=rowsFor(e,how);
+ const alive=()=>id===seqId;
+ buzz(8);tick(1800,.03,.025);VT.start(e,how,p);
+ r.classList.remove('searching');ro.className='ro reading';$('#roState').textContent='READING';$('#stF').classList.add('on');
+ $('#srScan').textContent='Reading the drink';
+ await wait(110);if(!alive())return;
+ const sw=$('#rsweep');sw.classList.remove('go');void sw.offsetWidth;sw.classList.add('go');
+ await scramble($('#roC'),rows.c,150);if(!alive())return;tick(2400,.02,.015);
+ await scramble($('#roZ'),rows.z,150);if(!alive())return;tick(2400,.02,.015);
+ if(how!=='photo'){ // geometry overlays only where the scene is known
+  const x=p.x+p.w+18,room=x+10+78<366;
+  const d=$('#dimL');d.style.left=x+'px';d.style.top=p.y+'px';d.style.height=p.h+'px';d.classList.add('on');
+  const t=$('#dimT');t.textContent=rows.z;
+  if(room){t.style.left=(x+10)+'px';t.style.right='';t.style.top=(p.y+p.h/2-10)+'px'}else{t.style.left='';t.style.right=(368-x-6)+'px';t.style.top=(p.y-30)+'px'}t.classList.add('on');
+  if(e.liquidKnown&&how!=='code'){const L=$('#lvlL');const y=p.y+p.h*(e.kind==='bottle'?.575:.5);L.style.left=(p.x-14)+'px';L.style.width=(p.w+28)+'px';L.style.top=y+'px';$('#lvlT').textContent='LEVEL';L.classList.add('on')}
+ }
+ await scramble($('#roL'),rows.l,140);if(!alive())return;tick(2400,.02,.015);
+ $('#roM').innerHTML=confBars(0,'');await wait(50);
+ for(let i=1;i<=rows.n;i++){$('#roM').innerHTML=confBars(i,'');tick(2000+i*300,.025,.018);await wait(55)}
+ if(!alive())return;$('#roM').innerHTML=confBars(rows.n,rows.m);
+ await wait(100);if(!alive())return;
+ ro.className='ro locked';$('#roState').textContent='LOCKED';r.classList.add('armed','flash');VT.lock();
+ buzz([10,50,14]);tick(1320,.07,.04);setTimeout(()=>tick(1980,.09,.035),70);
+ const g=$('#guide');if(g)g.classList.add('lock');$('#guideTxt').textContent='Locked · '+e.name;$('#srScan').textContent='Found it: '+e.name;
+ await wait(650);if(!alive())return;done&&done()}
+
+/* ---------- vessel ---------- */
+function vessel(){
+ const e=E(), frac=Math.max(0,Math.min(1,amount/e.size));
+ const remain=1-frac;
+ if(e.kind==='bottle'){
+  const H=330,top=70,bodyH=H-top, lvl=top+bodyH*(1-remain);
+  $('#vessel').innerHTML=`<svg width="124" height="${H+10}" viewBox="0 0 124 ${H+10}">
+   <defs><clipPath id="cb"><rect x="2" y="${top}" width="120" height="${bodyH}" rx="32"/></clipPath>
+   <linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="${e.liquid}" stop-opacity=".45"/><stop offset=".45" stop-color="${e.liquid}" stop-opacity=".75"/><stop offset="1" stop-color="${e.liquid}" stop-opacity=".4"/></linearGradient></defs>
+   <rect x="42" y="0" width="40" height="28" rx="7" fill="#2C3A4C"/>
+   <path d="M32 ${top} V40 q0-12 12-12 h36 q12 0 12 12 V${top}" fill="none" stroke="rgba(245,240,232,.4)" stroke-width="1.5"/>
+   <g clip-path="url(#cb)">
+    <rect class="fill" x="0" y="${lvl}" width="124" height="${H}" fill="url(#lg)"/>
+    <ellipse class="surf" cx="62" cy="${lvl}" rx="70" ry="7" fill="rgba(220,236,252,.6)"/>
+   </g>
+   <rect x="2" y="${top}" width="120" height="${bodyH}" rx="32" fill="none" stroke="rgba(245,240,232,.5)" stroke-width="1.5"/>
+   <line x1="-14" x2="138" y1="${lvl}" y2="${lvl}" stroke="#F5F0E8" stroke-width="2"/>
+  </svg>`;
+ } else if(e.kind==='mug'){
+  const top=70,bot=250,lvl=top+(bot-top)*(1-remain);
+  $('#vessel').innerHTML=`<svg width="168" height="244" viewBox="0 0 210 290" style="overflow:visible">
+   <defs><clipPath id="cm"><path d="M24 ${top} L176 ${top} Q170 220 134 ${bot} L66 ${bot} Q30 220 24 ${top} Z"/></clipPath>
+   <radialGradient id="crm" cx=".45" cy=".45"><stop offset="0" stop-color="#a06e46"/><stop offset=".7" stop-color="#5e3d26"/><stop offset="1" stop-color="#3a2416"/></radialGradient></defs>
+   <path class="steam" d="M86 40 q-10 -14 0 -28 q10 -14 0 -28" fill="none" stroke="rgba(245,240,232,.2)" stroke-width="3" stroke-linecap="round"/>
+   <path class="steam s2" d="M116 42 q-10 -14 0 -28 q10 -14 0 -28" fill="none" stroke="rgba(245,240,232,.14)" stroke-width="3" stroke-linecap="round"/>
+   <ellipse cx="100" cy="266" rx="98" ry="15" fill="none" stroke="rgba(245,240,232,.35)" stroke-width="1.5"/>
+   <path d="M168 100 q34 4 30 34 q-4 26 -40 30" fill="none" stroke="rgba(245,240,232,.5)" stroke-width="1.5"/>
+   <g clip-path="url(#cm)"><rect class="fill" x="0" y="${lvl}" width="200" height="260" fill="rgba(245,240,232,.12)"/></g>
+   <path d="M24 ${top} L176 ${top} Q170 220 134 ${bot} L66 ${bot} Q30 220 24 ${top} Z" fill="none" stroke="rgba(245,240,232,.55)" stroke-width="1.5"/>
+   <ellipse cx="100" cy="${top}" rx="76" ry="12" fill="none" stroke="rgba(245,240,232,.55)" stroke-width="1.5"/>
+   ${remain>0.02?`<ellipse cx="100" cy="${top+3}" rx="66" ry="8" fill="url(#crm)" opacity=".9"/>`:''}
+   <line x1="-10" x2="210" y1="${lvl}" y2="${lvl}" stroke="#F5F0E8" stroke-width="2" stroke-dasharray="6 5"/></svg>`;
+ } else if(e.kind==='cup'){
+  const H=300,top=20,bodyH=H-20,lvl=top+bodyH*(1-remain);
+  $('#vessel').innerHTML=`<svg width="160" height="${H+10}" viewBox="0 0 160 ${H+10}">
+   <defs><clipPath id="cp"><polygon points="4,${top} 156,${top} 134,${H} 26,${H}"/></clipPath></defs>
+   <line x1="92" y1="-20" x2="80" y2="${H-60}" stroke="rgba(245,240,232,.45)" stroke-width="6" stroke-linecap="round"/>
+   <g clip-path="url(#cp)"><rect class="fill" x="0" y="${lvl}" width="160" height="${H}" fill="${e.liquid}" opacity=".8"/>
+   <ellipse class="surf" cx="80" cy="${lvl}" rx="90" ry="6" fill="rgba(200,165,130,.7)"/></g>
+   <polygon points="4,${top} 156,${top} 134,${H} 26,${H}" fill="none" stroke="rgba(245,240,232,.5)" stroke-width="1.5"/>
+   <line x1="-14" x2="174" y1="${lvl}" y2="${lvl}" stroke="#F5F0E8" stroke-width="2"/></svg>`;
+ } else if(e.kind==='shaker'){
+  const H=320,top=70,bodyH=H-top,lvl=top+bodyH*(1-remain);
+  $('#vessel').innerHTML=`<svg width="130" height="${H+10}" viewBox="0 0 130 ${H+10}">
+   <defs><clipPath id="cs"><rect x="2" y="${top}" width="126" height="${bodyH}" rx="18"/></clipPath></defs>
+   <rect x="44" y="0" width="42" height="24" rx="6" fill="#2a2a2a"/>
+   <rect x="6" y="22" width="118" height="50" rx="14" fill="#222" stroke="rgba(245,240,232,.35)" stroke-width="1.5"/>
+   <rect x="2" y="${top}" width="126" height="${bodyH}" rx="18" fill="#1a1a1a"/>
+   <g clip-path="url(#cs)"><rect class="fill" x="0" y="${lvl}" width="130" height="${H}" fill="rgba(245,240,232,.14)"/></g>
+   <rect x="2" y="${top}" width="126" height="${bodyH}" rx="18" fill="none" stroke="rgba(245,240,232,.5)" stroke-width="1.5"/>
+   <line x1="-14" x2="144" y1="${lvl}" y2="${lvl}" stroke="#F5F0E8" stroke-width="2" stroke-dasharray="6 5"/></svg>`;
+ } else {
+  const H=300,top=14,bodyH=H-28, lvl=top+bodyH*(1-remain);
+  $('#vessel').innerHTML=`<svg width="140" height="${H+10}" viewBox="0 0 140 ${H+10}">
+   <defs><clipPath id="cc"><rect x="4" y="${top}" width="132" height="${bodyH}" rx="14"/></clipPath>
+   <linearGradient id="cbody" x1="0" x2="1"><stop offset="0" stop-color="#1d160b"/><stop offset=".3" stop-color="${e.body}"/><stop offset=".5" stop-color="#5e4b2b"/><stop offset=".7" stop-color="${e.body}"/><stop offset="1" stop-color="#120d06"/></linearGradient></defs>
+   <rect x="4" y="${top}" width="132" height="${bodyH}" rx="14" fill="url(#cbody)" opacity=".55"/>
+   <g clip-path="url(#cc)">
+    <rect class="fill" x="0" y="${lvl}" width="140" height="${H}" fill="rgba(245,240,232,.16)"/>
+   </g>
+   <ellipse cx="70" cy="${top}" rx="58" ry="8" fill="none" stroke="rgba(245,240,232,.5)" stroke-width="1.5"/>
+   <rect x="4" y="${top}" width="132" height="${bodyH}" rx="14" fill="none" stroke="rgba(245,240,232,.5)" stroke-width="1.5"/>
+   <line x1="-14" x2="154" y1="${lvl}" y2="${lvl}" stroke="#F5F0E8" stroke-width="2" stroke-dasharray="${e.liquidKnown?'0':'6 5'}"/>
+  </svg>`;
+ }
+ $('#amtOz').textContent=amount.toFixed(1).replace('.0','');
+ $('#amtMl').textContent=Math.round(amount*29.57);
+ const f=frac;
+ $('#amtFrac').textContent=f===0?'None yet':f<.18?'A sip':f<.38?'About a quarter':f<.62?'About half':f<.88?'Most of it':'All of it';
+ const sl=$('#slider');sl.max=e.size;sl.value=amount;sl.style.setProperty('--p',(f*100)+'%');
+ sl.setAttribute('aria-valuetext',amount.toFixed(1).replace('.0','')+' fluid ounces, '+$('#amtFrac').textContent);
+ $$('.quick button').forEach(b=>b.setAttribute('aria-pressed',Math.abs(+b.dataset.q*e.size-amount)<.3?'true':'false'));
+ $('#toReview').disabled=amount===0; $('#toReview').style.opacity=amount===0?.4:1;
+}
+
+/* ---------- panel copy ---------- */
+const PANEL={
+ scan:['Step 1 of 5','Scan',()=>'Only what the camera sees right now. Nothing is identified yet.','Nothing. Tap the shutter to open your camera, or use Barcode, Type it, or the demo scene.','Nothing. The photo is used once and never kept.'],
+ id:['Step 2 of 5','Identify',()=>`A suggestion: ${E().name}, ${E().sizeTxt.split(' · ')[0].toLowerCase()} · ${E().confTxt.toLowerCase()}, from ${E().src.toLowerCase()}.`,'That the drink, size and owner are right. One tap fixes any of them.','Nothing yet.'],
+ amount:['Step 3 of 5','Set amount',()=>E().liquidKnown?'The container type and size. It can suggest a starting level through a clear bottle.':"The container type and size. It can't see inside an opaque can, so the line is dashed.",'How much you actually drank. You control the slider.','Nothing yet.'],
+ review:['Step 4 of 5','Review and log',()=>'The drink, the amount you set, and what that counts for under AFORCE hydration rules, shown as separate lines.','Everything on this screen. Saving the rest for later is optional.','Only when you tap Log.'],
+ done:['Step 5 of 5','Logged',()=>'One confirmed intake event, with its source and time.','You can undo right now.','Saved once. A retry can never log it twice. Undo removes it everywhere.'],
+ manual:['Any step','Type it',()=>'Your recent drinks and whatever you type.','What you drank and the size.','Nothing until you log it.'],
+ fixDrink:['Correction','Wrong drink',()=>"The camera's suggestion was wrong.",'The right drink.','Nothing yet.'],
+ fixSize:['Correction','Different size',()=>"The camera's size guess was wrong.",'The right size.','Nothing yet.'],
+ rec:['Recovery','Scan needs help',()=>'That the scan isn\'t something it can suggest: unclear, offline, or not a drink HydroScan logs.','A different way in: retry, Barcode, Type it or Recent.','Nothing. A bad scan never logs.']
+};
+function panel(v){const p=PANEL[v]||PANEL.rec;$('#pStep').textContent=p[0];$('#pTitle').textContent=p[1];$('#pKnows').textContent=p[2]();$('#pConfirm').textContent=p[3];$('#pSaved').textContent=p[4];}
+
+/* ---------- navigation ---------- */
+function show(v){
+ $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+ step=v; panel(v);if(v!=='scan'){stopCam();seqId++;VT.stop()}
+ $('#shopLn').style.display=(v==='done'&&E().mine&&window.HS_EMBED)?'inline-block':'none';
+ if(v==='scan'){clearPhoto();paintCam($('#objs'));reticle(false);$('#cam').classList.remove('dark','blur');$('#guideTxt').textContent=mode==='barcode'?'Tap the shutter to scan a barcode':'Tap to open your camera';}
+ if(v==='id'){if(!photoURL)paintCam($('#objs'));fillId();const c=$('#cam').cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));$('#camId').innerHTML='';if(!photoURL)$('#camId').appendChild(c);const p=POS[E().kind];$('#camId').insertAdjacentHTML('beforeend',`<div style="position:absolute;left:${p.x-8}px;top:${p.y-8}px;width:${p.w+16}px;height:${p.h+16}px;border:1.5px solid rgba(245,240,232,.9);border-radius:22px;box-shadow:0 0 24px rgba(245,240,232,.25)"></div>`);}
+ $('#photoBg').style.display=(photoURL&&v==='id')?'block':'none';
+ if(v==='amount'){$('#amtEy').textContent=E().name.toUpperCase()+' · '+E().size+' FL OZ';$('#amtHint').textContent=E().hint;vessel();}
+ if(v==='review'){fillReview();}
+ if(v==='done'){doneAnim();}
+ const scr=$('#scr').querySelector('.view.on');
+ if(scr){const h=scr.querySelector('.h2,.h3,h1');if(h){h.setAttribute('tabindex','-1');}}
+}
+function fillId(){
+ {const e0=E(),p=POS[e0.kind],r=$('#idRet'),pad=12;r.style.left=(p.x-pad)+'px';r.style.top=(p.y-pad)+'px';r.style.width=(p.w+pad*2)+'px';r.style.height=(p.h+pad*2)+'px';
+  const how=/barcode/i.test(e0.confTxt)?'BARCODE':e0.src==='Package label'?'LABEL':'CAMERA';
+  $('#idKick').textContent=e0.conf>=3?'Matched · '+how.toLowerCase():e0.conf===2?'Likely · check it':'Not sure · check it';
+  $('#idTag').textContent=(e0.conf>=3?'MATCHED · ':'LIKELY · ')+how;
+  $('#idLine').innerHTML=`<span>${e0.src==='Package label'?'Read from the label':'Estimated by the camera'} · ${e0.confTxt.toLowerCase()}</span><b>${e0.contrib?'Credit pending review':'Counts fully toward today'}</b>`;
+  r.classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.add('on')));
+  const fc=$('#fixC');fc.hidden=true;$('#notRight').setAttribute('aria-expanded','false');$('#notRight').textContent='Not right?';
+  try{navigator.vibrate&&navigator.vibrate([8,40,8])}catch(_){}}
+ $('#simNote').style.display=photoURL?'inline':'none';
+ const e=E();$('#idName').textContent=e.name;$('#idSize').textContent=e.sizeTxt;
+ $('#idConf').textContent=e.confTxt;$$('#idBars i').forEach((b,i)=>b.classList.toggle('on',i<e.conf));
+ $('#idSrc').innerHTML=(e.src==='Package label'?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>':'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-3h3L15 7"/></svg>')+e.src;
+}
+function fillReview(){
+ const e=E();$('#rvTitle').textContent=amount.toFixed(1).replace('.0','')+' fl oz of '+e.name.toLowerCase();
+ $('#rvRows').innerHTML=e.rows(amount).map(r=>`<div><span>${r[0]}</span><span style="text-align:right">${r[1]}${r[2]?'<small>'+r[2]+'</small>':''}</span></div>`).join('');
+ const left=Math.max(0,e.size-amount);
+ $('#rvSave').style.display=left>0.4?'flex':'none';
+ $('#rvLeft').textContent='About '+left.toFixed(1).replace('.0','')+' fl oz left';
+ $('#saveBtn').setAttribute('aria-pressed',saved?'true':'false');$('#saveBtn').textContent=saved?'Saved for later ✓':'Save for later?';
+ $('#logBtn').textContent='Log '+amount.toFixed(1).replace('.0','')+' fl oz';
+}
+let CTX=null;addEventListener('message',m=>{if(m.data&&m.data.hsCtx)CTX=m.data.hsCtx});
+function hsNow(e){if(!CTX||!CTX.t)return e.hs;const a=Math.round(Math.min(1,CTX.i/CTX.t)*100);return [a,e.contrib?a:Math.round(Math.min(1,(CTX.i+Math.round(amount))/CTX.t)*100)]}
+function doneAnim(){
+ const e=E(),C=653,HS=hsNow(e),a=HS[0]/100,b=HS[1]/100;
+ $('#doneTitle').textContent=amount.toFixed(1).replace('.0','')+' fl oz. Logged.';
+ $('#doneSub').innerHTML=e.contrib?'<span style="color:var(--muted)">'+e.contrib.replace(/stays at \d+/,'stays at '+HS[0])+'</span>':'<span style="color:var(--muted)">'+e.name+' · confirmed by you</span>';
+ CORE.run(HS[0],HS[1],e);
+ const fg=$('#ringFg'),ad=$('#ringAdd'),n=$('#hsNum'),hd=$('#gHead');
+ const tk=$('#gTicks');if(!tk.childNodes.length){let h='';for(let i=0;i<60;i++){const an=i/60*2*Math.PI-Math.PI/2,mj=i%5===0,r1=mj?84:88,r2=93;h+=`<line class="${mj?'mj':''}" x1="${115+r1*Math.cos(an)}" y1="${115+r1*Math.sin(an)}" x2="${115+r2*Math.cos(an)}" y2="${115+r2*Math.sin(an)}"/>`}tk.innerHTML=h}
+ const word=v=>v>=90?'Ready':v>=70?'On track':v>=45?'Building':'Behind';
+ const delta=HS[1]-HS[0];
+ $('#gWord').textContent=word(HS[0]);$('#gMeta').innerHTML='Estimated';
+ const put=f=>{fg.style.strokeDashoffset=C*(1-f);const an=f*2*Math.PI;hd.setAttribute('cx',115+104*Math.cos(an));hd.setAttribute('cy',115+104*Math.sin(an));hd.setAttribute('opacity',f>0.01?1:0)};
+ ad.style.transition='none';ad.style.strokeDashoffset=C;put(0);n.textContent=0;
+ const ease=t=>1-Math.pow(1-t,3);
+ const run=(f0,f1,v0,v1,ms)=>new Promise(res=>{if(RM){put(f1);n.textContent=v1;return res()}const t0=performance.now();const st=now=>{const k=Math.min(1,(now-t0)/ms),q=ease(k);put(f0+(f1-f0)*q);n.textContent=Math.round(v0+(v1-v0)*q);if(k<1)requestAnimationFrame(st);else res()};requestAnimationFrame(st)});
+ (async()=>{await run(0,a,0,HS[0],900);
+   if(delta>0){ad.style.transition='';ad.style.strokeDashoffset=C*(1-b);await wait(250);buzz(12);tick(1480,.06,.03);await run(a,b,HS[0],HS[1],900);}
+   $('#gWord').textContent=word(HS[1]);
+   $('#gMeta').innerHTML=delta>0?'Estimated · <b>+'+delta+'</b>':'Estimated · '+(/Coffee|Energy|Pre-workout|Tea|Smoothie/.test(E().name)?'partial credit pending':'credit pending');})();
+ const bar=$('#undoBar');bar.style.transition='none';bar.style.width='100%';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition='width 8s linear';bar.style.width='0%'}));
+ clearTimeout(undoT);$('#undoBtn').disabled=false;$('#undoBtn').style.opacity=1;
+ undoT=setTimeout(()=>{$('#undoBtn').disabled=true;$('#undoBtn').style.opacity=.35},8000);
+}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),2200)}
+
+/* ---------- recovery states ---------- */
+const BTN=(t,go,cls)=>`<button class="btn ${cls||''}" data-go="${go}">${t}</button>`;
+function rec(kind){
+ show('rec');  if(kind==='code'){const s0=$('#recSheet'),c0=$('#camR');c0.className='cam dark';paintCam($('#objsR'));$('#multiHot').style.display='none';
+   s0.innerHTML=`<span class="mono" style="color:var(--muted)">Barcode read · not in our list yet</span><div class="h3">I don't know this product yet.</div><p class="sub">I won't guess what it is. Pick what kind of drink it is, or type it.</p>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${['Water','AFORCE','Electrolyte drink','Sports drink','Coffee','Energy drink'].map(x=>`<button class="chip" style="min-height:52px;border-radius:16px" data-drink="${x}">${x}</button>`).join('')}</div>
+   <p class="note">Nothing is logged.</p>${BTN('Type it','manual','ghost')}`;return} const s=$('#recSheet'),cam=$('#camR');cam.className='cam';$('#multiHot').style.display='none';
+ paintCam($('#objsR'));
+ if(kind==='unsure'){cam.classList.add('dark');
+  s.innerHTML=`<span class="mono" style="color:var(--muted)">Not sure yet</span><div class="h3">I can't tell what this is.</div>
+  <div class="conf"><span class="bars" aria-hidden="true"><i class="on"></i><i></i><i></i></span><span>Low confidence · not enough to suggest a drink</span></div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${['Barcode','Type it','Recent'].map(x=>`<button class="chip" style="min-height:58px;border-radius:16px" data-go="${x==='Barcode'?'scan':'manual'}">${x}</button>`).join('')}</div>
+  <p class="note">Nothing is logged.</p>${BTN('Try again','scan')}`;}
+ if(kind==='dark'){cam.classList.add('dark','blur');
+  s.innerHTML=`<span class="mono" style="color:var(--muted)">Hold on</span><div class="h3">It's dark and a little blurry.</div><p class="sub">Move toward light or turn on the flash, then hold steady for a second.</p>
+  <div style="display:flex;gap:8px"><button class="btn ghost" id="recFlash">Turn on flash</button>${BTN('Type it','manual','ghost')}</div><p class="note">Nothing is logged.</p>${BTN('Try again','scan')}`;}
+ if(kind==='denied'){$('#objsR').innerHTML='';cam.style.background='#0D0D0D';
+  s.innerHTML=`<span class="mono" style="color:var(--muted)">Camera is off</span><div class="h3">AFORCE can't use the camera.</div><p class="sub">That's fine. You can type any drink, or turn the camera on in Settings. AFORCE only uses it while you scan, and never keeps photos.</p>
+  ${BTN('Type it instead','manual')}<button class="btn text">Open Settings</button>`;}
+ if(kind==='offline'){
+  s.innerHTML=`<span class="mono" style="color:var(--muted)">Offline</span><div class="h3">Can't look up this barcode right now.</div><p class="sub">Type it in and AFORCE logs it now. It'll match the product details when you're back online.</p>
+  ${BTN('Type it','manual')}${BTN('Try again','scan','text')}`;}
+ if(kind==='alcohol'){
+  $('#objsR').innerHTML=`<div class="obj" style="left:160px;top:210px;width:70px;height:330px">
+   <div style="position:absolute;left:34%;top:0;width:32%;height:6%;border-radius:3px;background:#b8a06a"></div>
+   <div style="position:absolute;left:30%;top:5%;width:40%;height:30%;background:linear-gradient(90deg,#2a1a08,#5a3a14 45%,#241606)"></div>
+   <div style="position:absolute;left:0;top:32%;width:100%;height:68%;border-radius:16px 16px 10px 10px;background:linear-gradient(90deg,#2a1a08,#6a4418 45%,#241606)">
+    <div style="position:absolute;left:12%;right:12%;top:26%;height:30%;border-radius:4px;background:rgba(245,240,232,.18)"></div></div></div>`;
+  s.innerHTML=`<span class="mono" style="color:var(--muted)">Not logged</span><div class="h3">Not something HydroScan logs.</div>
+  <p class="sub">HydroScan is for water and everyday drinks. Nothing was saved.</p>
+  <div style="display:flex;gap:8px">${BTN('Type it','manual','ghost')}</div>${BTN('Try again','scan')}`;}
+ if(kind==='multi'){
+  $('#objsR').innerHTML=objHTML('bottle',70,215,0.92)+objHTML('can',225,300,0.95,{body:'#3A2E1A'});
+  const hot=$('#multiHot');hot.style.display='block';
+  hot.innerHTML=`<button aria-label="The water bottle" data-pick="water" style="position:absolute;z-index:6;left:58px;top:200px;width:98px;height:330px;border-radius:26px;border:1.5px dashed rgba(245,240,232,.85);background:transparent"></button>
+  <button aria-label="The energy drink can" data-pick="energy" style="position:absolute;z-index:6;left:213px;top:288px;width:128px;height:262px;border-radius:16px;border:1.5px dashed rgba(245,240,232,.85);background:transparent"></button>`;
+  s.innerHTML=`<span class="mono" style="color:var(--muted)">Two drinks in view</span><div class="h3">Tap the one you drank.</div><p class="note">Nothing is logged yet.</p>`;}
+}
+
+/* ---------- lists ---------- */
+const DRINKS=[['Water','any water'],['AFORCE','RTD can or stick'],['Electrolyte drink','LMNT, Liquid I.V., Pedialyte'],['Coffee','hot or iced'],['Tea',''],['Energy drink','Celsius, Red Bull, Monster'],['Sports drink','Gatorade, BodyArmor, Prime'],['Juice',''],['Soda',''],['Milk',''],['Pre-workout',''],['Smoothie','']];
+function lists(){
+ $('#recent').innerHTML=[['Water','16.9 fl oz bottle','water'],['Energy drink','16 fl oz can','energy'],['Water','20 fl oz bottle','water']].map(r=>`<button data-pick="${r[2]}"><span>${r[0]}</span><small>${r[1]}</small></button>`).join('');
+ $('#drinkList').innerHTML=DRINKS.map(d=>`<button data-drink="${d[0]}"><span>${d[0]}</span><small>${d[1]}</small></button>`).join('');
+ $('#sizeList').innerHTML=(E().kind==='can'?['8.4 fl oz can','12 fl oz can','16 fl oz can','24 fl oz can']:E().kind==='mug'?['6 fl oz','8 fl oz','10 fl oz','12 fl oz']:E().kind==='cup'?['12 fl oz','16 fl oz','20 fl oz','24 fl oz']:E().kind==='shaker'?['12 fl oz','20 fl oz','28 fl oz']:['8 fl oz','12 fl oz','16.9 fl oz','20 fl oz','33.8 fl oz']).map(z=>`<button data-size="${parseFloat(z)}"><span>${z}</span></button>`).join('');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',ev=>{
+ const g=ev.target.closest('[data-go]');
+ if(g){const to=g.dataset.go;
+   if(to==='notMine'){show('scan');toast("Not logged. Only your drinks count.");return}
+   if(to==='fixSize'||to==='fixDrink'||to==='manual')lists();
+   show(to);return}
+ const r=ev.target.closest('[data-rec]');if(r){rec(r.dataset.rec);return}
+ const p=ev.target.closest('[data-pick]');if(p){setEx(p.dataset.pick,false);show('id');return}
+ const d=ev.target.closest('[data-drink]');if(d){const n=d.dataset.drink;
+   if(n==='Energy drink'){setEx('energy',false)}else if(n==='Water'){setEx('water',false)}else if(n==='AFORCE'){setEx('aforce',false)}else if(n==='Electrolyte drink'){setEx('lmnt',false);EX.lmnt=Object.assign({},EX.lmnt,{name:'Electrolyte drink',src:'Picked by you',confTxt:'Picked by you',conf:3})}else if(n==='Sports drink'){setEx('gatorade',false);EX.gatorade=Object.assign({},EX.gatorade,{name:'Sports drink',src:'Picked by you',confTxt:'Picked by you',conf:3})}else if(n==='Coffee'){setEx('coffee',false)}else if(n==='Pre-workout'){setEx('pre',false)}else{toast(n+' selected');setEx(ex,false);EX[ex]=Object.assign({},EX[ex],{name:n,src:'Typed by you',confTxt:'Confirmed by you',conf:3});}
+   show('id');return}
+ const z=ev.target.closest('[data-size]');if(z){const v=+z.dataset.size;EX[ex]=Object.assign({},EX[ex],{size:v,sizeTxt:({can:'Can · ',cup:'Clear cup · ',shaker:'Shaker · ',mug:'Hot · ceramic cup · '}[E().kind]||'Bottle · ')+v+' fl oz · '+Math.round(v*29.57)+' mL',tag:v+' FL OZ'});amount=Math.min(amount,v);show('id');return}
+ const q=ev.target.closest('[data-q]');if(q){amount=Math.round(+q.dataset.q*E().size*2)/2;vessel();return}
+ const m=ev.target.closest('[data-mode]');if(m){$$('.modes button').forEach(b=>b.setAttribute('aria-pressed',b===m?'true':'false'));
+   if(m.dataset.mode==='type'){lists();show('manual');setTimeout(()=>$$('.modes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0?'true':'false')),400)}
+   if(m.dataset.mode!=='type')mode=m.dataset.mode;
+   if(m.dataset.mode==='barcode'){$('#guideTxt').textContent=stream?'Hold the barcode inside the frame':'Tap the shutter to scan a barcode';if(stream)watchCodes()}
+   if(m.dataset.mode==='drink'){stopCodes();$('#guideTxt').textContent=stream?'Point at your drink, then tap':"Point at what you're drinking"}
+   return}
+});
+$('#flash').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.setAttribute('aria-label',on?'Flash on':'Flash off');toast(on?'Flash on':'Flash off')});
+function lockAndGo(){reticle(true);$('#guideTxt').textContent='Reading…';scanSeq('demo',()=>show('id'))}
+let photoURL=null;
+function clearPhoto(){if(photoURL){URL.revokeObjectURL(photoURL);photoURL=null}$('#photoBg').style.display='none';$('#cam').style.backgroundImage='';$('#objs').style.display=''}
+
+async function startCam(){
+ if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))throw new Error('none');
+ stopCam();
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280}},audio:false});
+ const v=$('#live');v.srcObject=stream;await v.play().catch(()=>{});
+ $('#cam').classList.add('on');reticle(false);
+ $('#guideTxt').textContent=mode==='barcode'?'Hold the barcode inside the frame':'Point at your drink, then tap';
+ if(mode==='barcode')watchCodes();
+}
+function stopCam(){stopCodes();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=$('#live');if(v)v.srcObject=null;$('#cam').classList.remove('on');$('#codeTag').style.display='none'}
+function stopCodes(){clearInterval(bTimer);bTimer=null}
+function watchCodes(){stopCodes();if(!('BarcodeDetector' in window)){$('#guideTxt').textContent='Tap to capture the barcode';return}
+ let det;try{det=new BarcodeDetector({formats:['ean_13','upc_a','upc_e','ean_8','qr_code']})}catch(e){return}
+ bTimer=setInterval(async()=>{const v=$('#live');if(!stream||v.readyState<2)return;try{const r=await det.detect(v);if(r&&r[0]){stopCodes();gotCode(r[0].rawValue)}}catch(e){}},350)}
+const AFORCE_CODES={}; /* UPC → product, filled from the AFORCE catalog in the build */
+function gotCode(code){const t=$('#codeTag');t.textContent=code;t.style.display='block';
+ if(AFORCE_CODES[code]||code==='AFORCE-DEMO'){setEx('aforce',false);$('#guideTxt').textContent='AFORCE · matched';}
+ else if(code==='LMNT-DEMO'||code==='GATORADE-DEMO'){setEx(code==='LMNT-DEMO'?'lmnt':'gatorade',false);$('#guideTxt').textContent='Matched';}  else{reticle(true);scanSeq('code',()=>{t.style.display='none';stopCam();rec('code')});return}  reticle(true);scanSeq('code',()=>{t.style.display='none';stopCam();show('id')})}
+function snap(){const v=$('#live'),c=document.createElement('canvas');c.width=v.videoWidth||720;c.height=v.videoHeight||1280;c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+ c.toBlob(b=>{stopCam();usePhoto(b)},'image/jpeg',.85)}
+function fileFallback(){$('#camIn').value='';$('#camIn').click();
+ $('#guideTxt').textContent="Camera not opening? Use Demo or Type it";}
+$('#shutter').addEventListener('click',async()=>{
+ if(stream){if(mode==='barcode'&&'BarcodeDetector' in window){toast('Hold steady — reading the barcode');return}snap();return}
+ try{await startCam()}catch(e){fileFallback()}});
+$('#flip').addEventListener('click',async()=>{facing=facing==='environment'?'user':'environment';try{await startCam();toast(facing==='user'?'Front camera':'Back camera')}catch(e){toast('Only one camera available')}});
+
+$('#demoScan').addEventListener('click',()=>{stopCam();clearPhoto();setEx('aforce',false);if(mode==='barcode'){setEx('aforce',false);paintCam($('#objs'));gotCode('AFORCE-DEMO');return}paintCam($('#objs'));lockAndGo()});
+$('#camIn').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;usePhoto(f)});
+function usePhoto(f){clearPhoto();photoURL=URL.createObjectURL(f);
+ const cam=$('#cam');cam.style.backgroundImage='url('+photoURL+')';cam.style.backgroundSize='cover';cam.style.backgroundPosition='center';$('#objs').style.display='none';
+ $('#photoBg').style.backgroundImage='url('+photoURL+')';
+ $('#guideTxt').textContent='Reading your photo…';
+ const r=$('#ret');r.style.left='84px';r.style.top='214px';r.style.width='200px';r.style.height='350px';r.classList.add('locked');$('#sweep').style.display='none';
+ scanSeq('photo',()=>show('id'))}
+$('#q').addEventListener('input',e=>{$('#alcNote').style.display=/\b(beer|wine|vodka|tequila|whiskey|rum|gin|seltzer|cocktail|alcohol|liquor|champagne)\b/i.test(e.target.value)?'block':'none'});
+$('#slider').addEventListener('input',e=>{amount=+e.target.value;vessel()});
+$('#saveBtn').addEventListener('click',()=>{saved=!saved;fillReview()});
+const HSP=m=>{if(window.HS_EMBED&&window.parent)window.parent.postMessage(Object.assign({hs:1},m),'*')};
+let logged=false;$('#logBtn').addEventListener('click',()=>{if(logged)return;logged=true;show('done');HSP({t:'log',oz:amount,name:E().name,counts:!E().contrib})});
+ addEventListener('message',e=>{const d=e.data||{};if(d.hsCode){gotCode(d.hsCode);return}if(!d.hsDemo)return;setEx(d.hsDemo,false);show('id');
+  setTimeout(()=>show('amount'),1700);setTimeout(()=>show('review'),3400);
+  if(d.then==='close')setTimeout(()=>$('#hsClose').click(),5600);else setTimeout(()=>{$('#logBtn').click();if(d.then==='double')$('#logBtn').click()},5600)});
+$('#hsClose').addEventListener('click',()=>{stopCam();HSP({t:'close'})});
+$('#shopLn').addEventListener('click',()=>HSP({t:'shop'}));
+addEventListener('message',e=>{if(e.data&&e.data.hsMode==='barcode'){const b=$$('.modes button')[1];if(b)b.click()}});
+$('#doneBtn').addEventListener('click',()=>HSP({t:'close'}));
+$('#undoBtn').addEventListener('click',()=>{clearTimeout(undoT);logged=false;show('review');toast('Removed. Nothing logged.');HSP({t:'undo',oz:amount,counts:!E().contrib})});
+document.addEventListener('click',e=>{if(e.target.id==='recFlash'){toast('Flash on');show('scan')}});
+function setEx(k,reset){ex=k;[['exWater','water'],['exEnergy','energy'],['exCoffee','coffee'],['exPre','pre']].forEach(([id,key])=>$('#'+id).setAttribute('aria-pressed',k===key));
+ if(reset!==false){EX.water.size=16.9;}amount=Math.round(E().start*E().size*2)/2;saved=false;try{logged=false}catch(e){}}
+$('#exWater').addEventListener('click',()=>{setEx('water');show('scan')});
+$('#exEnergy').addEventListener('click',()=>{setEx('energy');show('scan')});
+$('#exCoffee').addEventListener('click',()=>{setEx('coffee');show('scan')});
+$('#exPre').addEventListener('click',()=>{setEx('pre');show('scan')});
+
+/* fit phone on small screens */
+function fit(){const w=$('#phoneWrap').clientWidth,s=Math.min(1,w/390);$('#phone').style.transform=`scale(${s})`;$('#phoneWrap').style.height=(844*s)+'px'}
+addEventListener('resize',fit);fit();
+setEx('water');show('scan');
+})();
+
+document.getElementById('notRight').addEventListener('click',()=>{const fc=document.getElementById('fixC'),nr=document.getElementById('notRight'),o=fc.hidden;fc.hidden=!o;nr.setAttribute('aria-expanded',String(o));nr.textContent=o?'Hide':'Not right?'});
+</script>
+</body>
+</html>

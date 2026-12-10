@@ -183,3 +183,7 @@ comparison once sufficient personal data exists. See `CLAIMS-REGISTER.md`.
 
 > Note: "RISK" as a *Score Status band identifier* in `statusColor.ts` is an internal token,
 > not user-facing copy. It must not be rendered to users as the word "risk".
+
+## Engineering terminology
+
+**NEXUS** is the engineering intelligence system used to improve and verify AFORCE OS and Engine Zero. AFORCE OS and Engine Zero run independently of NEXUS. See [Master Directive M14](MASTER_DIRECTIVE.md#m14-repository-governance).

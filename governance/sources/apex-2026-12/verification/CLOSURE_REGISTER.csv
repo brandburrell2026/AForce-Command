@@ -1,0 +1,2 @@
+requirement_id,requirement,authoritative_source,implementation_location,acceptance_test,result,evidence,remaining_weakness,owner,approval_tier,release_eligible
+EXAMPLE-CB1,Multi-turn workout plan then seal,S14 One Breath spec 7.9,components/oneBreath/MomentPreparationScreen.tsx,CB1,NOT VERIFIED,,D1 ruling pending,Claude Code,AI (M52B Tier A),no

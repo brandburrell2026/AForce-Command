@@ -23,3 +23,11 @@ Phantom Band Core hardware, Performance Age full activation, Command Confidence 
 ## Phase 4 — Long-horizon features
 
 Legacy summary, full global localization, advanced Adaptive Response learning, future sensors and intelligence modules.
+
+## Apex v1.4.2 milestones and work tracks
+
+- **January 2027** is the AFORCE OS beta window. **February 2027** is the beverage commercial launch window. Public AFORCE OS release has a separate founder decision.
+- Track A covers beta-critical work. Track B reconciles existing architecture and requirements in parallel, starting with beta. Track C covers later integrations and capabilities under their existing gates.
+- Build-ahead and tooling spend are pending decisions U32 and U31 in the [decision register](FOUNDER-DECISION-REGISTER-2026-11-18.md#part-c--apex-v142-decision-intake-2026-12-10).
+
+See the [package roadmap](sources/apex-2026-12/roadmap/ROADMAP.md) for readiness checkpoints and proposed sequencing.

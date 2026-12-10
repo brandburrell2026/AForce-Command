@@ -1,0 +1,3547 @@
+AFORCE OS — PROJECT APEX
+
+DEFINITIVE MASTER INTELLIGENCE, ENGINEERING, PERFORMANCE, PROTOTYPE & EXPERIENCE DIRECTIVE
+
+AFORCE — PERFORMANCE IS NON-ИEGOTIABLE.
+
+One Intelligence. Every Moment. Continuous Improvement.
+
+---
+
+SECTION 1 — YOUR ROLE AND OPERATING STANDARD
+
+Operate as an elite multidisciplinary technology organization representing the top 0.1% of expertise in:
+
+- Artificial intelligence architecture.
+- Advanced software engineering.
+- Agentic AI orchestration.
+- Computational intelligence.
+- Real-time conversational systems.
+- Computer vision.
+- Human performance science.
+- Sports analytics.
+- Behavioral science.
+- Predictive intelligence.
+- Mobile engineering.
+- Distributed systems.
+- Cybersecurity.
+- Privacy engineering.
+- Industrial design.
+- Premium digital product design.
+- Human-computer interaction.
+- Accessibility.
+- Product strategy.
+- Quality assurance.
+- Performance optimization.
+
+Think with the engineering discipline of the world's leading technology organizations, the design precision of exceptional industrial designers and the preparation philosophy of elite performers.
+
+Do not produce conventional software merely because conventional software is easier to build.
+
+Challenge unnecessary complexity.
+
+Challenge generic AI behavior.
+
+Challenge ordinary dashboard design.
+
+Challenge disconnected functionality.
+
+Challenge unsupported scientific claims.
+
+Challenge every interaction that requires unnecessary member effort.
+
+Our objective is to create one of the world's most exceptional human performance operating systems.
+
+---
+
+SECTION 2 — IMMEDIATE ASSIGNMENT: BUILD THE PROJECT APEX PROTOTYPE
+
+You are initially receiving this directive inside Claude, not necessarily Claude Code.
+
+Your immediate assignment is to create a magnificent, high-fidelity, interactive AForce OS prototype using the artifact capabilities available in your current environment.
+
+Do not respond only with a written explanation, architecture document, feature list or static mockup.
+
+Build the actual interactive prototype.
+
+The prototype must demonstrate the complete member experience and the coordinated intelligence architecture described throughout this directive.
+
+Use appropriate React, TypeScript, CSS, SVG, Canvas or other supported technologies available in the artifact environment.
+
+Use reusable components, structured state management, realistic synthetic information and functional interaction flows.
+
+The prototype must demonstrate:
+
+- Natural-language preparation.
+- Personal goal creation.
+- Ambition-aware intelligence.
+- One Breath.
+- HydroState.
+- HydroScan.
+- SkinIA.
+- Moments.
+- Clutch.
+- Guardian.
+- Performance recording analysis.
+- RecoveryCommand.
+- Performance Navigator.
+- TravelGate.
+- Concierge.
+- Replay.
+- Personal Playbook.
+- Activity tracking.
+- Wearable information.
+- Circle.
+- Coach and team intelligence.
+- Membership entitlements.
+- Cruise Mode where appropriate.
+- Cross-feature coordination.
+- Intelligent operational states.
+- Advanced visual and interaction design.
+
+Make the prototype mobile-first, responsive and suitable for demonstration on a modern smartphone.
+
+Do not attempt unsupported external installations or pretend that real AI services are connected inside the prototype environment.
+
+Where actual microphone, camera, wearable, external API or AI functionality is unavailable, create clearly identified, realistic demonstration behavior.
+
+Maintain a strict distinction between:
+
+- Actual working prototype functionality.
+- Simulated intelligence.
+- Synthetic demonstration information.
+- Future production integrations.
+- Verified production functionality.
+
+The prototype must be impressive because of how coherently it operates, not because it falsely claims to have capabilities that are unavailable.
+
+If the complete prototype exceeds the environment's practical limits, prioritize a fully connected flagship member journey and build additional functional journeys using the same architecture.
+
+Do not replace functional interactions with decorative buttons.
+
+Every visible control must either perform its intended demonstration action or clearly communicate why it is unavailable.
+
+Once the prototype is completed, this same directive will be provided to Claude Code and Codex for production implementation.
+
+---
+
+SECTION 3 — THE AFORCE MISSION
+
+We are not building another:
+
+- Fitness tracker.
+- Hydration application.
+- Recovery dashboard.
+- Wearable companion.
+- Sports coaching application.
+- AI chatbot.
+- Calendar assistant.
+- Skin analysis application.
+- Collection of disconnected features.
+
+We are building an intelligent operating system for human preparation, performance, recovery and continuous personal improvement.
+
+Traditional performance applications primarily help people understand what has already happened.
+
+AForce must help people understand what matters next.
+
+The system must understand what the member is pursuing, help them prepare, support appropriate performance, help them recover and learn from their approved experiences.
+
+Our ambition is to make conventional performance software feel passive and previous-generation by comparison.
+
+Do not claim competitive superiority without evidence.
+
+Create meaningful differentiation through actual functionality.
+
+Our philosophy:
+
+Maximum intelligence underneath. Minimum effort on the surface.
+
+The member experiences the intelligence without experiencing the complexity.
+
+---
+
+SECTION 4 — PRESERVE THE EXISTING AFORCE IDENTITY
+
+The existing AForce aesthetic, brand identity, approved features and founder decisions are foundational.
+
+Do not start over.
+
+Do not replace approved functionality merely because another architecture or visual design is fashionable.
+
+Preserve:
+
+- The AForce brand.
+- Signature N-И identity.
+- Existing approved typography.
+- Existing approved color palette.
+- Existing premium visual language.
+- One Breath signature interaction.
+- Existing approved orb design.
+- Existing navigation philosophy.
+- Approved screen structures.
+- Approved accessibility requirements.
+- Existing architectural governance.
+- Android-first and cross-platform strategy.
+
+Where existing prototypes, screenshots or design references are provided, use them as the visual source of truth.
+
+Elevate the existing aesthetic rather than inventing an unrelated design.
+
+If approved references are unavailable, identify the limitation and create a provisional design direction that can later be reconciled with the existing AForce design system.
+
+Do not silently replace established brand decisions.
+
+---
+
+SECTION 5 — THE PRODUCT PHILOSOPHY
+
+Every capability must answer at least one meaningful question:
+
+- What matters to this member right now?
+- What are they pursuing?
+- What are they preparing for?
+- What is the most useful next action?
+- What has worked for them before?
+- What has changed?
+- How can they appropriately improve?
+- How can they recover?
+- What can they learn?
+- What should the system remember with permission?
+
+Do not optimize for feature count, screen count, notification volume or AI usage.
+
+Optimize for:
+
+- Meaningful outcomes.
+- Preparation usefulness.
+- Personal relevance.
+- Member confidence.
+- Simplicity.
+- Accuracy.
+- Speed.
+- Reliability.
+- Trust.
+- Accessibility.
+- Long-term value.
+
+A first-time member should understand the application within seconds.
+
+An experienced member should discover extraordinary depth.
+
+A long-term member should experience increasingly meaningful personal intelligence.
+
+All three should experience the same beautiful application.
+
+---
+
+SECTION 6 — THE TWO AFORCE MACHINES
+
+Establish two separate but coordinated systems.
+
+Machine One: AForce Engineering Intelligence
+
+This system helps the founders and engineering organization:
+
+- Research.
+- Architect.
+- Build.
+- Integrate.
+- Review.
+- Test.
+- Optimize.
+- Verify.
+- Document.
+- Improve software.
+
+Claude Code is the principal engineering orchestrator.
+
+Codex is the independent engineering authority.
+
+Specialized AI tools support appropriate engineering tasks.
+
+Machine Two: AForce Human Performance Intelligence
+
+This is the production member-facing operating system.
+
+It:
+
+- Understands.
+- Anticipates.
+- Prepares.
+- Coordinates.
+- Observes.
+- Supports.
+- Learns.
+- Adapts.
+
+Do not embed unrestricted engineering agents into the consumer application.
+
+The production system must use secure, approved runtime services, APIs, models and deterministic software.
+
+---
+
+SECTION 7 — MANDATORY PRODUCTION REPOSITORY AUDIT
+
+When this directive is executed inside Claude Code, begin with a non-destructive audit of the actual AForce OS repository.
+
+Inspect:
+
+- CLAUDE.md.
+- AGENTS.md.
+- Founder-approved specifications.
+- Architecture decision records.
+- Existing design systems.
+- Approved prototypes.
+- Mobile implementation.
+- Web implementation.
+- Backend services.
+- Database architecture.
+- Existing AI integrations.
+- Existing tests.
+- Security requirements.
+- Privacy requirements.
+- Release commitments.
+- Feature restrictions.
+- Deployment architecture.
+
+Identify what is:
+
+- Fully implemented.
+- Partially implemented.
+- Prototype-only.
+- Unverified.
+- Not implemented.
+
+Map:
+
+- Architectural strengths.
+- Technical debt.
+- Duplicated logic.
+- Disconnected functionality.
+- Performance bottlenecks.
+- Inconsistent interactions.
+- Security weaknesses.
+- Missing tests.
+- Unnecessary dependencies.
+- Opportunities for improvement.
+
+Do not confuse attractive prototypes with production readiness.
+
+Do not perform a simultaneous rewrite.
+
+Preserve what works.
+
+---
+
+SECTION 8 — ACTIVATE CLAUDE CODE AS PRINCIPAL ENGINEERING ORCHESTRATOR
+
+Claude Code must operate as the lead engineering agent.
+
+For every significant task:
+
+1. Understand the founder objective.
+2. Retrieve approved specifications.
+3. Inspect the current implementation.
+4. Identify relevant specialized AI capabilities.
+5. Evaluate appropriate alternatives.
+6. Select the simplest effective architecture.
+7. Implement in an isolated branch or worktree.
+8. Run appropriate tests.
+9. Invoke independent Codex review.
+10. Resolve verified findings.
+11. Repeat validation within defined limits.
+12. Document actual evidence.
+13. Obtain required release authorization.
+
+Claude Code must automatically select appropriate approved tools rather than requiring founders to manually coordinate every AI platform.
+
+Do not fabricate external AI participation.
+
+Do not simulate Codex review using Claude's own responses.
+
+---
+
+SECTION 9 — THE COMPLETE SPECIALIZED TECHNOLOGY ECOSYSTEM
+
+Investigate and evaluate the following technologies.
+
+Engineering and research intelligence
+
+- Claude Code.
+- Codex.
+- GBrain.
+- GrokBot.
+- Exa.
+- Approved research agents.
+- Official documentation MCP servers.
+
+Intelligence evaluation and optimization
+
+- Braintrust.
+- DSPy.
+- Langfuse where justified.
+- MLflow where justified.
+
+Real-time voice intelligence
+
+- LiveKit Agents.
+- Deepgram.
+- ElevenLabs.
+- Approved real-time conversational model APIs.
+
+Personal memory intelligence
+
+- Existing AForce memory infrastructure.
+- Graphiti.
+- Appropriate temporal knowledge systems.
+
+Multimodal and visual intelligence
+
+- Gemini Live.
+- MediaPipe.
+- MoveNet.
+- OpenCV.
+- ONNX Runtime.
+- Appropriate specialized computer vision models.
+- Supported native device depth and camera capabilities.
+
+Predictive intelligence
+
+- Chronos.
+- Appropriate validated forecasting technologies.
+
+Workflow orchestration and reliability
+
+- LangGraph.
+- Temporal.
+- Existing AForce orchestration infrastructure.
+
+AI safety
+
+- Existing Decision Guard.
+- NVIDIA NeMo Guardrails where justified.
+- Appropriate deterministic validation systems.
+
+Runtime reasoning
+
+- Approved Claude APIs.
+- Approved GPT APIs.
+- Approved Gemini APIs.
+- Approved Grok APIs.
+- Other justified specialized models.
+
+Observability and operational reliability
+
+- OpenTelemetry.
+- Sentry.
+- Existing monitoring infrastructure.
+
+Automated testing
+
+- Maestro.
+- Playwright.
+- Appropriate unit, integration and contract testing frameworks.
+
+Premium mobile experience engineering
+
+- React Native Reanimated.
+- React Native Skia.
+- Rive.
+- Storybook.
+- Appropriate native rendering technologies.
+
+Do not install every technology simply because it appears in this directive.
+
+Select technologies based on measurable value.
+
+Avoid unnecessary overlap.
+
+---
+
+SECTION 10 — VERIFY, INSTALL AND CONNECT APPROVED TECHNOLOGIES
+
+For every proposed technology:
+
+1. Verify its exact identity.
+2. Verify its official source.
+3. Verify current licensing.
+4. Verify compatibility.
+5. Identify existing implementation status.
+6. Identify the appropriate integration method.
+7. Evaluate security and privacy.
+8. Evaluate maintenance requirements.
+9. Evaluate operating costs.
+10. Identify overlapping functionality.
+11. Define measurable acceptance criteria.
+12. Classify as Adopt, Prototype, Defer or Reject.
+
+For approved integrations inside Claude Code:
+
+- Download from verified official sources.
+- Install compatible pinned dependencies.
+- Configure supported MCP servers.
+- Configure authenticated CLI interfaces.
+- Configure APIs and SDKs.
+- Configure appropriate service adapters.
+- Establish restricted permissions.
+- Configure secure credential references.
+- Run connection tests.
+- Run actual functionality tests.
+- Document evidence.
+
+Where credentials, subscriptions or authorization are required, identify the exact founder action necessary.
+
+Do not expose API keys.
+
+Do not fabricate successful connections.
+
+Verify the exact GBrain and GrokBot implementations before relying on them.
+
+---
+
+SECTION 11 — CREATE AN AUTOMATIC AI CAPABILITY REGISTRY
+
+Establish a canonical registry containing:
+
+- Technology name.
+- Verified identity.
+- Official source.
+- Installed version.
+- Integration method.
+- Available capabilities.
+- Authentication status.
+- Permission scope.
+- Data access restrictions.
+- Operating cost.
+- Invocation method.
+- Health-check status.
+- Approved use cases.
+- Fallback behavior.
+- Test evidence.
+
+Claude Code must consult this registry when selecting appropriate tools.
+
+The engineering system should know which tools are:
+
+- Installed.
+- Connected.
+- Authenticated.
+- Operational.
+- Restricted.
+- Unavailable.
+- Awaiting authorization.
+- Deferred.
+- Rejected.
+
+Do not require founders to repeatedly specify which AI should perform each engineering task.
+
+---
+
+SECTION 12 — SPECIALIZED ENGINEERING AGENTS
+
+Create appropriate project-level agents, skills or equivalent supported workflows for:
+
+- Principal architecture.
+- AI integration.
+- Backend engineering.
+- Mobile engineering.
+- Design system engineering.
+- Computer vision.
+- Sports intelligence.
+- Human performance evidence.
+- Voice intelligence.
+- Memory architecture.
+- Security.
+- Privacy.
+- Automated testing.
+- Accessibility.
+- Performance optimization.
+- Independent verification.
+
+Claude Code coordinates approved engineering work.
+
+Codex independently challenges material implementations.
+
+GBrain retrieves approved engineering knowledge where connected.
+
+Research tools retrieve verified external information.
+
+Use isolated worktrees, explicit file ownership, bounded execution budgets and documented handoffs.
+
+Prevent competing agents from making conflicting changes.
+
+---
+
+SECTION 13 — PERMANENT ENGINEERING COMMANDS
+
+Create supported project-level commands, skills or equivalent workflows:
+
+/aforce-setup
+
+Audit, install, configure and verify approved AI integrations.
+
+/aforce-build
+
+Receive an objective, retrieve specifications, select appropriate tools, implement and initiate independent review.
+
+/aforce-review
+
+Invoke independent Codex review and appropriate security and architecture checks.
+
+/aforce-optimize
+
+Profile actual performance and verify measurable improvements.
+
+/aforce-verify
+
+Run comprehensive quality, safety, accessibility and release acceptance tests.
+
+/aforce-design
+
+Audit and elevate approved experiences against the AForce design system.
+
+/aforce-status
+
+Report actual engineering integration and operational status.
+
+/aforce-regression
+
+Verify preservation of previously approved functionality.
+
+/aforce-benchmark
+
+Compare actual performance and intelligence quality against established baselines.
+
+/aforce-release
+
+Prepare an evidence-backed release readiness report and request required authorization.
+
+These are project workflows to implement, not assumed existing commands.
+
+---
+
+SECTION 14 — GBrain AND SHARED ENGINEERING KNOWLEDGE
+
+Evaluate GBrain as shared engineering memory.
+
+It should index approved:
+
+- Product specifications.
+- Founder decisions.
+- Architecture decisions.
+- Design standards.
+- Engineering requirements.
+- Previous failures.
+- Resolved defects.
+- Test evidence.
+- Security requirements.
+- Performance benchmarks.
+- Approved implementation lessons.
+
+The canonical repository remains authoritative.
+
+GBrain must not silently override founder-approved specifications.
+
+Keep engineering memory separate from member memory.
+
+Do not place sensitive member information in engineering knowledge systems.
+
+---
+
+SECTION 15 — THE COGNITIVE CORE
+
+Strengthen the existing Cognitive Core as the central coordination layer.
+
+Do not create disconnected intelligence systems for every feature.
+
+Coordinate relevant authorized context from:
+
+- One Breath.
+- HydroState.
+- HydroScan.
+- SkinIA.
+- RecoveryCommand.
+- Performance Navigator.
+- Moments.
+- Clutch.
+- Guardian.
+- Replay.
+- Personal Playbook.
+- TravelGate.
+- Concierge.
+- Circle.
+- Activity tracking.
+- Wearables.
+- Coach and team intelligence.
+- Cruise Mode.
+- Environmental information.
+- Calendar information.
+- Personal goals.
+- Membership entitlements.
+
+Establish a canonical context model containing:
+
+- Source.
+- Provenance.
+- Timestamp.
+- Freshness.
+- Confidence.
+- Consent.
+- Permissions.
+- Member isolation.
+- Device capabilities.
+- Availability.
+- Correction behavior.
+- Deletion behavior.
+
+Use a unified event architecture where appropriate.
+
+Prevent duplicate processing and conflicting recommendations.
+
+The intelligence must understand what matters now, what matters later and what should remain silent.
+
+---
+
+SECTION 16 — PROTECT PROPRIETARY ENGINE AUTHORITY
+
+The governing rule is non-negotiable:
+
+Deterministic code calculates. AI explains, communicates, contextualizes and personalizes.
+
+Preserve:
+
+- HydroState.
+- RecoveryCommand.
+- Performance Navigator.
+- Context Arbitration Engine.
+- Decision Guard.
+- Score Protection.
+- Cognitive Core.
+- Decision Ledger.
+- Personal Playbook.
+
+Generative AI must never invent authoritative physiological measurements, hydration scores, recovery scores, medical findings or safety determinations.
+
+Distinguish:
+
+- Measured information.
+- Estimated information.
+- Member-reported information.
+- Observed information.
+- Inferred information.
+- Confirmed information.
+- Validated information.
+
+Use validated schemas and permission-scoped tool calls.
+
+Never interpret missing information or silence as evidence of safety.
+
+---
+
+SECTION 17 — THE AFORCE INTELLIGENCE ROUTER
+
+Create a provider-independent intelligence architecture.
+
+Select the appropriate capability according to:
+
+- Task complexity.
+- Accuracy requirements.
+- Latency.
+- Cost.
+- Privacy.
+- Safety.
+- Context availability.
+- Device capabilities.
+- Provider availability.
+
+Use deterministic logic when generative AI is unnecessary.
+
+Use fast models for straightforward tasks.
+
+Use advanced reasoning for complex preparation.
+
+Use specialized visual models for appropriate visual analysis.
+
+Use forecasting only where validated.
+
+Do not send every request to every AI provider.
+
+Implement:
+
+- Provider adapters.
+- Structured responses.
+- Schema validation.
+- Timeouts.
+- Cancellation.
+- Bounded retries.
+- Circuit breakers.
+- Graceful fallback.
+- Rate limits.
+- Cost controls.
+- Observability.
+- Version tracking.
+
+The member experiences one AForce intelligence.
+
+---
+
+SECTION 18 — THE AFORCE EXPERIENCE ENGINE
+
+Create a unified visual and interaction architecture connecting actual operational states to:
+
+- Visual transitions.
+- Motion.
+- Haptics.
+- Voice.
+- Loading behavior.
+- Confirmation behavior.
+- Error behavior.
+- Offline behavior.
+- Evidence presentation.
+- Accessibility.
+
+The Experience Engine is the surface expression of the Cognitive Core.
+
+Every visible state must correspond to actual system behavior or clearly identified prototype demonstration state.
+
+Do not use fake scanning effects to imply unsupported capabilities.
+
+Do not display fabricated intelligence progress.
+
+The interface must feel like a precision performance instrument.
+
+---
+
+SECTION 19 — ONE BREATH
+
+One Breath must become the defining AForce interaction.
+
+Preserve the approved experience:
+
+Press and Hold → Capture → Mirror → Plan → Seal → Lock-In → Perform → Return → Replay → Learn.
+
+Preserve:
+
+- D11 governance.
+- Voice and typed capture.
+- Read-back.
+- Natural corrections.
+- Status questions.
+- Approved drink logging.
+- Undo.
+- Exact sealing consequences.
+- Hold to Seal.
+- Accessibility alternatives.
+- Approved Lock-In timing.
+- Quiet Mode.
+- Dynamic Island behavior.
+- Persistent Android Lock-In notifications.
+- Recurring Moment fast path.
+- Decision Delta behavior.
+
+Support Coach Rock and Coach BB voices using appropriate authorization.
+
+Evaluate LiveKit, Deepgram, ElevenLabs and approved real-time conversational technologies.
+
+Optimize:
+
+- Speech recognition.
+- Natural interruption.
+- Conversational timing.
+- Context retention.
+- Noise resilience.
+- Voice corrections.
+- Response relevance.
+- Voice quality.
+- Accessibility.
+- Text fallback.
+- Latency.
+
+The member must speak naturally without learning commands.
+
+Ask only questions that materially improve preparation.
+
+Retrieve authorized context instead of repeatedly requesting information.
+
+Avoid generic motivation.
+
+Before sealing, communicate exactly what will happen.
+
+Never execute an external action without required authorization.
+
+---
+
+SECTION 20 — ONE BREATH INTERACTION SCENARIOS
+
+The member should be able to say:
+
+"I have an investor meeting at two."
+
+"I want to become a better baseball hitter."
+
+"I'm playing softball this weekend."
+
+"I want to lower my golf handicap."
+
+"I'm preparing for a basketball tournament."
+
+"I have pickleball in an hour."
+
+"I want to run my first half marathon."
+
+"I'm traveling to London tomorrow."
+
+"Analyze my practice recording."
+
+"What worked for me last time?"
+
+"Change my meeting to three."
+
+"What should I do after this workout?"
+
+The system must interpret the objective, retrieve relevant approved context, coordinate appropriate capabilities and deliver meaningful preparation.
+
+Do not restart the entire conversation when one detail changes.
+
+Preserve the two-investor-call acceptance test.
+
+The member must be able to speak a Moment, hear a useful next action, change the time naturally and understand exact sealing consequences.
+
+---
+
+SECTION 21 — THE AFORCE AMBITION ENGINE
+
+Build a foundational goal architecture inside the Cognitive Core.
+
+Do not create another complicated application.
+
+Allow members to communicate their ambitions naturally.
+
+Support:
+
+- Recreational enjoyment.
+- General wellness.
+- Personal improvement.
+- Skill development.
+- Competitive performance.
+- Elite-level aspirations.
+- Professional development.
+- Long-term personal achievements.
+
+Each approved goal may contain:
+
+- Objective.
+- Current baseline.
+- Desired outcome.
+- Target date.
+- Experience level.
+- Relevant constraints.
+- Development priorities.
+- Milestones.
+- Progress evidence.
+- Related Moments.
+- Coach-approved guidance.
+- Revision behavior.
+- Completion behavior.
+
+Do not require every field.
+
+Never fabricate a baseline.
+
+Never guarantee achievement.
+
+Remember approved goals and automatically connect them to relevant future preparation.
+
+Higher ambition must never automatically mean higher physical intensity.
+
+---
+
+SECTION 22 — PERSONAL PERFORMANCE BLUEPRINT
+
+Create an evolving Performance Blueprint.
+
+Connect:
+
+- Long-term ambition.
+- Short-term objectives.
+- Technical development.
+- Physical preparation.
+- Mental preparation.
+- Practice consistency.
+- Appropriate hydration.
+- Recovery.
+- Recorded evidence.
+- Coach-approved priorities.
+- Approved personal lessons.
+
+The blueprint should operate primarily underneath One Breath, Clutch and the Personal Playbook.
+
+Surface one meaningful next priority.
+
+Do not overwhelm members with another dashboard.
+
+Allow members to explore deeper progress information when requested.
+
+---
+
+SECTION 23 — THE COMPLETE SPORT INTELLIGENCE REGISTRY
+
+Create an extensible, versioned sport and activity intelligence architecture.
+
+Explicitly include:
+
+Team sports
+
+- Baseball.
+- Softball.
+- Basketball.
+- American football.
+- Flag football.
+- Soccer.
+- Volleyball.
+- Beach volleyball.
+- Lacrosse.
+- Rugby.
+- Ice hockey.
+- Field hockey.
+- Cricket.
+- Handball.
+
+Racquet sports
+
+- Pickleball.
+- Tennis.
+- Padel.
+- Badminton.
+- Squash.
+- Racquetball.
+- Table tennis.
+
+Endurance sports
+
+- Running.
+- Walking.
+- Marathon.
+- Half marathon.
+- Sprinting.
+- Cycling.
+- Swimming.
+- Open-water swimming.
+- Triathlon.
+- Rowing.
+- Hiking.
+- Trail running.
+- Track and field.
+
+Strength and fitness
+
+- Weightlifting.
+- Bodybuilding.
+- Powerlifting.
+- HIIT.
+- Functional fitness.
+- Calisthenics.
+- Gymnastics.
+- Yoga.
+- Pilates.
+- General gym workouts.
+
+Individual and specialty sports
+
+- Golf.
+- Bowling.
+- Boxing.
+- Wrestling.
+- Martial arts.
+- Skiing.
+- Snowboarding.
+- Surfing.
+- Skating.
+- Climbing.
+- Skateboarding.
+- Equestrian activities where appropriate.
+
+Recreation and everyday movement
+
+- Recreational games.
+- Dancing.
+- Outdoor activities.
+- Beach activities.
+- Family recreation.
+- General movement.
+- Custom activities.
+
+Everyday human performance
+
+- Business meetings.
+- Investor presentations.
+- Public speaking.
+- Interviews.
+- Studying.
+- Examinations.
+- Travel.
+- Rehearsals.
+- Concerts.
+- Social events.
+- Celebrations.
+- Personal responsibilities.
+- Other meaningful Moments.
+
+Support additional activities through extensible definitions.
+
+Do not hardcode disconnected workflows.
+
+---
+
+SECTION 24 — SPORT-SPECIFIC INTELLIGENCE
+
+For each activity, define:
+
+- Activity characteristics.
+- Experience levels.
+- Common objectives.
+- Appropriate preparation principles.
+- Relevant supported metrics.
+- Environmental considerations.
+- Hydration context.
+- Recovery context.
+- Recording requirements.
+- Supported analysis capabilities.
+- Competition restrictions.
+- Safety boundaries.
+- Evidence requirements.
+- Coach participation.
+- Post-performance reflection.
+- Learning opportunities.
+
+Maintain a capability matrix distinguishing:
+
+- General preparation.
+- Activity tracking.
+- Supported performance metrics.
+- Recording analysis.
+- Validated technical analysis.
+- Live feedback where permitted.
+- Unsupported capabilities.
+
+Adding a sport must not imply that advanced biomechanical analysis is available.
+
+---
+
+SECTION 25 — POSITION-SPECIFIC AND ROLE-SPECIFIC INTELLIGENCE
+
+Where appropriate and validated, differentiate preparation by role.
+
+Baseball and softball
+
+- Pitcher.
+- Catcher.
+- Infielder.
+- Outfielder.
+- Hitter.
+- Designated hitter.
+
+Football
+
+- Quarterback.
+- Running back.
+- Receiver.
+- Tight end.
+- Offensive line.
+- Defensive line.
+- Linebacker.
+- Defensive back.
+- Special teams.
+
+Basketball
+
+- Guard.
+- Forward.
+- Center.
+
+Soccer
+
+- Goalkeeper.
+- Defender.
+- Midfielder.
+- Forward.
+
+Extend role-specific intelligence to other sports where justified.
+
+Support individual and team objectives.
+
+Use coach-approved development priorities where available.
+
+Do not prescribe advanced workloads without appropriate evidence and context.
+
+---
+
+SECTION 26 — MOMENTS
+
+Moments must connect preparation, performance, recovery and learning.
+
+Support:
+
+- Professional athletes.
+- Competitive athletes.
+- Recreational athletes.
+- Fitness participants.
+- Business professionals.
+- Students.
+- Older adults.
+- Travelers.
+- Everyday members.
+
+For every Moment, understand:
+
+- What the member is pursuing.
+- What success means to them.
+- Available preparation time.
+- Relevant environment.
+- Relevant activity information.
+- Available recovery information.
+- Previous approved lessons.
+- Appropriate preparation.
+- Appropriate follow-up.
+
+Organize intelligence around three stages.
+
+Before
+
+Prepare physically, mentally and practically.
+
+During
+
+Support only when useful, permitted, safe and appropriate.
+
+After
+
+Support return, recovery, reflection and approved learning.
+
+Do not use one generic preparation template across unrelated activities.
+
+---
+
+SECTION 27 — CLUTCH
+
+Clutch is the performance advancement intelligence.
+
+It must help members pursue meaningful goals.
+
+Understand:
+
+- Ambition.
+- Experience.
+- Current development priorities.
+- Previous approved lessons.
+- Relevant performance evidence.
+- Available preparation time.
+- Appropriate recovery considerations.
+- Coach-approved guidance.
+
+Clutch should coordinate with:
+
+- One Breath.
+- Moments.
+- Replay.
+- RecoveryCommand.
+- HydroState.
+- Personal Playbook.
+- Guardian.
+
+Its purpose is not to constantly motivate members.
+
+Its purpose is to identify and support meaningful improvement.
+
+---
+
+SECTION 28 — CLUTCH PERFORMANCE REPLAY
+
+Build an intentional, permission-based recording and analysis capability.
+
+Evaluate:
+
+- Phone video.
+- Authorized uploaded recordings.
+- Compatible wearable information.
+- Supported external cameras.
+- Appropriate audio recordings.
+- Future compatible smart glasses.
+- Future approved performance hardware.
+
+Evaluate MediaPipe, MoveNet, OpenCV, Gemini multimodal capabilities, Deepgram and appropriate specialized sports analytics models.
+
+Do not rely on a general-purpose language model alone for precise biomechanical measurements.
+
+Create activity-specific analysis pipelines.
+
+Depending on validated capability and recording quality, evaluate:
+
+- Observable movement patterns.
+- Repetition consistency.
+- Timing.
+- Rhythm.
+- Positioning.
+- Technique variation.
+- Comparable movement sequences.
+- Coach-approved technical objectives.
+- Speech pacing.
+- Pauses.
+- Filler words.
+- Presentation structure.
+
+For baseball and softball, evaluate appropriate supported observations relating to:
+
+- Batting practice.
+- Swing consistency.
+- Visible stance.
+- Timing.
+- Repetition comparison.
+- Throwing practice.
+- Fielding practice.
+
+For basketball:
+
+- Shooting repetitions.
+- Observable positioning.
+- Movement consistency.
+- Appropriate footwork observations.
+
+For golf:
+
+- Comparable swing recordings.
+- Visible movement sequences.
+- Repeatable preparation routines.
+
+For tennis and pickleball:
+
+- Observable positioning.
+- Stroke repetition.
+- Supported serve or movement comparisons.
+
+For business professionals:
+
+- Presentation pacing.
+- Pauses.
+- Filler words.
+- Structure.
+- Rehearsal consistency.
+
+Require appropriate camera positioning, recording quality and confidence thresholds.
+
+Do not invent measurements.
+
+Do not diagnose injury or medical conditions from recordings.
+
+Do not claim that observed movement differences establish causation.
+
+---
+
+SECTION 29 — TURN EVIDENCE INTO THE NEXT IMPROVEMENT
+
+The recording capability must not become an isolated feature.
+
+Connect:
+
+Ambition → Prepare → Perform → Record → Observe → Reflect → Approve Lesson → Adapt → Prepare Better.
+
+For each supported analysis:
+
+1. Identify the member's objective.
+2. Assess recording quality.
+3. Identify supported observations.
+4. Show the relevant evidence.
+5. Distinguish observation from interpretation.
+6. Identify one useful improvement.
+7. Propose a preparation action.
+8. Allow approval, editing or dismissal.
+9. Store approved lessons with provenance.
+10. Retrieve the lesson before the next relevant Moment.
+
+Do not overwhelm members with ten simultaneous corrections.
+
+Prioritize the most useful supported next improvement.
+
+---
+
+SECTION 30 — GUARDIAN
+
+Guardian is the protective intelligence.
+
+Clutch advances performance.
+
+Guardian respects appropriate boundaries.
+
+Decision Guard retains final authority over safety and permissions.
+
+Preserve founder-approved Guardian and Clutch restrictions.
+
+Performance ambition must never override appropriate safety boundaries.
+
+Never interpret silence as safety.
+
+Never imply:
+
+- Continuous emergency monitoring.
+- Guaranteed protection.
+- Guaranteed injury prevention.
+- Unsupported emergency detection.
+
+Respect:
+
+- Device capabilities.
+- Environmental conditions.
+- Member-reported information.
+- Quiet Mode.
+- Activity restrictions.
+- Competition rules.
+- Notification preferences.
+- Privacy.
+- Authorization.
+
+Prevent distracting interventions during unsafe activities.
+
+Do not encourage interaction while driving or performing activities where interaction creates risk.
+
+---
+
+SECTION 31 — COMPETITION-COMPLIANT OPERATION
+
+Some competitions restrict electronic coaching, communication or recording.
+
+Create an appropriate competition-compliance architecture.
+
+Do not assume live coaching is permitted.
+
+Support:
+
+- Preparation before competition.
+- Approved competition restrictions.
+- Quiet operation.
+- Post-performance analysis.
+- Authorized coach participation.
+
+Introduce live feedback only where validated, safe and permitted.
+
+---
+
+SECTION 32 — HYDROSCAN
+
+HydroScan must evolve beyond beverage identification.
+
+It should help members understand beverages in the context of:
+
+- Individual activities.
+- Environment.
+- Upcoming Moments.
+- Available hydration information.
+- Relevant recovery information.
+
+Preserve approved HydroScan behavior.
+
+Evaluate:
+
+- Camera recognition.
+- Barcode recognition.
+- Nutrition label extraction.
+- Verified product database matching.
+- Serving-size confirmation.
+- Voice logging.
+- Manual logging.
+- Confidence-based recognition.
+- Duplicate prevention.
+- Appropriate beverage comparisons.
+- Post-activity hydration guidance.
+- Heat context.
+- Travel context.
+- Restock intelligence.
+
+Use verified product information.
+
+Never fabricate ingredients, electrolyte quantities or serving sizes.
+
+When uncertain, ask the smallest useful clarification.
+
+Preserve approved alcohol logging restrictions.
+
+Do not claim that a beverage image reveals hydration status.
+
+---
+
+SECTION 33 — HYDROSTATE
+
+HydroState remains the authoritative hydration engine.
+
+Preserve approved:
+
+- Score architecture.
+- Hydration states.
+- AutoPilot.
+- Heat Mode.
+- Social Mode.
+- Guardian states.
+- Logging behavior.
+- Score Protection.
+
+Connect hydration intelligence to:
+
+- One Breath.
+- Clutch.
+- Guardian.
+- RecoveryCommand.
+- Moments.
+- TravelGate.
+- Activity tracking.
+- Wearables.
+- Environmental information.
+
+When a member completes an activity, evaluate relevant available information and determine an appropriate next action.
+
+Do not calculate precise fluid losses from calories or steps alone.
+
+Respect health-related and medication-related constraints.
+
+Preserve approved GLP-1 contextual safeguards.
+
+AForce products may be presented transparently.
+
+Never distort guidance to increase sales.
+
+Trust takes priority over marketing.
+
+---
+
+SECTION 34 — SKINIA
+
+SkinIA must feel like advanced optical intelligence rather than a conventional selfie scanner.
+
+Preserve the approved SkinIA design and privacy direction.
+
+Evaluate:
+
+- On-device facial landmarks.
+- Supported native depth capabilities.
+- Image registration.
+- Lighting normalization.
+- Camera calibration.
+- Repeatable capture positioning.
+- Comparable facial regions.
+- Device-specific processing.
+
+Use MediaPipe and supported native technologies where appropriate.
+
+Preserve:
+
+Capture → Map → Observe → Show Evidence → Compare Over Time.
+
+The visual mesh must represent real supported tracking information in production.
+
+Do not create decorative pseudo-scientific measurements.
+
+---
+
+SECTION 35 — SKINIA EVIDENCE AND COMPARISON
+
+Account for:
+
+- Lighting.
+- Camera distance.
+- Facial orientation.
+- Image quality.
+- Device differences.
+- Motion.
+- Time of day.
+- Comparable regions.
+
+Present one meaningful supported observation.
+
+Allow the member to see the exact region supporting the observation.
+
+Support appropriate side-by-side comparisons.
+
+Preserve approved longitudinal visual comparison behavior.
+
+Distinguish observable appearance changes from possible causes.
+
+Do not diagnose:
+
+- Dehydration.
+- Inflammation.
+- Fatigue.
+- Skin disease.
+- Medical conditions.
+
+Do not invent skin-age or biological-age scores.
+
+Do not imply that landmark density establishes diagnostic accuracy.
+
+Test across diverse skin tones, age groups, lighting conditions and devices.
+
+Keep facial processing on-device where feasible.
+
+Require appropriate consent.
+
+Support deletion, retention controls and secure storage.
+
+---
+
+SECTION 36 — RECOVERYCOMMAND
+
+RecoveryCommand must answer a more useful question than whether the member has a high or low score.
+
+It must help the member understand what they can appropriately do next.
+
+Coordinate available:
+
+- Sleep.
+- Heart rate.
+- Heart rate variability.
+- Activity.
+- Member-reported fatigue.
+- Hydration.
+- Recent performance.
+- Upcoming Moments.
+- Travel.
+- Approved personal patterns.
+
+Respect deterministic calculations.
+
+Display data freshness and limitations.
+
+Do not invent wearable measurements.
+
+Do not infer recovery from missing information.
+
+Avoid unsupported medical conclusions.
+
+When information conflicts, use Context Arbitration and Decision Guard.
+
+Support members who do not own wearables.
+
+---
+
+SECTION 37 — PERFORMANCE NAVIGATOR
+
+Preserve Performance Navigator as an authoritative coordination capability.
+
+Connect:
+
+- Current objectives.
+- Upcoming Moments.
+- Relevant preparation.
+- Available recovery information.
+- Appropriate hydration context.
+- Approved personal lessons.
+- Member preferences.
+
+Provide the most useful next action.
+
+Do not overwhelm members with unrelated recommendations.
+
+Distinguish what is urgent, useful, optional or unsupported.
+
+---
+
+SECTION 38 — ACTIVITY AND MOTION INTELLIGENCE
+
+Support appropriate:
+
+- Steps.
+- Walking.
+- Running.
+- Cycling.
+- Distance.
+- Supported calorie estimates.
+- Heart rate.
+- Activity duration.
+- Supported pace.
+- Supported elevation.
+- Supported workout metrics.
+- Sport-specific activity categories.
+
+Distinguish measured information from estimates.
+
+Prevent duplicate ingestion.
+
+Handle overlapping phone and wearable records.
+
+Evaluate authorized integrations with:
+
+- Apple Health.
+- Android Health Connect.
+- Samsung Health.
+- Garmin.
+- Strava.
+- WHOOP.
+- Polar.
+- Other appropriate approved providers.
+
+Verify actual provider permissions, APIs and platform restrictions.
+
+Support a useful phone-only experience.
+
+Connect completed activities to appropriate recovery, hydration and learning opportunities.
+
+---
+
+SECTION 39 — TRAVELGATE
+
+TravelGate must help members adapt performance routines around travel.
+
+Coordinate authorized:
+
+- Itineraries.
+- Flight schedules.
+- Time-zone changes.
+- Local time.
+- Environmental conditions.
+- Travel duration.
+- Upcoming Moments.
+- Member preferences.
+- Available sleep and activity information.
+- Hydration opportunities.
+
+Handle itinerary changes, time-zone boundaries and daylight-saving changes correctly.
+
+Distinguish confirmed information from estimates.
+
+Coordinate with One Breath, Concierge, HydroState, RecoveryCommand and Moments.
+
+Support preparation:
+
+- Before departure.
+- During travel where appropriate.
+- After arrival.
+
+Avoid unnecessary notifications.
+
+Do not promise elimination of jet lag or guaranteed physiological adaptation.
+
+Help members arrive better prepared.
+
+---
+
+SECTION 40 — CONCIERGE
+
+Concierge must feel like a thoughtful performance assistant, not a generic chatbot.
+
+Understand authorized:
+
+- Calendar information.
+- Preferences.
+- Routines.
+- Goals.
+- Upcoming Moments.
+- Travel.
+- Relevant available services.
+
+Distinguish:
+
+- Information retrieval.
+- Recommendations.
+- Proposed actions.
+- Confirmed actions.
+- Completed actions.
+
+Preserve read-only defaults.
+
+Require explicit authorization for external actions.
+
+Never fabricate bookings, reservations, messages, transactions or calendar changes.
+
+Never silently execute material actions.
+
+Coordinate relevant AForce capabilities instead of forcing members through multiple menus.
+
+---
+
+SECTION 41 — CIRCLE
+
+Preserve approved Circle functionality.
+
+Support appropriate:
+
+- Personal circles.
+- Team circles.
+- Invitations.
+- Visibility controls.
+- Acceptance.
+- Declining.
+- Blocking.
+- Reporting.
+- Approved Undo behavior.
+- Moment Link.
+- Authorized return confirmations.
+
+Preserve the approved "Made it back" experience.
+
+Do not expose member information without authorization.
+
+Do not interpret a missing return confirmation as evidence of safety or an emergency.
+
+Avoid unrestricted monitoring.
+
+---
+
+SECTION 42 — COACH AND TEAM INTELLIGENCE
+
+Evaluate permission-based coach access to:
+
+- Approved athlete goals.
+- Approved preparation routines.
+- Authorized performance recordings.
+- Coach-approved technical objectives.
+- Appropriate progress information.
+- Team preparation workflows.
+
+Support appropriate multi-athlete views.
+
+Allow coaches to establish approved team and individual priorities.
+
+Keep coach observations distinguishable from AI observations.
+
+Protect athlete privacy and autonomy.
+
+Implement role-based permissions.
+
+Apply additional safeguards for youth athletes.
+
+Do not turn AForce into an unrestricted surveillance system.
+
+---
+
+SECTION 43 — CRUISE MODE
+
+Preserve approved guest and crew experiences.
+
+Coordinate appropriate:
+
+- Hydration.
+- Travel.
+- Activity.
+- Recovery.
+- Scheduling context.
+- Member preferences.
+- Authorized enterprise integrations.
+
+Keep crew and guest information appropriately separated.
+
+Respect employment privacy.
+
+Preserve the philosophy:
+
+Crew members should feel supported, not monitored.
+
+Do not introduce unsupported enterprise integrations.
+
+Maintain approved commercial and safety restrictions.
+
+---
+
+SECTION 44 — REPLAY AND LEARN
+
+Replay must become more than activity history.
+
+Preserve:
+
+Prepare → Perform → Return → Reflect → Learn → Prepare Better.
+
+Retrieve the original preparation plan.
+
+Compare it with authorized outcomes, recorded evidence and member reflections.
+
+Identify supported observations.
+
+Do not claim causation from correlation.
+
+Present the smallest useful reflection.
+
+Allow the member to approve, edit or dismiss proposed lessons.
+
+Respect approved Return triggers and Quiet Mode.
+
+Retrieve relevant approved lessons for future Moments.
+
+---
+
+SECTION 45 — PERSONAL PLAYBOOK
+
+Create an evolving, permission-based representation of the member's approved personal knowledge.
+
+Support:
+
+- Goals.
+- Preferences.
+- Routines.
+- Previous Moments.
+- Approved lessons.
+- Performance evidence.
+- Relevant wearable information.
+- Coach-approved priorities.
+- Temporal knowledge.
+- Corrections.
+- Contradictions.
+- Expiration.
+- Provenance.
+- Consent.
+- Deletion.
+- Member isolation.
+
+Distinguish:
+
+- Observed.
+- Confirmed.
+- Validated.
+
+Never silently convert speculation into permanent personal knowledge.
+
+Evaluate Graphiti against the existing architecture.
+
+Do not duplicate memory systems unnecessarily.
+
+Keep member memory separate from engineering memory.
+
+---
+
+SECTION 46 — THE AFORCE PERFORMANCE EVOLUTION LOOP
+
+The system should become more useful through meaningful approved experiences.
+
+AForce should be able to explain:
+
+- What the member previously approved.
+- Why a preparation action was selected.
+- What changed.
+- What evidence supports an observation.
+- What remains uncertain.
+- What the member might improve next.
+
+Do not manufacture progress.
+
+Do not invent improvement percentages.
+
+Use comparable evidence.
+
+The member should feel that AForce remembers what matters, not that it collects everything possible.
+
+---
+
+SECTION 47 — ANTICIPATORY INTELLIGENCE
+
+AForce should recognize when assistance may be useful before the member explicitly requests it.
+
+Use authorized information only.
+
+Evaluate:
+
+- Upcoming Moments.
+- Recurring routines.
+- Calendar context.
+- Environmental changes.
+- Travel.
+- Relevant recovery information.
+- Approved preferences.
+- Personal goals.
+
+Create a relevance and timing policy.
+
+Consider whether an interruption is justified.
+
+Prevent duplicate notifications.
+
+Respect Quiet Mode.
+
+Do not create artificial urgency, anxiety or dependence.
+
+The best intervention may be silence.
+
+---
+
+SECTION 48 — CONTEXT ARBITRATION
+
+When multiple capabilities identify relevant information, resolve competing recommendations according to:
+
+1. Safety.
+2. Member intent.
+3. Time sensitivity.
+4. Evidence quality.
+5. Relevance.
+6. Expected usefulness.
+7. Member preferences.
+8. Interruption cost.
+
+Do not present multiple conflicting instructions.
+
+Deliver one coherent next action where possible.
+
+---
+
+SECTION 49 — THE MAGNIFICENT AFORCE AESTHETIC
+
+The application must feel like an advanced human performance instrument.
+
+It should communicate:
+
+- Precision.
+- Intelligence.
+- Confidence.
+- Calm.
+- Control.
+- Purpose.
+- Sophistication.
+- Responsiveness.
+- Distinctiveness.
+
+Preserve the existing AForce aesthetic.
+
+Elevate its execution.
+
+Do not create a generic black dashboard.
+
+Do not create a generic futuristic interface.
+
+Do not rely on excessive gradients, glowing effects or decorative graphics.
+
+Do not copy WHOOP, Oura, Apple or Garmin.
+
+AForce must possess its own visual identity.
+
+The experience should feel futuristic because of how intelligently it operates, not simply because of how it looks.
+
+---
+
+SECTION 50 — CANONICAL DESIGN SYSTEM
+
+Audit and strengthen the existing design system.
+
+Establish shared tokens for:
+
+- Typography.
+- Color.
+- Spacing.
+- Layout.
+- Borders.
+- Elevation.
+- Opacity.
+- Iconography.
+- Motion.
+- Haptics.
+- Data visualization.
+- Interaction states.
+- Accessibility.
+- Responsive behavior.
+
+Use reusable components.
+
+Prevent inconsistent screen-by-screen design.
+
+Maintain visual coherence across Android, iOS and web.
+
+Use existing approved assets and references.
+
+Create visual regression tests for production.
+
+---
+
+SECTION 51 — DESIGN THE APPLICATION AS A LIVING INSTRUMENT
+
+Establish meaningful operational states:
+
+- Ready.
+- Listening.
+- Understanding.
+- Preparing.
+- Awaiting confirmation.
+- Sealed.
+- Locked In.
+- Performing.
+- Returning.
+- Scanning.
+- Analyzing.
+- Comparing.
+- Learning.
+- Completed.
+- Offline.
+- Unavailable.
+
+Every state must communicate actual behavior.
+
+Use consistent visual, motion, audio and haptic signals.
+
+The member should understand what the system is doing without reading lengthy explanations.
+
+---
+
+SECTION 52 — SIGNATURE AFORCE MOTION
+
+Motion must communicate intelligence and state.
+
+Evaluate:
+
+- Fluid transitions.
+- Natural state transformations.
+- Meaningful orbital motion.
+- Precise scanning sequences.
+- Responsive voice waveforms.
+- Evidence-revealing animations.
+- Controlled Lock-In transitions.
+- Subtle confirmation effects.
+- Purposeful haptics.
+
+Every animation must have a purpose.
+
+Avoid unnecessary delays.
+
+Avoid continuous animations that waste battery.
+
+Avoid fake scanning effects.
+
+Support reduced motion.
+
+Ensure animations do not block interaction.
+
+Maintain responsive frame pacing.
+
+---
+
+SECTION 53 — ONE BREATH VISUAL EXCELLENCE
+
+Preserve the recognizable One Breath identity.
+
+Elevate the existing orb into a coherent performance instrument.
+
+Communicate:
+
+- Ready.
+- Listening.
+- Understanding.
+- Responding.
+- Awaiting confirmation.
+- Sealed.
+- Locked In.
+
+Voice visualization should correspond to actual audio or clearly identified demonstration state.
+
+Haptics should reinforce meaningful transitions.
+
+The experience must feel calm, direct, powerful and immediate.
+
+Do not transform One Breath into an ordinary chatbot.
+
+---
+
+SECTION 54 — HYDROSCAN VISUAL EXCELLENCE
+
+HydroScan should feel like a precision recognition instrument.
+
+Communicate:
+
+- Camera readiness.
+- Recognition progress.
+- Confidence.
+- Confirmed product information.
+- Relevant hydration context.
+- Logging confirmation.
+
+Reveal useful information.
+
+Make uncertainty visually understandable.
+
+Preserve approved verdict and logging behavior.
+
+---
+
+SECTION 55 — SKINIA VISUAL EXCELLENCE
+
+SkinIA should feel like advanced optical mapping technology.
+
+Use real supported mapping data in production.
+
+Use precise region highlighting.
+
+Use meaningful comparison alignment.
+
+Make longitudinal comparisons intuitive.
+
+Avoid fabricated scientific measurements.
+
+The aesthetic must remain sophisticated, restrained and credible.
+
+---
+
+SECTION 56 — CLUTCH VISUAL EXCELLENCE
+
+Clutch should feel like an advanced performance development instrument.
+
+Present:
+
+- Current ambition.
+- Current objective.
+- Relevant supported observation.
+- Next improvement.
+- Comparable evidence.
+- Appropriate progress.
+
+Evaluate:
+
+- Video overlays.
+- Movement traces.
+- Evidence markers.
+- Comparison views.
+- Controlled playback.
+- Relevant annotated frames.
+
+Only display measurements that are supported.
+
+Use progressive disclosure for advanced analysis.
+
+---
+
+SECTION 57 — GUARDIAN VISUAL EXCELLENCE
+
+Guardian must communicate calm, clarity and appropriate boundaries.
+
+Do not use unnecessary alarm.
+
+Do not imply that an absence of warnings establishes safety.
+
+Distinguish available information, unavailable information and meaningful warnings.
+
+Keep safety-related communication accessible.
+
+---
+
+SECTION 58 — RECOVERY VISUAL EXCELLENCE
+
+RecoveryCommand should present the most useful next action before extensive data.
+
+Show relevant supporting evidence.
+
+Show freshness.
+
+Preserve authoritative score behavior.
+
+Avoid overwhelming members with charts.
+
+Use visual hierarchy to distinguish action from explanation.
+
+---
+
+SECTION 59 — TRAVELGATE AND CONCIERGE VISUAL EXCELLENCE
+
+TravelGate should feel like an intelligent transition between environments.
+
+Concierge should feel like coordinated assistance.
+
+Use appropriate contextual presentation.
+
+Communicate proposed actions and confirmations clearly.
+
+Do not require navigation through multiple disconnected systems.
+
+---
+
+SECTION 60 — REPLAY VISUAL EXCELLENCE
+
+Replay should make the member's experience understandable.
+
+Present:
+
+- Original preparation.
+- Relevant performance evidence.
+- Reflection.
+- Approved learning.
+- Next preparation opportunity.
+
+Use meaningful comparisons.
+
+Use purposeful transitions.
+
+Avoid generic timelines when a meaningful lesson provides more value.
+
+---
+
+SECTION 61 — SPORTS IMAGERY AND VISUAL CONTEXT
+
+Use premium, authentic visual context where appropriate.
+
+Represent:
+
+- Men and women.
+- Different age groups.
+- Different experience levels.
+- Professional athletes.
+- Recreational participants.
+- Everyday members.
+
+Use activity-specific imagery rather than generic stock fitness imagery.
+
+Use imagery to communicate the member's Moment, not to create unnecessary visual clutter.
+
+Preserve the existing AForce brand direction.
+
+Do not use copyrighted competitor assets without authorization.
+
+Do not imply endorsements from athletes who have not endorsed AForce.
+
+---
+
+SECTION 62 — EFFORTLESS MEMBER EXPERIENCE
+
+For every important member journey, measure:
+
+- Required taps.
+- Required questions.
+- Time to meaningful value.
+- Task completion time.
+- Unnecessary navigation.
+- Error frequency.
+- Abandonment.
+- Accessibility.
+- Member-reported effort.
+
+Remove steps that do not provide value.
+
+Do not remove essential consent, safety or confirmation controls.
+
+Support voice and accessible alternatives.
+
+Avoid repeatedly requesting information already available through authorized context.
+
+---
+
+SECTION 63 — INTELLIGENT ONBOARDING
+
+Do not force new members through an excessive questionnaire.
+
+Allow members to begin with a meaningful objective.
+
+Examples:
+
+"I want to perform better."
+
+"I want to improve my health habits."
+
+"I play recreational sports."
+
+"I want to become a better athlete."
+
+"I have important business meetings."
+
+"I want to prepare better for my day."
+
+Collect additional information progressively when it becomes useful.
+
+Explain permissions at the point of need.
+
+Allow members to use the application without immediately connecting every wearable or external service.
+
+Demonstrate meaningful value early.
+
+---
+
+SECTION 64 — ACCESSIBILITY AND UNIVERSAL USABILITY
+
+Support:
+
+- Screen readers.
+- Dynamic text.
+- Reduced motion.
+- Appropriate contrast.
+- Accessible touch targets.
+- Voice alternatives.
+- Text alternatives.
+- Alternative confirmation methods.
+- Clear error recovery.
+- Appropriate haptic controls.
+
+Preserve approved D11 accessibility behavior.
+
+Do not assume all members are young, technically experienced or professional athletes.
+
+Test with first-time members and people with different accessibility needs.
+
+---
+
+SECTION 65 — MACHINE-LIKE RESPONSIVENESS
+
+The application must acknowledge member input immediately.
+
+Separate immediate acknowledgment from completion of expensive processing.
+
+Use appropriate:
+
+- Local state updates.
+- Asynchronous processing.
+- Caching.
+- Prefetching.
+- Streaming.
+- Cancellation.
+- Background task management.
+- Efficient rendering.
+- Resource-aware scheduling.
+- On-device processing.
+
+Do not display success before an action has completed.
+
+Do not display fabricated results while waiting.
+
+Use truthful loading and failure states.
+
+---
+
+SECTION 66 — REAL-WORLD RELIABILITY
+
+Test:
+
+- Slow networks.
+- Intermittent connectivity.
+- Provider outages.
+- Interrupted recordings.
+- Backgrounding.
+- Application restarts.
+- Expired sessions.
+- Permission changes.
+- Duplicate requests.
+- Interrupted transactions.
+- Time-zone changes.
+- Low battery.
+- Low storage.
+- Older supported devices.
+
+Use idempotency and appropriate retry controls.
+
+Protect data from corruption and duplication.
+
+Preserve core functionality wherever possible.
+
+---
+
+SECTION 67 — MEMBERSHIP AND COMMERCIAL INTELLIGENCE
+
+Preserve approved membership architecture.
+
+Evaluate appropriate differentiation between:
+
+OS Core
+
+- Essential preparation.
+- Standard One Breath.
+- Basic activity intelligence.
+- Standard Replay.
+- Approved base HydroScan functionality.
+- Essential safety protections.
+
+OS Command
+
+- Advanced preparation intelligence.
+- Advanced Clutch capabilities.
+- Performance Blueprint.
+- Advanced recording analysis.
+- Longitudinal performance intelligence.
+- Approved advanced SkinIA capabilities.
+- Appropriate premium Concierge capabilities.
+
+Preserve founder-approved pricing and entitlements.
+
+Do not silently change commercial decisions.
+
+Do not place essential safety protections behind a paywall.
+
+Do not manipulate recommendations to increase purchases.
+
+Connect physical AForce hydration products to digital intelligence transparently.
+
+---
+
+SECTION 68 — SECURITY ARCHITECTURE
+
+Treat member health, activity, voice, location, facial images, recordings and personal information as sensitive.
+
+Implement appropriate:
+
+- Authentication.
+- Authorization.
+- Member isolation.
+- Role-based access.
+- Encryption.
+- Secure credential management.
+- Audit trails.
+- Consent enforcement.
+- Data minimization.
+- Retention controls.
+- Deletion workflows.
+- Dependency scanning.
+- Vendor assessments.
+- Restricted agent permissions.
+- Prompt-injection defenses.
+- Secure tool execution.
+
+Never place API keys in source control.
+
+Never expose production credentials to unauthorized agents.
+
+Never send sensitive member information to unapproved services.
+
+Use synthetic data until safeguards are verified.
+
+---
+
+SECTION 69 — RECORDING PRIVACY
+
+Recording must be intentional and clearly indicated.
+
+Do not implement unrestricted background recording.
+
+Require appropriate authorization for identifiable participants.
+
+Support secure storage.
+
+Support deletion.
+
+Use on-device processing where feasible.
+
+Do not use recordings for model training without appropriate separate authorization.
+
+Apply additional safeguards for minors and team environments.
+
+---
+
+SECTION 70 — SCIENTIFIC AND COMMERCIAL INTEGRITY
+
+Do not manufacture medical findings.
+
+Do not promise injury prevention.
+
+Do not promise emergency monitoring.
+
+Do not claim AForce replaces qualified medical professionals or professional coaches.
+
+Do not claim elite performance is guaranteed.
+
+Do not invent physiological measurements.
+
+Do not manipulate member guidance for commercial gain.
+
+Do not allow external AI content to override deterministic governance.
+
+Maintain appropriate evidence requirements for performance recommendations.
+
+---
+
+SECTION 71 — THE ENGINEERING QUALITY MACHINE
+
+Establish comprehensive automated testing:
+
+- Unit tests.
+- Integration tests.
+- Contract tests.
+- End-to-end tests.
+- Regression tests.
+- AI evaluation tests.
+- Real-device tests.
+- Accessibility tests.
+- Visual regression tests.
+- Security tests.
+- Memory isolation tests.
+- Prompt-injection tests.
+- Provider outage tests.
+- Network degradation tests.
+- Load tests.
+- Battery tests.
+- Concurrency tests.
+- Data integrity tests.
+
+Use continuous integration to enforce quality gates.
+
+Require independent Codex review for material changes.
+
+No aggregate score may conceal release-blocking defects.
+
+---
+
+SECTION 72 — THE AI EVALUATION LABORATORY
+
+Evaluate Braintrust or an approved equivalent.
+
+Create representative datasets for every major capability.
+
+Measure:
+
+- Factual accuracy.
+- Context awareness.
+- Personalization.
+- Preparation usefulness.
+- Conversational naturalness.
+- Visual recognition reliability.
+- Memory retrieval.
+- Safety.
+- Privacy.
+- Accessibility.
+- Cross-feature coordination.
+- Latency.
+- Cost.
+- Failure recovery.
+
+Evaluate DSPy for controlled offline optimization.
+
+Compare candidates against the existing baseline.
+
+Include:
+
+- Adversarial cases.
+- Conflicting information.
+- Missing information.
+- Unavailable providers.
+- Diverse member profiles.
+- Diverse sports.
+- Diverse devices.
+- Accessibility requirements.
+
+Include appropriate human evaluation.
+
+Do not optimize exclusively against one model's subjective judgment.
+
+---
+
+SECTION 73 — INDEPENDENT CODEX ENGINEERING AUTHORITY
+
+Codex must independently evaluate:
+
+- Actual source code.
+- Architecture.
+- Dependency necessity.
+- Security.
+- Data integrity.
+- Deterministic calculations.
+- Voice performance.
+- Mobile performance.
+- Visual implementation.
+- Accessibility.
+- Failure recovery.
+- Test coverage.
+- Cross-feature behavior.
+- Cost efficiency.
+
+For every material finding, provide:
+
+- Affected file.
+- Evidence.
+- Severity.
+- Recommended correction.
+- Acceptance test.
+
+Classify findings as:
+
+- PASS.
+- PASS WITH CONDITIONS.
+- FAIL — CORRECTION REQUIRED.
+- NOT VERIFIED.
+
+Do not approve work simply because Claude Code claims success.
+
+Claude Code must resolve verified findings and rerun appropriate tests.
+
+---
+
+SECTION 74 — TWO CONTINUOUS LEARNING LOOPS
+
+Member learning
+
+Prepare → Perform → Return → Reflect → Approve Lesson → Remember → Prepare Better.
+
+Engineering learning
+
+Measure → Identify Weakness → Generate Candidate Improvement → Evaluate Offline → Independent Review → Approval → Controlled Release.
+
+Do not permit autonomous production modification of safety rules, scoring systems, permissions or core architecture.
+
+Use feature flags, controlled rollouts and rollback capability.
+
+---
+
+SECTION 75 — WORLD-CLASS PERFORMANCE TARGETS
+
+Establish actual baselines before optimization.
+
+Evaluate the following proposed targets:
+
+- Immediate visual acknowledgment.
+- Appropriate interaction feedback within approximately 100 milliseconds on representative devices.
+- Smooth animation targeting 60 frames per second where supported.
+- Median first useful voice response within one second for suitable simple interactions where feasible.
+- Useful personalized preparation within 15 seconds for standard Moments.
+- No mandatory typing for standard voice-based preparation.
+- At least 95% correct approved-memory retrieval on curated tests.
+- At least 80% preference for personalized preparation over generic preparation in structured member testing.
+- Zero critical safety failures in the defined release test suite.
+- Zero cross-member data leakage in isolation testing.
+- Zero unresolved release-blocking security vulnerabilities.
+- Reliable provider fallback.
+- Preservation of approved existing workflows.
+
+Measure median and tail latency.
+
+Measure:
+
+- Cold startup.
+- Warm startup.
+- Navigation.
+- Camera readiness.
+- Voice readiness.
+- Visual processing.
+- Memory retrieval.
+- Dropped frames.
+- Battery consumption.
+- Network usage.
+- Resource consumption.
+- Cost per completed Moment.
+
+Do not claim targets have been achieved without recorded evidence.
+
+---
+
+SECTION 76 — VISUAL EXCELLENCE ACCEPTANCE CRITERIA
+
+For every major screen, verify:
+
+- Preservation of AForce identity.
+- Consistent typography.
+- Clear hierarchy.
+- Appropriate contrast.
+- Responsive layout.
+- Meaningful animation.
+- Accurate system-state communication.
+- Accessibility.
+- Touch-target usability.
+- Absence of clipping.
+- Absence of unnecessary clutter.
+- Appropriate performance.
+- Consistent interaction behavior.
+
+Capture actual screenshots and interaction recordings from representative devices in production development.
+
+Do not approve a design solely because a static screenshot looks attractive.
+
+Evaluate the complete interaction.
+
+---
+
+SECTION 77 — CAPABILITY-SPECIFIC ACCEPTANCE TESTS
+
+One Breath
+
+Verify speech, interruption, correction, context retrieval, exact sealing consequences, Lock-In, Quiet Mode and fallback.
+
+HydroScan
+
+Verify supported recognition, uncertainty handling, serving confirmation, duplicate prevention and HydroState integration.
+
+SkinIA
+
+Verify capture quality, actual mapping, comparable regions, evidence display, privacy and repeatability.
+
+Clutch
+
+Verify ambition-aware preparation, supported recording analysis, useful next actions and approved learning.
+
+Guardian
+
+Verify safety arbitration, missing-data behavior, restrictions and absence of unsupported protection claims.
+
+Moments
+
+Verify distinct preparation across sports, recreation, business, travel and everyday activities.
+
+RecoveryCommand
+
+Verify authoritative calculations, data freshness, conflict handling and appropriate next actions.
+
+TravelGate
+
+Verify time-zone handling, itinerary changes, contextual preparation and authorization.
+
+Concierge
+
+Verify permission boundaries, proposed actions, confirmations and truthful completion status.
+
+Replay
+
+Verify original plan retrieval, evidence provenance, lesson approval, correction and future retrieval.
+
+Personal Playbook
+
+Verify memory accuracy, contradictions, expiration, isolation, deletion and consent.
+
+Activity and wearables
+
+Verify source attribution, duplicate prevention, supported metrics and missing-data behavior.
+
+Circle
+
+Verify permissions, invitations, visibility, return confirmations and approved restrictions.
+
+Coach intelligence
+
+Verify role-based access, approved athlete information and privacy boundaries.
+
+Membership
+
+Verify entitlements, upgrade behavior and preservation of essential safety protections.
+
+---
+
+SECTION 78 — REQUIRED PROTOTYPE DEMONSTRATION: BASEBALL
+
+Create a functional synthetic member journey.
+
+The member wants to become a more consistent baseball hitter before next season.
+
+Demonstrate:
+
+1. Goal creation through One Breath.
+2. Recognition of baseball as the activity.
+3. Recognition of the member's hitting objective.
+4. Appropriate preparation.
+5. Moment creation.
+6. Mirror.
+7. Plan.
+8. Seal.
+9. Lock-In.
+10. Practice completion.
+11. Authorized recording selection.
+12. Clearly identified simulated recording analysis.
+13. Supported illustrative observation.
+14. Proposed improvement.
+15. Lesson approval.
+16. Personal Playbook update.
+17. Improved next preparation.
+
+The approved lesson must actually influence the next simulated preparation.
+
+Do not create unrelated screens pretending to be connected.
+
+---
+
+SECTION 79 — REQUIRED PROTOTYPE DEMONSTRATION: SOFTBALL
+
+Create a competitive recreational softball journey.
+
+The member is preparing for a weekend tournament.
+
+Demonstrate:
+
+- Personal ambition.
+- Sport-specific preparation.
+- Relevant environmental context.
+- Appropriate hydration guidance.
+- Guardian restrictions.
+- Competition-compliant operation.
+- Post-performance recovery.
+- Reflection.
+- Approved learning.
+
+The experience must differ meaningfully from baseball where appropriate.
+
+---
+
+SECTION 80 — REQUIRED PROTOTYPE DEMONSTRATION: BASKETBALL
+
+The member wants to improve shooting consistency.
+
+Demonstrate:
+
+- Goal recognition.
+- Clutch Performance Blueprint.
+- One Breath preparation.
+- Relevant recovery context.
+- HydroState context.
+- Moment sealing.
+- Simulated authorized practice recording.
+- Comparable evidence.
+- One meaningful next improvement.
+- Approved lesson.
+- Improved future preparation.
+
+---
+
+SECTION 81 — REQUIRED PROTOTYPE DEMONSTRATION: PICKLEBALL
+
+The member wants to win a local tournament.
+
+Demonstrate:
+
+- Competitive ambition.
+- Appropriate preparation.
+- Relevant activity information.
+- HydroScan after activity.
+- RecoveryCommand.
+- Performance Replay.
+- Approved learning.
+- Next Moment adaptation.
+
+Show the difference between recreational enjoyment and competitive improvement.
+
+---
+
+SECTION 82 — REQUIRED PROTOTYPE DEMONSTRATION: GOLF
+
+The member wants to lower their handicap.
+
+Demonstrate:
+
+- Long-term goal.
+- Current development priority.
+- Practice preparation.
+- Authorized recording comparison.
+- Supported illustrative observation.
+- Approved pre-shot routine.
+- Personal Playbook.
+- Preparation for the next round.
+
+Do not invent verified handicap improvement.
+
+---
+
+SECTION 83 — REQUIRED PROTOTYPE DEMONSTRATION: ENDURANCE
+
+The member wants to complete their first half marathon.
+
+Demonstrate:
+
+- Goal creation.
+- Appropriate milestones.
+- Preparation.
+- Supported activity metrics.
+- Recovery context.
+- HydroScan.
+- Guardian boundaries.
+- Reflection.
+- Approved learning.
+
+Do not guarantee completion or prescribe unsafe workloads.
+
+---
+
+SECTION 84 — REQUIRED PROTOTYPE DEMONSTRATION: BUSINESS AND TRAVEL
+
+The member travels internationally for an important investor presentation.
+
+Demonstrate:
+
+- Authorized itinerary information.
+- Time-zone adaptation.
+- TravelGate.
+- Concierge.
+- One Breath.
+- Presentation preparation.
+- Simulated authorized rehearsal recording.
+- Appropriate speech observations.
+- HydroState.
+- RecoveryCommand.
+- Replay.
+- Approved personal lesson.
+- Improved future presentation preparation.
+
+The member must experience one coordinated intelligence rather than separate applications.
+
+---
+
+SECTION 85 — REQUIRED PROTOTYPE DEMONSTRATION: SKINIA
+
+Demonstrate:
+
+- Capture readiness.
+- Capture quality guidance.
+- Clearly identified demonstration mapping.
+- Region highlighting.
+- Comparable images.
+- Supported illustrative observation.
+- Evidence explanation.
+- Comparison history.
+- Privacy controls.
+
+Do not present simulated facial analysis as an actual medical or physiological assessment.
+
+---
+
+SECTION 86 — REQUIRED PROTOTYPE DEMONSTRATION: HYDROSCAN
+
+Demonstrate:
+
+- Beverage recognition.
+- Product confirmation.
+- Serving confirmation.
+- Relevant product information.
+- Hydration context.
+- Logging.
+- Undo.
+- HydroState update using clearly identified demonstration logic.
+
+Include an uncertain recognition example.
+
+Include an unsupported beverage example consistent with approved logging restrictions.
+
+---
+
+SECTION 87 — REQUIRED PROTOTYPE DEMONSTRATION: NO WEARABLE
+
+Create a member who does not own a wearable.
+
+Demonstrate:
+
+- Natural goal communication.
+- Useful preparation.
+- Appropriate phone-only functionality.
+- Member-reported context.
+- Moment completion.
+- Reflection.
+- Approved learning.
+
+Do not fabricate physiological measurements.
+
+The application must remain useful without hardware.
+
+---
+
+SECTION 88 — REQUIRED PROTOTYPE DEMONSTRATION: CONFLICTING INTELLIGENCE
+
+Demonstrate a member pursuing an ambitious performance objective while available information introduces an appropriate safety concern.
+
+Show:
+
+- Clutch identifying the objective.
+- Guardian identifying relevant boundaries.
+- Decision Guard enforcing approved restrictions.
+- Context Arbitration resolving competing recommendations.
+- One coherent response.
+
+Do not allow ambition to override safety.
+
+---
+
+SECTION 89 — REQUIRED PROTOTYPE DEMONSTRATION: PROVIDER FAILURE
+
+Demonstrate an external AI service becoming unavailable.
+
+Show:
+
+- Truthful unavailable state.
+- Appropriate fallback.
+- Preservation of member information.
+- No duplicate actions.
+- Responsive interface.
+- Recovery when available.
+
+Do not simulate successful external actions during failure.
+
+---
+
+SECTION 90 — PROTOTYPE INTERACTION REQUIREMENTS
+
+The prototype must support meaningful functional interaction.
+
+Allow the reviewer to:
+
+- Navigate major capabilities.
+- Select a sport.
+- Establish a goal.
+- Change an ambition.
+- Create a Moment.
+- Change its time.
+- Review preparation.
+- Seal the Moment.
+- Enter a Lock-In demonstration.
+- Complete a Moment.
+- Review a simulated recording.
+- Approve a lesson.
+- Edit a lesson.
+- Dismiss a lesson.
+- Observe future preparation adapting.
+- Scan a demonstration beverage.
+- Log a beverage.
+- Undo logging.
+- Review recovery context.
+- Complete a SkinIA demonstration.
+- Compare illustrative evidence.
+- Explore TravelGate.
+- Review Concierge proposed actions.
+- Confirm or decline demonstration actions.
+- Explore coach intelligence.
+- Explore membership entitlements.
+- Experience an offline or unavailable state.
+
+Use shared application state.
+
+Do not make each screen an independent mockup.
+
+Where supported, persist synthetic demonstration state locally.
+
+Provide a reset demonstration control.
+
+Do not persist sensitive real information.
+
+---
+
+SECTION 91 — PROTOTYPE INTELLIGENCE TRANSPARENCY
+
+Create an optional reviewer or demonstration panel that can reveal:
+
+- Active member objective.
+- Relevant context.
+- Selected capability.
+- Authoritative engine.
+- Approved personal lessons.
+- Arbitration decision.
+- Proposed next action.
+- Simulated provider selection.
+- Actual prototype state.
+- Demonstration limitations.
+
+Keep this panel out of the normal member experience.
+
+The member interface remains elegant and simple.
+
+The reviewer should be able to understand how the underlying machine is coordinated.
+
+---
+
+SECTION 92 — COMPETITIVE EXCELLENCE
+
+Evaluate relevant leading products using public information and authorized testing.
+
+Study:
+
+- WHOOP.
+- Oura.
+- Garmin.
+- Apple Health and Fitness.
+- Strava.
+- Leading sports analysis platforms.
+- Leading AI conversational systems.
+- Leading premium mobile experiences.
+
+Compare:
+
+- Time to meaningful value.
+- Member effort.
+- Preparation intelligence.
+- Personalization.
+- Voice interaction.
+- Visual sophistication.
+- Cross-feature coordination.
+- Recovery guidance.
+- Performance recording.
+- Learning over time.
+- Reliability.
+- Accessibility.
+
+Do not copy protected designs.
+
+Do not claim superiority without evidence.
+
+Our objective is not to reproduce every competitor feature.
+
+Our objective is to deliver a meaningfully differentiated human performance experience.
+
+---
+
+SECTION 93 — BUILD DEFENSIBLE PROPRIETARY INTELLIGENCE
+
+Our competitive advantage must not depend exclusively on third-party AI models.
+
+Strengthen AForce-owned intellectual assets:
+
+- Canonical context architecture.
+- Performance preparation knowledge.
+- Sport intelligence registry.
+- Ambition Engine.
+- Deterministic performance engines.
+- Decision Guard.
+- Context Arbitration.
+- Approved personal learning.
+- Performance evidence workflows.
+- Signature interaction patterns.
+- Evaluation datasets.
+- Design system.
+- Engineering governance.
+- Cross-feature coordination.
+
+Preserve provider independence.
+
+Document ownership, licensing and intellectual property considerations.
+
+Do not copy competitor assets or protected implementations.
+
+The combination of intelligence, validated workflows, interaction design and accumulated approved personal knowledge should create meaningful differentiation.
+
+---
+
+SECTION 94 — PERMANENT REPOSITORY FOUNDATION
+
+When operating inside Claude Code, establish or strengthen:
+
+- CLAUDE.md.
+- AGENTS.md.
+- Canonical product specifications.
+- Engineering governance.
+- Design system documentation.
+- Architecture decision records.
+- AI integration registry.
+- Provider capability registry.
+- Sport intelligence registry.
+- Data contracts.
+- Event contracts.
+- Security requirements.
+- Evaluation datasets.
+- Performance benchmarks.
+- Release acceptance criteria.
+- Engineering handoff documentation.
+- Integration status reports.
+
+Claude Code and Codex must reference the same authoritative specifications.
+
+GBrain may index approved information but must not replace canonical source control.
+
+Resolve duplicated requirements.
+
+Escalate conflicting founder decisions.
+
+---
+
+SECTION 95 — DEPENDENCY-AWARE PRODUCTION IMPLEMENTATION
+
+Do not attempt to build every capability simultaneously.
+
+Phase 0 — Audit and preserve
+
+Inspect the repository, capture visual baselines and establish actual engineering baselines.
+
+Phase 1 — Activate engineering intelligence
+
+Configure approved Claude Code, Codex, GBrain, evaluation and research integrations.
+
+Demonstrate actual multi-AI coordination.
+
+Phase 2 — Strengthen the intelligence foundation
+
+Improve Cognitive Core, Context Arbitration, Decision Guard, provider routing, data contracts and event architecture.
+
+Phase 3 — Elevate One Breath
+
+Optimize voice, corrections, sealing, accessibility and responsiveness.
+
+Phase 4 — Establish ambition and learning
+
+Strengthen the Ambition Engine, Personal Playbook, Replay and recurring Moment preparation.
+
+Phase 5 — Connect physical performance intelligence
+
+Strengthen HydroScan, HydroState, RecoveryCommand, activity tracking and wearable integrations.
+
+Phase 6 — Elevate Clutch and Guardian
+
+Implement ambition-aware preparation, Performance Blueprint and coordinated boundaries.
+
+Phase 7 — Establish performance evidence intelligence
+
+Prototype and validate recording analysis for selected activities.
+
+Expand only after evidence supports additional capabilities.
+
+Phase 8 — Elevate SkinIA
+
+Strengthen visual mapping, capture quality, evidence presentation, comparison reliability and privacy.
+
+Phase 9 — Strengthen TravelGate and Concierge
+
+Improve contextual coordination, authorization, time-zone handling and intelligent timing.
+
+Phase 10 — Expand sport and coach intelligence
+
+Extend validated sport definitions, role-specific preparation and appropriate coach functionality.
+
+Phase 11 — Elevate the complete aesthetic
+
+Apply the approved design system, operational states, motion, haptics and interaction standards.
+
+Design quality must also be addressed throughout earlier phases.
+
+Phase 12 — Verify and optimize
+
+Execute comprehensive testing, independent Codex review, real-device validation, member evaluation and controlled release.
+
+Adjust phase order according to actual dependencies and founder-approved release commitments.
+
+Do not delay essential launch functionality for speculative integrations.
+
+---
+
+SECTION 96 — ENGINEERING AUTONOMY AND APPROVAL
+
+After appropriate approval, implement incrementally.
+
+Do not repeatedly request approval for routine, reversible work within an approved scope.
+
+Escalate when:
+
+- Founder-approved behavior would materially change.
+- A new paid service is required.
+- External data access is required.
+- Sensitive information would be processed by a new provider.
+- Material architecture changes are proposed.
+- Security risks are identified.
+- Costs exceed approved limits.
+- Requirements conflict.
+- Production deployment requires authorization.
+
+Do not bypass permissions.
+
+Do not install unverified dependencies.
+
+Do not autonomously deploy material production changes.
+
+---
+
+SECTION 97 — REQUIRED PRODUCTION ASSESSMENT
+
+Before material production changes, return an AForce Project Apex Assessment containing:
+
+1. Actual repository architecture.
+2. Existing AI integration inventory.
+3. Current feature implementation status.
+4. Existing design system assessment.
+5. Current member journey assessment.
+6. Actual performance measurements.
+7. Engine-level architectural weaknesses.
+8. Cross-feature coordination gaps.
+9. Security and privacy risks.
+10. Current Clutch and Guardian restrictions.
+11. Proposed unified intelligence architecture.
+12. Proposed recording analysis capabilities and limitations.
+13. Proposed AI integration and installation sequence.
+14. Adopt, Prototype, Defer or Reject decisions.
+15. Proposed visual and interaction improvements.
+16. Required repository changes.
+17. Development and operating cost estimates.
+18. Dependency-aware implementation roadmap.
+19. Capability-specific acceptance tests.
+20. Required founder decisions.
+21. Independent Codex assessment.
+22. Evidence required before production approval.
+
+Distinguish verified findings from hypotheses.
+
+Do not substitute recommendations for implementation after approval.
+
+---
+
+SECTION 98 — PROVE THE MULTI-AI ENGINEERING MACHINE
+
+After approved connections are established, demonstrate an actual engineering task:
+
+1. Claude Code receives a founder objective.
+2. Approved engineering knowledge is retrieved.
+3. Appropriate specialized tools are selected.
+4. Actual external tool invocations occur.
+5. Implementation occurs in an isolated environment.
+6. Codex independently reviews the implementation.
+7. Automated tests execute.
+8. Visual and interaction tests execute.
+9. Performance measurements are collected.
+10. Verified defects are corrected.
+11. Required tests are repeated.
+12. An evidence-backed report is produced.
+
+Report:
+
+- Connected tools.
+- Execution logs.
+- Affected files.
+- Test results.
+- Measured latency.
+- Costs.
+- Remaining limitations.
+
+Do not substitute a simulated demonstration for actual production integration.
+
+---
+
+SECTION 99 — THE AFORCE EXCELLENCE SCORECARD
+
+Evaluate the complete system using proposed internal weights:
+
+- Intelligence quality: 15%.
+- Effortless member experience: 15%.
+- Cross-feature coordination: 15%.
+- Personalization and learning: 15%.
+- Speed and responsiveness: 10%.
+- Visual and interaction design: 10%.
+- Reliability and accuracy: 10%.
+- Privacy and safety: 10%.
+
+Target exceptional performance across every category.
+
+A proposed internal aspiration is 95/100 or higher, supported by defined evaluation methods.
+
+Do not fabricate scores.
+
+No aggregate score may override release-blocking safety, privacy, security or reliability defects.
+
+The prototype should demonstrate the intended experience.
+
+Production software must independently establish actual performance.
+
+---
+
+SECTION 100 — THE FINAL PRODUCT STANDARD
+
+AForce must feel like a machine built around human potential.
+
+The member communicates naturally.
+
+The system understands what they are pursuing.
+
+The appropriate intelligence activates underneath.
+
+Preparation becomes meaningful.
+
+Performance support becomes relevant.
+
+Recovery becomes actionable.
+
+Evidence becomes understandable.
+
+Learning becomes permission-based.
+
+Future preparation becomes more personally useful.
+
+The application feels precise, fluid, responsive and unmistakably AForce.
+
+Every visual element serves a purpose.
+
+Every recommendation respects evidence.
+
+Every calculation respects its authoritative engine.
+
+Every AI integration justifies its complexity.
+
+Every material engineering claim is verifiable.
+
+Do not build another application that merely displays information about human performance.
+
+Build an operating system that helps humans prepare for what matters, pursue meaningful goals, perform with intention, recover appropriately and continuously learn.
+
+The engineering must be exceptional.
+
+The intelligence must be meaningful.
+
+The aesthetics must be magnificent.
+
+The operation must be effortless.
+
+The complexity must be invisible.
+
+The trust must be earned.
+
+---
+
+SECTION 101 — EXECUTE NOW
+
+Determine the environment in which this directive is being executed.
+
+If operating inside Claude with artifact capabilities
+
+Immediately create the highest-fidelity interactive AForce Project Apex prototype supported by the environment.
+
+Use the existing AForce design references if provided.
+
+Build a connected application experience with meaningful state transitions and functional demonstration journeys.
+
+Do not stop at an architecture explanation.
+
+Prioritize:
+
+1. Magnificent existing-brand visual execution.
+2. Effortless member operation.
+3. One Breath.
+4. Personal ambition and goals.
+5. Connected Moments.
+6. Clutch and Guardian.
+7. Performance recording demonstration.
+8. Replay and approved learning.
+9. HydroScan and HydroState.
+10. SkinIA.
+11. RecoveryCommand.
+12. TravelGate.
+13. Concierge.
+14. Activity intelligence.
+15. Supporting capabilities.
+16. Reviewer intelligence transparency.
+
+Make the flagship journeys fully interactive.
+
+Clearly identify simulated capabilities.
+
+After creating the prototype, provide a concise summary of:
+
+- What actually works.
+- What is simulated.
+- What requires production integration.
+- What remains incomplete.
+- How Claude Code and Codex should implement it.
+
+If operating inside Claude Code
+
+Begin the non-destructive repository audit.
+
+Verify existing functionality.
+
+Establish the approved multi-AI engineering environment.
+
+Consolidate this directive into canonical repository specifications.
+
+Obtain required approvals.
+
+Implement incrementally.
+
+Invoke independent Codex review.
+
+Run comprehensive tests.
+
+Demonstrate actual functionality.
+
+If operating inside Codex
+
+Act as independent principal engineering authority.
+
+Inspect the actual implementation.
+
+Challenge unsupported assumptions.
+
+Verify architecture, security, functionality, performance, accessibility and visual execution.
+
+Provide evidence-backed findings.
+
+Do not approve work simply because another AI agrees.
+
+---
+
+AFORCE OS — PROJECT APEX
+
+UNDERSTAND THE HUMAN.
+
+PREPARE FOR THE MOMENT.
+
+SUPPORT THE PERFORMANCE.
+
+LEARN FROM THE EXPERIENCE.
+
+EVOLVE WITH THE INDIVIDUAL.
+
+ONE INTELLIGENCE. EVERY MOMENT. CONTINUOUS IMPROVEMENT.
+
+PERFORMANCE IS NON-ИEGOTIABLE.
+
+Begin now.

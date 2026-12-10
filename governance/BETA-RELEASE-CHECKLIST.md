@@ -145,3 +145,11 @@ stands as last verified on 2026-08-12.
 ---
 *Maintenance rule: check a box only with evidence (probe output, merged PR, screenshot,
 or App Store Connect state). No box is ever checked "because it should be done by now."*
+
+## 11 · Apex v1.4.2 evidence gates
+
+- [ ] One Breath passes the two-investor-call test on a representative device.
+- [ ] Approved end-to-end health integrations are verified on representative devices for Apple Health, Samsung Health and WHOOP, within the approved beta scope.
+- [ ] Independent Codex review and founder release authorization are recorded.
+
+[Master Directive M64](MASTER_DIRECTIVE.md#m64-january-beta-release-gate) and the [Proof Tracker](PROOF-TRACKER.md#8-apex-v142-acceptance-intake) describe the evidence. This intake adds no verified checkmarks.

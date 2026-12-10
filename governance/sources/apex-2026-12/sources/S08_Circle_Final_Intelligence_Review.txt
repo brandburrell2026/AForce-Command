@@ -1,0 +1,110 @@
+AFORCE OS — CIRCLE INFINITY FINAL INTELLIGENCE & EXECUTION REVIEW
+
+The updated Circle Infinity prototype has been reviewed against the previous exported version. Preserve the current architecture, aesthetics, Circle Breath experience and existing functionality.
+
+Do not restart. Do not introduce unnecessary features.
+
+Our objective now is exceptional execution.
+
+1. Intelligence
+
+Replace the limitations of predetermined natural-language scenarios with a production-ready contextual intelligence architecture.
+
+One Breath must eventually understand unfamiliar sentences, multiple intentions, different activities, relationships, scheduling preferences, shared ambitions and natural conversational corrections.
+
+Use structured intent extraction, contextual memory, deterministic permission checks and explicit confirmation before external actions.
+
+Never invent confidence percentages, recipients, availability, consent or completed actions.
+
+2. Unified Circle intelligence
+
+Demonstrate how Circle coordinates with:
+
+- One Breath
+- Cognitive Core
+- Moments
+- Clutch
+- Guardian
+- Concierge
+- Replay
+- Personal Playbook
+- HydroScan
+- RecoveryCommand
+- Phantom Band
+
+These must operate as one coordinated intelligence system, not disconnected applications.
+
+Individual health, recovery, hydration and readiness information must remain private.
+
+3. Circle Breath
+
+Preserve and perfect the new Circle Breath experience.
+
+Make it a signature AForce interaction with exceptional motion, typography, timing, sound and optional approved haptic feedback.
+
+Allow accessible alternatives, comfortable breathing and reduced-motion support.
+
+Never require a response.
+
+Distinguish accurately between completed, queued, held, delivered, rejected and voluntarily returned breaths.
+
+Do not represent silence as acceptance, safety or emotional feedback.
+
+4. Correct verified engineering weaknesses
+
+Address the following:
+
+- Require confirmation before sending generic Shared Moment invitations.
+- Never select an unintended recipient when a request is ambiguous.
+- Prevent canceled offline activities from being restored on reconnection.
+- Revalidate permissions immediately before every delivery.
+- Correct misleading delivery and cancellation confirmations.
+- Remove hardcoded recipient-specific language from general-purpose experiences.
+- Ensure that Shared Ambition supports different goals and activities.
+- Clearly identify simulated recipient responses.
+- Prevent duplicate invitations, messages and scheduled events.
+- Preserve consent withdrawal and deletion across derived memories and lessons.
+
+5. Specialized engineering intelligence
+
+Prepare Claude Code to orchestrate the actual approved integrations with Codex, OpenFGA, LiveKit, Temporal, Braintrust, Graphiti, GBrain, OR-Tools, Rive, Skia, Twelve Labs and Remotion.
+
+Audit existing infrastructure before introducing dependencies.
+
+Verify official documentation, compatibility, licensing, security, privacy, operating costs and installation requirements.
+
+Do not claim that any technology is connected unless its actual integration has been verified.
+
+Use Codex as an independent engineering reviewer.
+
+6. Magnificent experience
+
+Preserve My People, Our Moments and Our Memories.
+
+Make the experience feel like a precision-engineered living instrument.
+
+Every animation must communicate a meaningful state. Every interaction must have a purpose.
+
+Reduce unnecessary text, buttons, navigation and decisions.
+
+The member should feel the intelligence without having to manage the intelligence.
+
+7. Final verification
+
+Test the existing sixteen Circle journeys and additional Circle Breath scenarios.
+
+Include permission withdrawal, offline cancellation, duplicate delivery, ambiguous recipients, incorrect natural-language understanding, accessibility, interrupted breathing, Quiet Mode, guest participation and failed delivery.
+
+Report actual evidence using PASS, FAIL, BLOCKED or NOT VERIFIED.
+
+Clearly separate prototype simulation from production functionality.
+
+Preserve the approved January beta scope.
+
+Finish this refinement before proposing additional capabilities.
+
+Maximum intelligence underneath. Minimum effort on the surface.
+
+Make Circle the emotional heart of AForce OS.
+
+AFORCE — PERFORMANCE IS NON-ИEGOTIABLE.

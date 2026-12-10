@@ -1,0 +1,585 @@
+AFORCE OS — PROJECT APEX
+
+CIRCLE INFINITY: HUMAN CONNECTION INTELLIGENCE
+
+Operate as an elite multidisciplinary engineering organization representing the top 0.1% of AI architects, software engineers, interaction designers, behavioral scientists, privacy engineers and human performance specialists.
+
+Our objective is to create an exceptionally intelligent human connection experience that establishes a new category beyond traditional social networks, messaging applications, fitness communities and activity-sharing platforms.
+
+Circle must become the relationship intelligence layer of AForce OS.
+
+It must be emotionally meaningful, exceptionally beautiful, effortless to operate, technically sophisticated and valuable enough that members naturally want to return.
+
+The intelligence must be extraordinary underneath.
+
+The experience must be magnificent on the surface.
+
+1. Preserve all existing authority
+
+Retrieve and preserve the canonical AForce Constitution, Project Apex governance, locked founder decisions, existing Circle implementation and approved visual prototype.
+
+Preserve all existing approved functionality.
+
+Do not replace the existing AForce identity.
+
+Preserve personal Circles, team Circles, Moment Link, invitations, visibility controls, acceptance, declining, nine-second Undo where approved, blocking, reporting and Made it back.
+
+Preserve all learning, privacy, safety and notification restrictions.
+
+Circle never shares authoritative physiological scores.
+
+Nothing is learned from silence.
+
+Learning remains disabled until the applicable member explicitly opts in.
+
+No streaks, badges, leaderboards, public popularity metrics or manipulative engagement mechanisms.
+
+2. Establish Human Connection Intelligence
+
+Create a unified Circle intelligence capability within the existing Cognitive Core.
+
+Understand explicitly authorized:
+
+- Relationships.
+- Shared ambitions.
+- Shared Moments.
+- Recurring activities.
+- Communication preferences.
+- Approved memories.
+- Individual preparation requirements.
+- Support preferences.
+- Availability.
+- Permissions.
+
+Do not infer relationship quality, emotional dependence, trustworthiness or intimate relationships.
+
+Do not create hidden social scores.
+
+Do not automatically expose private information.
+
+3. Circle Presence
+
+Create meaningful permission-based opportunities for members to support one another before, during and after approved Moments.
+
+Support authentic encouragement, intentional gestures, approved voice messages and shared preparation.
+
+Evaluate Phantom Band support using the existing approved hardware vocabulary.
+
+Do not invent additional hardware signals without authorization.
+
+Do not imply continuous tracking, guaranteed protection or emergency monitoring.
+
+Never treat a missing response as evidence of safety or danger.
+
+4. Circle Time Capsule
+
+Create intentional future-message experiences.
+
+Allow authorized members to record personal voice, text or video messages for:
+
+- Competitions.
+- Marathons.
+- Baseball and softball games.
+- Golf tournaments.
+- Birthdays.
+- Presentations.
+- Personal achievements.
+- Family experiences.
+- Other meaningful Moments.
+
+Support approved time-based and validated activity-milestone delivery.
+
+Provide sender and recipient controls.
+
+Support cancellation, withdrawal, expiration and deletion.
+
+Use reliable scheduled execution, idempotency and delivery confirmation.
+
+Evaluate Temporal or equivalent existing infrastructure.
+
+Never deliver distracting content during unsafe activities.
+
+Never fabricate delivery or milestone completion.
+
+5. Circle Twin and Shared Ambition
+
+Create a shared-goal intelligence capability.
+
+Allow people to pursue a common ambition while receiving individualized preparation.
+
+Examples include:
+
+- Two friends preparing for a marathon.
+- A father and daughter improving their softball skills.
+- A married couple developing a fitness routine.
+- Business partners preparing for an important presentation.
+- A baseball team preparing for competition.
+- Friends improving their recreational golf performance.
+
+Coordinate shared milestones.
+
+Preserve individual differences, recovery requirements, abilities, experience and privacy.
+
+Never expose private health scores.
+
+Never pressure members to match another person's performance.
+
+Connect approved goals with One Breath, Clutch, Moments, RecoveryCommand and Personal Playbook.
+
+6. Circle Pulse
+
+Create a minimal relationship-aware interface presenting only meaningful, explicitly shared information.
+
+Prioritize relevance, timing, permission and member preferences.
+
+Examples:
+
+- An upcoming shared Moment.
+- An authorized request for encouragement.
+- An available voice capsule.
+- A proposed recurring activity.
+- A meaningful shared milestone.
+- An approved shared memory.
+
+Do not create an endless feed.
+
+Do not manufacture urgency.
+
+Do not display misleading online-presence indicators.
+
+The interface should clearly communicate when nothing requires the member's attention.
+
+7. Circle Rituals
+
+Support approved recurring shared experiences.
+
+Examples include weekly pickleball, family walks, basketball practice, softball training, golf outings, business preparation and personal development activities.
+
+Connect Concierge and authorized calendar availability.
+
+Evaluate Google OR-Tools or an appropriate equivalent.
+
+Propose mutually suitable times without revealing private calendar details.
+
+Respect cancellations, changing preferences and time zones.
+
+Require appropriate confirmation before external actions.
+
+8. Circle Cinematic
+
+Evaluate Twelve Labs, Gemini multimodal capabilities, Remotion, FFmpeg and existing approved visual technologies.
+
+Allow participants to contribute authorized photographs, recordings, videos and reflections.
+
+Create optional premium cinematic recaps.
+
+Evaluate:
+
+- Meaningful highlight identification.
+- Accurate temporal ordering.
+- Authorized voice integration.
+- Accessible captions.
+- Approved typography.
+- AForce cinematic identity.
+- Appropriate transitions.
+- Licensed audio.
+- Efficient rendering.
+- Secure storage.
+- Member-controlled sharing.
+
+Do not fabricate events, achievements, conversations or outcomes.
+
+Do not clone human voices without explicit authorization.
+
+Do not automatically publish content.
+
+Respect recording consent, contribution withdrawal and deletion.
+
+Distinguish original recordings from AI-generated or edited material.
+
+9. Circle Huddle
+
+Evaluate LiveKit Agents, Deepgram, ElevenLabs and existing One Breath voice infrastructure.
+
+Create concise real-time shared preparation experiences.
+
+Support:
+
+- Team preparation.
+- Recreational activities.
+- Business presentations.
+- Shared travel preparation.
+- Family activities.
+- Competitive sports.
+- Approved coach participation.
+
+Allow natural conversation.
+
+Clearly identify AI participants.
+
+Separate shared objectives from private individual guidance.
+
+Do not automatically record or transcribe conversations without appropriate consent.
+
+Do not require unnecessary meetings.
+
+Target short, purposeful preparation experiences.
+
+10. Circle Memory
+
+Evaluate Graphiti and existing AForce memory infrastructure.
+
+Create separate permission boundaries for personal and shared memory.
+
+Remember only authorized shared information.
+
+Support provenance, consent, timestamps, correction, expiration, revocation and deletion.
+
+Approved shared memories may improve future preparation where governance permits.
+
+Do not expose private personal memory to other members.
+
+Do not infer lessons from silence or missing information.
+
+Lessons may change approved preparation steps, never authoritative scores.
+
+11. Complete sports and lifestyle coverage
+
+Support the approved AForce activity registry, including:
+
+- Baseball.
+- Softball.
+- Basketball.
+- Football.
+- Flag football.
+- Soccer.
+- Golf.
+- Pickleball.
+- Tennis.
+- Volleyball.
+- Running.
+- Walking.
+- Cycling.
+- Swimming.
+- Hiking.
+- Strength training.
+- General fitness.
+- Recreational activities.
+- Professional activities.
+- Personal and family experiences.
+
+Do not create disconnected implementations for every sport.
+
+Use a canonical activity and Moment architecture with validated activity-specific preparation and evidence rules.
+
+12. Establish the Circle Permission Engine
+
+Evaluate OpenFGA or equivalent relationship-based authorization.
+
+Enforce authorization on the server.
+
+Establish canonical contracts for:
+
+- Circle.
+- Circle Membership.
+- Shared Moment.
+- Shared Goal.
+- Voice Capsule.
+- Shared Ritual.
+- Huddle.
+- Shared Evidence.
+- Shared Replay.
+- Consent.
+- Invitation.
+- Return Event.
+
+Every object must have appropriate ownership, visibility, lifecycle, authorization and revocation behavior.
+
+Private information must never leak through AI summaries, embeddings, memory retrieval, notifications, shared recordings or derived recommendations.
+
+Implement blocking, reporting, abuse prevention and invitation rate limits.
+
+Establish appropriate youth safeguards before enabling youth-team functionality.
+
+13. Establish reliable event execution
+
+Evaluate Temporal, existing event infrastructure and appropriate collaborative-state technologies.
+
+Implement:
+
+- Reliable scheduled execution.
+- Idempotency.
+- Offline synchronization.
+- Event ordering.
+- Cancellation.
+- Retry limits.
+- Conflict handling.
+- Permission revalidation at delivery.
+- Duplicate prevention.
+- Time-zone handling.
+- Truthful delivery status.
+- Notification deduplication.
+
+A revoked or deleted message must not reappear because a device reconnects.
+
+A scheduled event must not bypass updated privacy permissions.
+
+14. Establish the Circle Experience Engine
+
+Preserve the existing approved Circle visual identity.
+
+Elevate the experience through appropriate React Native Reanimated, React Native Skia, Rive and native mobile technologies.
+
+Create a sophisticated visual relationship system.
+
+Coordinate:
+
+- Circular geometry.
+- Meaningful orbital motion.
+- Participant imagery.
+- Invitation transitions.
+- Shared Moment states.
+- Voice waveforms.
+- Cinematic memory transitions.
+- Approved haptics.
+- Phantom Band.
+- Accessible interaction alternatives.
+- Offline states.
+- Error recovery.
+
+Every visual state must represent actual application state.
+
+Do not fabricate live activity.
+
+Do not create decorative complexity.
+
+Preserve the approved AForce typography, brand identity, motion language and navigation.
+
+Optimize for lower-end Android devices as well as flagship hardware.
+
+Respect reduced-motion preferences and screen readers.
+
+15. Effortless natural-language operation
+
+A member should be able to say:
+
+"Get my friends together for pickleball Saturday."
+
+"Leave a message for my wife before her race."
+
+"Help my baseball team prepare for tomorrow."
+
+"Create a shared goal for my running partner and me."
+
+"Show me our memories from last weekend."
+
+"Let Brandon know I'm ready for our presentation."
+
+"Help us prepare together."
+
+"Remind me when my friend has asked for encouragement."
+
+Understand the intent.
+
+Retrieve authorized context.
+
+Propose the smallest useful action.
+
+Request confirmation where required.
+
+Execute through approved deterministic tools.
+
+Communicate actual results.
+
+Do not require complicated menus or repetitive forms.
+
+16. Activate specialized engineering intelligence
+
+Claude Code is the principal engineering orchestrator.
+
+Codex independently verifies material implementation.
+
+GBrain retrieves approved engineering knowledge.
+
+Evaluate and connect appropriate approved technologies:
+
+- Twelve Labs.
+- Remotion.
+- FFmpeg.
+- Gemini.
+- LiveKit Agents.
+- Deepgram.
+- ElevenLabs.
+- Hume AI.
+- Graphiti.
+- OpenFGA.
+- Google OR-Tools.
+- Temporal.
+- Yjs.
+- Rive.
+- React Native Skia.
+- React Native Reanimated.
+- PostHog.
+- Braintrust.
+- DSPy.
+- Context7.
+- Existing approved security and testing technologies.
+
+Verify official documentation, licensing, privacy, compatibility, operating costs and actual integration methods.
+
+Use official MCP servers, SDKs, APIs, authenticated CLI interfaces and approved project skills where appropriate.
+
+Install only authorized dependencies that demonstrate measurable value.
+
+Reuse existing AForce infrastructure.
+
+Do not duplicate databases, voice infrastructure or orchestration unnecessarily.
+
+Demonstrate actual tool invocation.
+
+Do not fabricate AI participation.
+
+17. Create meaningful retention intelligence
+
+Optimize for real member value.
+
+Measure:
+
+- Meaningfully completed shared Moments.
+- Voluntary repeat participation.
+- Member-reported connection value.
+- Usefulness of encouragement.
+- Successful shared-goal coordination.
+- Time saved coordinating activities.
+- Meaningful memories created.
+- Member-reported ease of use.
+- Notification burden.
+- Privacy and reliability.
+
+Evaluate improvements through controlled experiments.
+
+Do not optimize for compulsive checking, emotional dependence, social anxiety or maximum screen time.
+
+Do not use guilt, artificial scarcity or variable rewards to manipulate behavior.
+
+Make Circle valuable because it improves real experiences.
+
+18. Establish automated engineering verification
+
+Apply Project Apex autonomous engineering governance.
+
+Use independent Codex review, automated functional tests, Braintrust evaluations, security scanning, accessibility tests, visual regression and mobile performance benchmarks.
+
+Verify:
+
+- Cross-member isolation.
+- Cross-Circle isolation.
+- Permission revocation.
+- Scheduled-message reliability.
+- Offline synchronization.
+- No duplicate events.
+- No unauthorized score sharing.
+- No unauthorized recording.
+- No unauthorized AI-generated messages.
+- No fabricated video highlights.
+- Notification limits.
+- Blocking and reporting.
+- Accurate shared Moment state.
+- Accessibility.
+- Mobile rendering performance.
+- Approved operating costs.
+
+Use PASS, FAIL, BLOCKED and NOT VERIFIED.
+
+Never substitute subjective AI quality scores for actual evidence.
+
+19. Build the complete interactive prototype
+
+When operating inside Claude with artifact capabilities, create a connected, fully navigable prototype demonstrating:
+
+1. Circle's living relationship interface.
+2. A baseball or softball team preparing together.
+3. Two friends pursuing a marathon goal.
+4. A family member creating a future voice capsule.
+5. A shared recreational pickleball Moment.
+6. Circle Pulse.
+7. A recurring family or sports ritual.
+8. Circle Huddle.
+9. Circle Cinematic.
+10. Approved shared memories.
+11. Simulated Phantom Band support.
+12. A non-member joining through Moment Link.
+13. Permission management.
+14. Invitation declining.
+15. Blocking and revocation.
+16. Offline and failed-delivery states.
+
+Use connected state rather than unrelated static screens.
+
+Every visible control must operate meaningfully within the prototype.
+
+Clearly identify simulated AI, video processing, external actions and hardware integrations.
+
+Preserve the approved existing AForce appearance.
+
+20. Production execution sequence
+
+When operating inside Claude Code:
+
+First audit the existing Circle implementation.
+
+Second retrieve canonical founder governance.
+
+Third verify the approved release scope.
+
+Fourth establish permission and event contracts.
+
+Fifth implement Shared Moments and Shared Ambition.
+
+Sixth implement Circle Presence and Time Capsules.
+
+Seventh implement approved Circle Rituals and scheduling.
+
+Eighth evaluate Circle Huddle.
+
+Ninth evaluate Circle Cinematic and approved shared memory.
+
+Tenth complete visual, accessibility, security and performance verification.
+
+Use the existing autonomous engineering approval system.
+
+Advance automatically within authorized scope when evidence satisfies the Definition of Done.
+
+Escalate only decisions requiring higher authority.
+
+Do not expand January beta scope without authorization.
+
+FINAL STANDARD
+
+Circle must become an intelligence that brings people together around the moments that matter.
+
+It must understand shared purpose without compromising individual privacy.
+
+It must make preparation effortless.
+
+It must make encouragement authentic.
+
+It must make memories meaningful.
+
+It must make coordination intelligent.
+
+It must feel extraordinary without becoming complicated.
+
+The interface should feel like a beautifully engineered living instrument.
+
+The member should experience the value, not the complexity.
+
+Build something people love because it helps them live more meaningful lives together.
+
+AFORCE CIRCLE
+
+YOUR PEOPLE. YOUR PURPOSE. YOUR MOMENTS.
+
+ONE INTELLIGENCE. EVERY MOMENT. TOGETHER.
+
+PERFORMANCE IS NON-ИEGOTIABLE.

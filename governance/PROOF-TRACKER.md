@@ -156,3 +156,87 @@ Brandon approved every recommendation in the decision brief "Spec v1.8.2 decisio
 - **C1 details (Brandon):** plain water counts 1:1; AFORCE counts as its mixing water; Phantom Band sips count as water; sparkling water and every other drink are saved without changing HydroState, today's ounces or the decay clock; saved on the existing `/drinks` route (needs migration `20261111_recorded_drinks.sql` on production).
 - **Scientific approver for C1 (D-09 §1.3): Julius.** His approval is recorded in this table before the C1 + C2 PR merges.
 - **C5 opening placement:** a small "AFORCE OS™" line under "NON — NEGOTIABLE" on the opening screen. The existing "AFORCE" wordmark stays unmarked. Plus the Profile footer line.
+
+## 8. Apex v1.4.2 acceptance intake
+
+These rows are pending evidence reconciliation. Existing evidence and statuses above remain in force. Use the [beta trace](sources/apex-2026-12/verification/BETA_TRACE.md) for code and test anchors, and the [regression catalog](REGRESSION_STRATEGY.md#4-acceptance-test-catalog-derived-from-the-prototype) for the journey criteria.
+
+| ID | Beta requirement | Status |
+|---|---|---|
+| B-S1 | No client-reachable developer or "unlock all" control in any member build | NOT VERIFIED |
+| B-S2 | Paid and enterprise features gated on the **server** | NOT VERIFIED |
+| B-S3 | Wearable OAuth tokens encrypted at rest; plaintext columns dropped | NOT VERIFIED |
+| B-S4 | In-app account deletion and data export | NOT VERIFIED |
+| B-S5 | BAC, impairment and "do not drive" logic and strings removed | NOT VERIFIED |
+| B-S6 | Server refuses alcohol entries (off for beta) | NOT VERIFIED |
+| B-S7 | Score history written only through the server guard | NOT VERIFIED |
+| B-S8 | Per-member storage isolation on | NOT VERIFIED |
+| B-S9 | Consent step before any photo leaves the phone; privacy policy matches | NOT VERIFIED |
+| B-S10 | Production Clerk instance | NOT VERIFIED |
+| B-OB1 | The conversation layout is One Breath; step screens stay only where the app uses them today | NOT VERIFIED |
+| B-OB2 | Mirror ("What I heard"), with the exact "Sealing will" list before seal | NOT VERIFIED |
+| B-OB3 | Hold to seal (1.2 s ring; seal bar per spec), "Seal it" by voice or typing, and one-tap seal with confirm | NOT VERIFIED |
+| B-OB4 | 5-second Undo after a typed, spoken or one-tap seal | NOT VERIFIED |
+| B-OB5 | 7-second confirmation window with an honest close line | NOT VERIFIED |
+| B-OB6 | Follow-up answered from the plan without repeating | NOT VERIFIED |
+| B-OB7 | Nothing learned when learning is off | NOT VERIFIED |
+| B-OB8 | Provider-failure state keeps the member's words, saves nothing and duplicates nothing | NOT VERIFIED |
+| B-OB9 | Safety: surgery and injury mentions give timing-only advice and refer to a clinician; chest pain takes the safety branch | NOT VERIFIED |
+| B-OB10 | Understanding architecture per **D1**: CB tests that need a model are **conditional**, not failing, under D1-A | NOT VERIFIED |
+| B-OB11 | The machine look: orb states, bezel, status line, system strip showing only connected sources, reduced motion | NOT VERIFIED |
+| B-OB12 | The two-investor-call test passes | NOT VERIFIED |
+| B-OB13 | LOCK-IN only within a Moment's window; spelling per D6 | NOT VERIFIED |
+| B-H1 | "Log a drink"; hydration-first wording | NOT VERIFIED |
+| B-H2 | Barcode match, label read, manual entry; an unknown barcode means no guess | NOT VERIFIED |
+| B-H3 | Coffee and energy drinks: partial credit **pending**, HydroState doesn't move until the coefficient is approved | NOT VERIFIED |
+| B-H4 | Duplicate prevention and Undo | NOT VERIFIED |
+| B-H5 | Drink-record edit window | NOT VERIFIED |
+| B-H6 | "Water goal met" with one reason line; scoring untouched | NOT VERIFIED |
+| B-H7 | One status-colour band table | NOT VERIFIED |
+| B-H9 | **One owner for the urine observation.** The urine deduction in the **existing score is tested for double counting now, whether or not WUT ships in beta.** The WUT check (if enabled) never adds a second count. Incomplete inputs never read "Looks fine". | NOT VERIFIED |
+| B-H10 | Overdrinking rule (#53) caps every hydration recommendation; dark urine never triggers automatic extra fluid or sticks | NOT VERIFIED |
+| B-H8 | The Drop: animation only after a saved log; rise = real credited amount; reduced-motion path | NOT VERIFIED |
+| B-C1 | Apple Health on device, real data, nothing simulated | NOT VERIFIED |
+| B-C2 | Samsung Health / Health Connect on Android | NOT VERIFIED |
+| B-C3 | WHOOP connection with encrypted tokens | NOT VERIFIED |
+| B-C4 | TravelGate connection behaves as approved | NOT VERIFIED |
+| B-X1 | First meaningful plan within 60 s for a first-time member | NOT VERIFIED |
+| B-X2 | Accessibility: VoiceOver/TalkBack, dynamic type, reduced motion, contrast, targets | NOT VERIFIED |
+| B-X3 | Performance budgets measured: touch 100 ms, voice acknowledgment 150 ms, 60 FPS on supported devices; median and p95 | NOT VERIFIED |
+| B-X4 | Device run sheet complete on **iPhone and Android** | NOT VERIFIED |
+| B-X5 | Reviewer panel and simulations absent from member builds | NOT VERIFIED |
+| B-X6 | Leaderboard and achievements retired (per U17) | NOT VERIFIED |
+
+| Journey | Scenario | Evidence required | Status |
+|---|---|---|---|
+| `baseball` | Baseball · consistent hitter | Goal → Moment → seal → LOCK-IN → recording → lesson → better prep | NOT VERIFIED |
+| `softball` | Softball · weekend tournament | Three games, heat, competition-quiet, between-game recovery | NOT VERIFIED |
+| `basketball` | Basketball · shooting consistency | Blueprint, recovery + hydration context, recorded evidence | NOT VERIFIED |
+| `pickleball` | Pickleball · win the local tournament | Compete vs. just-for-fun, HydroScan after, Replay | NOT VERIFIED |
+| `golf` | Golf · lower the handicap | Pre-shot routine lesson; no invented handicap gains | NOT VERIFIED |
+| `running` | Endurance · first half marathon | Milestones, phone-GPS metrics, Guardian boundaries | NOT VERIFIED |
+| `business` | Business · two-call test | Speak a Moment, change the time, exact seal consequences | NOT VERIFIED |
+| `travel` | Business + travel · London | TravelGate, time zones, Concierge proposals, rehearsal | NOT VERIFIED |
+| `nowear` | No wearable | Phone only, member-reported context, still useful | NOT VERIFIED |
+| `conflict` | Conflicting intelligence | Clutch vs. Guardian → Decision Guard → one answer | NOT VERIFIED |
+| `provider` | Provider failure | AI down: truthful states, fallback, nothing duplicated | NOT VERIFIED |
+| `hydro` | HydroScan | Confident, uncertain, unknown barcode, alcohol | NOT VERIFIED |
+| `skin` | SkinIA | Readiness, demo mesh, one observation, compare, privacy | NOT VERIFIED |
+| `coach` | Coach and team | Role-based access, coach vs. AI notes | NOT VERIFIED |
+| `phantom` | Phantom Band · phone-free Moment | Pair, four signals, LOCK-IN on the band, disconnect, sync | NOT VERIFIED |
+| `ci_home` | Living relationship interface | Orbit, Pulse, My People · Our Moments · Our Memories | NOT VERIFIED |
+| `ci_team` | Baseball team prepares together | Shared objective, private cue, Ready check-in | NOT VERIFIED |
+| `ci_twin` | Marathon · Shared Ambition | Two plans, one goal, milestones only | NOT VERIFIED |
+| `ci_cap` | Voice Time Capsule | Record → schedule → revalidate → deliver → open | NOT VERIFIED |
+| `ci_pk` | One sentence → pickleball Moment | "Get my friends together for pickleball Saturday" | NOT VERIFIED |
+| `ci_pulse` | Circle Pulse | Only meaningful items · quiet state | NOT VERIFIED |
+| `ci_rit` | Family ritual | Skip, reschedule, calendars via Concierge | NOT VERIFIED |
+| `ci_hud` | Circle Huddle | Labelled AI, consent-gated recording | NOT VERIFIED |
+| `ci_cine` | Circle Cinematic | Consent, withdrawal, no fabrication | NOT VERIFIED |
+| `ci_mem` | Shared memories | Approve, correct, revoke, use in prep | NOT VERIFIED |
+| `ci_ph` | Phantom Band in Circle | Team LOCK-IN on existing signal | NOT VERIFIED |
+| `ci_link` | Moment Link guest | Non-member joins from mobile web | NOT VERIFIED |
+| `ci_perm` | Permission management | What each person sees · scores locked | NOT VERIFIED |
+| `ci_decl` | Invitation declining | No reason asked, no reminders | NOT VERIFIED |
+| `ci_block` | Blocking and revocation | Block, report, removal with 9-second Undo | NOT VERIFIED |
+| `ci_off` | Offline and failed delivery | Outbox sends once · revoked never reappears | NOT VERIFIED |

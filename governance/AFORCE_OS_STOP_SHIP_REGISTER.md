@@ -187,3 +187,7 @@ the historical snapshot; this section is the current state.
 Device behaviour; production data and environment values (token encryption keys, `SCORE_PROTECTION_MODE`);
 non-English locale wording; the hosted privacy policy; `aforce-site` and other artifacts; anything
 outside the 30 rows above.
+
+## Apex v1.4.2 release-gate intake
+
+[Master Directive M64](MASTER_DIRECTIVE.md#m64-january-beta-release-gate) and the [Apex checklist gates](BETA-RELEASE-CHECKLIST.md#11--apex-v142-evidence-gates) add the two-investor-call test, representative-device health-integration proof and independent Codex review to the evidence required before outside testers. Existing stop-ship rows and their evidence govern closure.

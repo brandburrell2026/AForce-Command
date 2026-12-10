@@ -91,3 +91,7 @@ Before saying a slice is done
   screenshot at the same size, list the differences, fix them, repeat.
 - Report changed files, exact commands and results, screenshots and known
   gaps. "Tests pass" without evidence doesn't count.
+
+## Apex v1.4.2 engineering handoff
+
+When working from the December Apex package, start with the [intake map](governance/APEX-V142-INTAKE.md), then read the [Master Directive](governance/MASTER_DIRECTIVE.md) alongside the governing documents above. The [original handoff](governance/sources/apex-2026-12/HANDOFF_CHECKLIST.md) records the source package and Phase 0A audit scope.

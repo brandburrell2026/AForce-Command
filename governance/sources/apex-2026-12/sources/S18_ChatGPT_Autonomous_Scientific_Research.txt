@@ -1,0 +1,328 @@
+Worked for 9s
+
+Yes, Julius. I want Claude Code to operate with as much engineering autonomy as possible, including the ability to research scientific evidence, evaluate technologies, make routine decisions, implement improvements and independently verify results through Codex.
+
+We should not have Brandon manually approving every technical decision or searching for clinical studies himself.
+
+However, there is a distinction between approving an engineering implementation and approving a new clinical claim or physiological scoring formula. We can automate much of the research, evidence assessment and technical verification, while reserving qualified human review for genuinely consequential decisions.
+
+### 1\. What is already authorized in v1.3.1?
+
+I reopened the actual engineering package and checked Master Directive M12, M13, M52, `AI_STACK.md` and `CLAUDE_CODE_STARTUP.md`.
+
+You already have three levels of authority.
+
+| Authority                          | Who approves                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Level 1 — Autonomous               | Claude Code handles routine programming, bug fixes, testing, optimization and approved improvements.                                        |
+| Level 2 — Independent verification | Claude Code implements significant in-scope improvements, with Codex independently verifying them. No individual founder approval required. |
+| Level 3 — Human authority          | Material clinical, safety, scoring, privacy, financial and architectural decisions.                                                         |
+
+The package specifically states that after Phase 0 approval, Level 1 and Level 2 work proceeds without per-task founder permission.
+
+It also authorizes Claude Code to research and connect additional AI technologies.
+
+What is missing is a more explicit automated scientific research and evidence-verification workflow. PubMed and professional guidelines are already mentioned, but I would strengthen how Claude Code actually uses them.
+
+### 2\. The scientific AI technologies I would connect
+
+| Technology         | Responsibility                                                  | Priority          |
+| ------------------ | --------------------------------------------------------------- | ----------------- |
+| Consensus          | Peer-reviewed research, clinical studies and evidence synthesis | Essential         |
+| PubMed             | Primary biomedical literature                                   | Essential         |
+| Perplexity         | Broad research, technology discovery and current information    | High              |
+| Undermind          | Candidate for comprehensive scientific literature searches      | High              |
+| Elicit             | Candidate for systematic evidence reviews                       | High              |
+| SciSpace           | Candidate for detailed scientific paper analysis                | High              |
+| Scite              | Candidate for checking supporting and contradictory citations   | High              |
+| Cochrane Library   | Systematic reviews and clinical evidence                        | Essential source  |
+| ClinicalTrials.gov | Clinical trial records and research status                      | Supporting source |
+| Exa                | Technical research and discovery                                | Already included  |
+| GBrain             | Retaining engineering research and approved decisions           | Already included  |
+| Braintrust         | Testing AI outputs against approved evidence                    | Already included  |
+| Codex              | Independent engineering and evidence-traceability verification  | Essential         |
+
+I have confirmed that Consensus, Perplexity and PubMed have documented integration paths for Claude Code. The other research services should be evaluated for their available APIs, connectors, licensing and costs. GitHub +2
+
+### 3\. How I would make NEXUS operate
+
+### NEXUS
+
+AUTONOMOUS SCIENTIFIC & ENGINEERING INTELLIGENCE
+
+01
+
+Discover
+
+Retrieve relevant scientific studies and guidelines.
+
+02
+
+Challenge
+
+Find contradictory evidence, limitations and risks.
+
+03
+
+Validate
+
+Check applicability, study quality and original sources.
+
+04
+
+Engineer
+
+Implement authorized improvements and run tests.
+
+05
+
+Verify
+
+Codex independently reviews the evidence and code.
+
+06
+
+Resolve
+
+Automatically pass eligible engineering work or escalate material decisions.
+
+### Evidence-driven engineering
+
+Less manual work. Stronger scientific integrity.
+
+Proposed workflow within the existing NEXUS architecture.
+
+This should operate across the entire AForce OS, not just SkinIA.
+
+### 4\. How this would benefit every engine
+
+| Engine            | Automated scientific research                                        |
+| ----------------- | -------------------------------------------------------------------- |
+| HydroState        | Hydration research, electrolyte science and approved intake guidance |
+| WUT               | Urine-color research, thirst and weight-change evidence              |
+| SkinIA            | Dermatology, blemish recognition and skincare evidence               |
+| RecoveryCommand   | Sleep, recovery, exercise and HRV research                           |
+| Clutch            | Sports-specific preparation and performance science                  |
+| Guardian          | Safety guidance and emerging risk evidence                           |
+| TravelGate        | Jet lag, circadian rhythms and travel preparation                    |
+| One Breath        | Evidence-based preparation and behavioral science                    |
+| HydroScan         | Ingredient research and hydration-related evidence                   |
+| Intelligence Core | Research supporting proposed physiological models                    |
+
+For example, if a new hydration study is published, Claude Code could retrieve it, examine the methodology, find contradictory studies, determine whether it applies to AForce, prepare an implementation proposal and run simulations.
+
+If it is an improvement within existing approved rules, it can proceed through automated engineering verification.
+
+If it changes the actual HydroState formula or clinical guidance, the system prepares the evidence for qualified approval instead of asking Brandon to conduct the research himself.
+
+### 5\. Actual Claude Code connections
+
+These are documented connection methods, not hypothetical integrations.
+
+Consensus — scientific research
+
+```bash
+claude mcp add --transport http consensus https://mcp.consensus.app/mcp
+```
+
+[Official Consensus integration instructions](https://github.com/Consensus-NLP/consensus-mcp?utm_source=chatgpt.com)
+
+Perplexity — advanced research
+
+```bash
+claude mcp add --transport http perplexity https://api.perplexity.ai/mcp --header "Authorization: Bearer YOUR_API_KEY"
+```
+
+[Official Perplexity integration instructions](https://github.com/perplexityai/modelcontextprotocol?utm_source=chatgpt.com)
+
+The placeholder must be replaced securely with an authorized API credential.
+
+PubMed — biomedical research
+
+Connect PubMed through Claude's connectors, sign into Claude Code using the same account and verify the connection using `/mcp`.
+
+[Official PubMed integration instructions](https://academy.claude.com/tutorials/using-the-pubmed-connector-in-claude?utm_source=chatgpt.com)
+
+Claude Code can then select these research tools as appropriate during engineering tasks. GitHub +2
+
+### 6\. Give Claude this final instruction
+
+I would incorporate this directly into v1.3.1's existing engineering governance. We do not need another engine or master directive.
+
+# AFORCE OS — Autonomous Scientific Research and Engineering Verification
+
+Integrate this refinement into the existing Master Directive M12, M13, M52, AI_STACK.md, CLAUDE_CODE_STARTUP.md and CODEX_PROTOCOL.md.
+
+Do not create another engine, competing directive or member-facing feature.
+
+## Objective
+
+Empower Claude Code to autonomously research, evaluate, engineer, test and verify AFORCE OS improvements using the strongest appropriate scientific research platforms, specialized AI technologies and independent verification systems.
+
+Minimize unnecessary human intervention while preserving scientific integrity, founder governance, clinical safety and regulatory obligations.
+
+## 1. Scientific AI integrations
+
+Evaluate and connect the strongest appropriate combination of:
+
+- Consensus.
+- PubMed.
+- Perplexity.
+- Undermind.
+- Elicit.
+- SciSpace.
+- Scite.
+- Cochrane Library.
+- ClinicalTrials.gov.
+- Exa.
+- GBrain.
+- Braintrust.
+- Codex.
+- Additional qualified research technologies identified by Claude Code.
+
+Prioritize Consensus, PubMed and Perplexity for initial evaluation.
+
+Use official MCP integrations, APIs and approved connectors wherever available.
+
+Verify licensing, authentication, costs, privacy, availability, source quality and operational performance.
+
+Do not merely list technologies. Require actual invocation and documented verification of adopted integrations.
+
+## 2. Autonomous scientific research workflow
+
+For every material evidence-dependent engineering task:
+
+1. Identify the scientific question and existing approved requirement.
+2. Retrieve relevant clinical studies, systematic reviews, professional guidelines and primary research.
+3. Verify original publications, DOI or PMID identifiers, publication status and corrections or retractions.
+4. Evaluate methodology, sample size, population, applicability, limitations and conflicts of interest.
+5. Search independently for contradictory evidence.
+6. Distinguish established evidence from preliminary findings and unsupported hypotheses.
+7. Compare findings against the current AFORCE implementation.
+8. Prepare the strongest evidence-supported engineering recommendation.
+9. Implement and test changes within approved autonomous authority.
+10. Require independent Codex verification for significant changes.
+11. Record evidence, implementation, test results and approval status.
+
+Never treat agreement between AI models as proof of scientific validity.
+
+## 3. Scientific evidence governance
+
+Maintain a versioned research register containing:
+
+- Original publication references.
+- Evidence quality and limitations.
+- Relevant AFORCE capability.
+- Supported and unsupported claims.
+- Applicable populations.
+- Conflicting evidence.
+- Approved implementation boundaries.
+- Required tests.
+- Review status.
+- Approval authority.
+- Reassessment date.
+
+Use established evidence-assessment methods, including GRADE and appropriate risk-of-bias frameworks, where applicable.
+
+Do not confuse automated scientific evidence verification with the existing member-facing Evidence Engine.
+
+## 4. Maximum authorized autonomy
+
+After Phase 0 approval, Claude Code must autonomously execute routine, reversible and authorized engineering improvements without requesting unnecessary founder permission.
+
+Use automated policy checks, regression testing, independent Codex verification and documented evidence as the approval mechanism for eligible Level 1 and Level 2 work.
+
+Examples include:
+
+- Technical implementation improvements.
+- Approved algorithm implementation.
+- Performance optimization.
+- Optical recognition improvements within validated scope.
+- Bug fixes.
+- Accessibility improvements.
+- Approved knowledge-base retrieval improvements.
+- Testing and scientific evidence traceability.
+- Authorized dependency and integration maintenance.
+
+Claude Code must not independently authorize new clinical claims, physiological scoring formulas, diagnostic functionality, treatment guidance, material safety changes or sensitive-data processing.
+
+## 5. Minimize human workload
+
+Where qualified human approval is necessary, Claude Code must complete the research, evidence comparison, engineering proposal, simulations and risk assessment before escalating.
+
+Present one concise, decision-ready package containing:
+
+- The proposed decision.
+- Supporting and contradictory evidence.
+- Scientific limitations.
+- Engineering implications.
+- Safety and regulatory implications.
+- Recommended action.
+- Acceptance criteria.
+
+Batch decisions wherever possible.
+
+Do not require founders or scientific advisors to repeat research that the system can reliably perform.
+
+Qualified reviewers retain final authority over decisions requiring clinical, legal or regulatory judgment.
+
+## 6. Continuous scientific improvement
+
+Establish an authorized, configurable research-monitoring workflow for relevant AFORCE capabilities.
+
+Detect newly published studies, updated guidelines, retractions and materially changed evidence.
+
+Automatically identify affected requirements, guidance, tests and implementation dependencies.
+
+Propose improvements and execute authorized engineering work.
+
+Never silently change production scoring, clinical guidance or safety rules based on newly published research.
+
+## 7. Apply across the entire operating system
+
+Support evidence-driven development of:
+
+- One Breath.
+- HydroState.
+- HydroScan.
+- WUT.
+- SkinIA.
+- Clutch.
+- Guardian.
+- RecoveryCommand.
+- TravelGate.
+- Performance Navigator.
+- Intelligence Core.
+- Performance Memory.
+- Other existing approved capabilities.
+
+Preserve authoritative engine responsibilities, deterministic calculations, privacy, consent, feature flags and approved release scope.
+
+Do not send member health information, facial images or other sensitive records to external research services without specifically approved authorization.
+
+## 8. Final engineering standard
+
+Claude Code orchestrates.
+Specialized AI researches.
+Scientific evidence informs.
+Deterministic systems enforce.
+Codex independently verifies.
+Qualified humans resolve consequential decisions.
+
+Preserve the January beta and February commercial launch milestones.
+
+The objective is maximum engineering autonomy, minimum unnecessary human intervention and exceptional scientific credibility.
+
+Integrate this refinement into the existing package without expanding beta scope.
+
+AFORCE — PERFORMANCE IS NON-ИEGOTIABLE.
+
+### My recommendation
+
+I would authorize Claude Code to begin evaluating Consensus, PubMed and Perplexity during the initial engineering intelligence activation phase. Those three provide a strong starting point without requiring an unnecessarily expensive collection of research subscriptions.
+
+You also already have your twice-weekly AForce Research Brief. The longer-term opportunity is to have relevant findings feed into NEXUS's engineering research register, with proper evidence and approval controls.
+
+The current package supports engineering autonomy, but the scientific integrations and automated research workflow are not yet verified as operational. This refinement makes that expectation explicit.
+
+Ultimately, I want your scientific advisors spending their time making consequential scientific decisions—not searching for papers, writing research summaries or checking routine programming. That is where AI can save AForce substantial time while maintaining credibility.

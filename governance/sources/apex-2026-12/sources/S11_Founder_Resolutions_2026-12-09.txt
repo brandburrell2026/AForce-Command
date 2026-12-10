@@ -1,0 +1,129 @@
+I agree with your corrections. Please proceed with the final consolidation using the following resolutions.
+
+1. Founder titles
+
+Brandon Burrell — Founder & CEO.
+
+Julius Burrell — Co-Founder & COO.
+
+2. Circle Infinity
+
+Use the latest 54-section Circle Infinity master directive as the primary Circle specification.
+
+Reconcile the earlier 20-section directive against it to ensure no valuable approved requirements disappear.
+
+Do not create competing Circle architectures.
+
+3. January beta
+
+Protect the existing January launch scope.
+
+My preferred approach is to keep advanced Social and Circle functionality behind feature flags unless explicitly included in the locked founder-approved beta scope.
+
+Development can continue without authorizing production release.
+
+4. Pricing
+
+The previously established structure is:
+
+- OS Core — Free.
+- OS Performance — $14.99/month or $149/year.
+- Approved bundling with the AForce hydration subscription.
+
+Verify against the latest locked founder decision before implementation. Do not introduce OS Command or competing membership structures.
+
+5. Visual correction
+
+Red is reserved for the N-И identity, the One Breath orb, LOCK-IN and genuine urgency, consistent with the approved design system.
+
+Preserve Inter typography, bone-white primary buttons, approved Social color semantics, luxury restraint and machine-like operation.
+
+6. Acceptance test source
+
+ChatGPT reopened the uploaded AFORCE OS · App prototype.mht file and confirmed that CB1–CB14, L1–L2, D1–D9 and S1–S10 appear in an embedded HTML document.
+
+These are separate from the Circle Infinity demonstration journeys.
+
+Preserve both sets.
+
+Extract the actual test definitions from their respective source documents. Do not invent missing tests or assume that browser demonstrations constitute passing production tests.
+
+7. Complete source package
+
+The final engineering package must reconcile:
+
+- Original 101-section Project Apex directive.
+- Section 0 Supreme Governance.
+- Autonomous Multi-AI Engineering directives.
+- Final Consolidation directive.
+- Complete 54-section Circle Infinity directive.
+- 33-section Architecture Reconciliation Protocol.
+- 62-section Final Master Engineering Authority.
+- 10-section Prototype-to-Production Integration Addendum.
+- Latest approved prototype and executable source.
+- Existing founder Constitution and locked decisions.
+- Brandon's existing production repository.
+
+If any source document is unavailable, identify it explicitly rather than reconstructing it from assumptions.
+
+8. Most important engineering instruction
+
+Neither ChatGPT's specifications, Claude's specifications nor Brandon's existing implementation should automatically take precedence on ordinary technical decisions.
+
+Claude Code must inspect the existing repository, compare approaches, preserve the strongest verified implementation and combine complementary strengths.
+
+Use Codex independently to challenge and verify architectural decisions, implementation quality, security, privacy, performance and regression protection.
+
+Preserve locked founder decisions.
+
+Do not disconnect existing engines, duplicate responsibilities, overwrite Brandon's active work or destabilize the January launch.
+
+9. Autonomous engineering
+
+Claude Code should operate as the principal engineering orchestrator, using approved specialized AI technologies, official technical documentation, MCP connections, APIs, SDKs, engineering agents and automated testing where appropriate.
+
+Allow routine, reversible engineering decisions to proceed autonomously.
+
+Require independent verification for significant changes.
+
+Escalate only material decisions that genuinely require founder, legal, clinical, security or release authority.
+
+Do not install unnecessary technologies or claim integrations are operational without evidence.
+
+10. Final deliverables
+
+Please produce:
+
+A. One consolidated, canonical master engineering directive.
+
+B. A complete requirement traceability matrix demonstrating that every original approved requirement has been retained, combined, superseded, deferred or explicitly rejected.
+
+C. A one-page engineering handoff checklist for Brandon.
+
+D. A concise Claude Code startup instruction.
+
+E. A permanent repository-level engineering governance structure.
+
+F. An independent Codex verification protocol.
+
+G. A prioritized implementation roadmap that protects the January launch.
+
+H. A whole-system regression and dependency protection strategy.
+
+I. A list of genuinely unresolved founder decisions.
+
+J. A source-document inventory identifying anything still missing.
+
+The final result must preserve the complete Project Apex vision, Circle Infinity, One Breath, all existing engines, specialized AI engineering capabilities and the premium AForce experience.
+
+Do not add unnecessary new features.
+
+Do not restart the application.
+
+Do not sacrifice working functionality to implement a new specification.
+
+The objective is to make the existing AForce OS extraordinarily intelligent, unified, beautiful, effortless and reliable.
+
+Maximum intelligence underneath. Minimum effort on the surface.
+
+AFORCE — PERFORMANCE IS NON-ИEGOTIABLE.
