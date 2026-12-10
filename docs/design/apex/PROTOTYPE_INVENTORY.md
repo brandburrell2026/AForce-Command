@@ -5,12 +5,12 @@ Everything built and demonstrated in the approved prototype, with **where it lan
 
 Status in production for every row: **NOT VERIFIED** until Claude Code maps it in Phase 0 (build exists / partial / missing) and the matching acceptance test passes on a real build.
 
-**Build rule (v1.4.0):** reproduce the prototype's look, motion and flow faithfully with native production components (React Native, Skia, Reanimated). Never port its HTML/JS, its simulations, sample data, reviewer controls or demo audio into the app. File list and eligibility: `reference/PROTOTYPE_MANIFEST.csv`.
+**Build rule (v1.4.0):** reproduce the prototype's look, motion and flow faithfully with native production components (React Native, Skia, Reanimated). Never port its HTML/JS, its simulations, sample data, reviewer controls or demo audio into the app. File list and eligibility: [prototype manifest](../../../reference/apex-prototype/PROTOTYPE_MANIFEST.csv).
 
 Simulated in the prototype and never production evidence: permissions, delivery, outbox, offline sync, language understanding (rule-based), camera, wearables, Phantom, calendar, voice output, and all replies from other people.
 
 ## 1. Signature experiences
-Specified in full in `design/SIGNATURE_EXPERIENCES.md`.
+Specified in full in [signature experiences](SIGNATURE_EXPERIENCES.md).
 
 | Experience | Lands | Repository anchor |
 |---|---|---|
@@ -149,4 +149,4 @@ Phase 7. Advanced Circle stays behind flags until U1 (54-section directive), SS-
 
 Today · Ambition · Playbook · Evidence · Circle · HydroScan · SkinIA · TravelGate · Clutch recording · Phantom · Coach · Sport registry · Guardian · Recovery · Reflect and Return. These are reference designs for Phases 3–8.
 
-Two of them belong in reviewer builds only, not the member app: the Cognitive Core reviewer view and the Sport Intelligence Registry (screenshot C22). See `design/VISUAL_REFERENCE_MAP.md`.
+Two of them belong in reviewer builds only, not the member app: the Cognitive Core reviewer view and the Sport Intelligence Registry (screenshot C22). See [visual reference map](VISUAL_REFERENCE_MAP.md).

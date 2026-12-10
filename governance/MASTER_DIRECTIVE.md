@@ -1,20 +1,20 @@
 # AFORCE OS — PROJECT APEX
 ## Canonical Master Engineering Directive · v1.4.2 · 10 December 2026 · FROZEN BASELINE (handoff build)
 
-**Status:** Consolidated draft for founder ratification. It becomes authoritative when Brandon Burrell (Founder & CEO) and Julius Burrell (Co-Founder & COO) record approval in `governance/DECISION_LOG.md`.
+**Status:** Consolidated draft for founder ratification. Record approval by both founders in the [founder decision register](FOUNDER-DECISION-REGISTER-2026-11-18.md). The [original package decision log](sources/apex-2026-12/governance/DECISION_LOG.md) is source evidence.
 
-**What this document is:** the single canonical directive. It replaces the eleven source documents in `sources/` as the working instruction. It does not replace the founder Constitution, the locked founder decisions or applicable law, all of which rank above it (M2).
+**Scope:** This directive consolidates the [original source documents](sources/apex-2026-12/sources/). The founder Constitution, confirmed founder decisions, and applicable law rank above it under M2.
 
-**How to read it:** every section ends with **Sources**, which points to the original sections it came from (S01–S11, listed in `governance/SOURCE_INVENTORY.md`). `governance/TRACEABILITY_MATRIX.csv` gives the disposition of every source section. Nothing approved was dropped without a recorded disposition.
+**How to read it:** each **Sources** entry refers to the original sections in the [source inventory](sources/apex-2026-12/governance/SOURCE_INVENTORY.md). The [source traceability matrix](sources/apex-2026-12/governance/TRACEABILITY_MATRIX.csv) records their disposition.
 
 **v1.4.2 (handoff build, no product change):** execution instruction names the right baseline; routine engineering acceptance needs no founder sign-off (only Level 3, Tier B and release do); the audit states its limits; reference screenshots stored as high-quality JPEG so the package can be emailed.
 
-**v1.4.1 (logged housekeeping on the frozen baseline):** the five items in `governance/EXECUTION_AUTHORIZATION.md` are done; the audit runs in the ZIP or the installed repo, verifies the prototype against a frozen SHA-256 baseline, and checks retired wording, duplicate authority, test coverage and release eligibility. No product change.
+**v1.4.1 (logged housekeeping on the frozen baseline):** the five items in [execution handoff](sources/apex-2026-12/governance/EXECUTION_AUTHORIZATION.md) are done; the audit runs in the ZIP or the installed repo, verifies the prototype against a frozen SHA-256 baseline, and checks retired wording, duplicate authority, test coverage and release eligibility. No product change.
 
 **v1.4.0: frozen baseline.** Further changes only for a material, evidence-backed deficiency found in Phase 0 or later, recorded in DECISION_LOG.
 - All documents synchronized: Phase 0A/0B everywhere; full test catalog in the startup; beta-mandatory offline separated from build-ahead; voice build-ahead gated on the Voice Build Spec; HydroScan light exception in the quality gates; adaptive 120 Hz in M54.
-- `tools/package_audit.py` generates all counts and `verification/CONSISTENCY_REPORT.md`; `reference/PROTOTYPE_MANIFEST.csv` lists every prototype file with SHA-256 and production eligibility.
-- The 46 scripted voice clips are now in the package (`reference/prototype/vo/`), hash-verified against the live prototype.
+- The [package audit script](sources/apex-2026-12/tools/package_audit.py) generates the [package consistency report](sources/apex-2026-12/verification/CONSISTENCY_REPORT.md). The [prototype manifest](../reference/apex-prototype/PROTOTYPE_MANIFEST.csv) records asset provenance and production eligibility. The [frozen baseline](../reference/apex-prototype/PROTOTYPE_BASELINE.sha256) is the checksum authority.
+- The package includes [46 scripted voice clips](../reference/apex-prototype/prototype/vo/), verified against the frozen baseline.
 
 **v1.3.10 changes:**
 - **Build-ahead lane (ROADMAP, U32):** specified work may be built before its phase, flag-off in the beta, once beta-critical items are green. Building is not shipping.
@@ -31,17 +31,17 @@
 - **Operating budget and vendor policy** replace per-service approvals (M13, U31).
 - Disagreements are settled by reproduction and a specialist challenge before founders are asked (CODEX_PROTOCOL).
 - **Autonomy must be proven, not described:** Phase 0 ends with one real end-to-end mission and a populated closure register (M68.1).
-- A+ only from measured evidence (`verification/QUALITY_GATES.md`).
+- A+ only from measured evidence ([quality gates](sources/apex-2026-12/verification/QUALITY_GATES.md)).
 
 **v1.3.7 changes:**
-- Two missing originals identified by exact title; their known outlines mapped (`governance/SUPERSESSION_MAP.md`). Superseded only on founder approval.
+- Two missing originals identified by exact title; their known outlines mapped ([supersession map](sources/apex-2026-12/governance/SUPERSESSION_MAP.md)). Superseded only on founder approval.
 - Data Freshness, Signal Quality, Profile Completeness, Battery and the Ship Gateway Event Spec mapped to existing owners.
 - All comparative and health claims go to counsel. **Documentation closure is not implementation closure:** 0 of 12 calculations are verified today.
 
 **v1.3.6 changes:**
 - Hydration calculation contracts, product nutrition registry and contextual beverage suitability (M28.1). No more "more sodium is better".
-- Historical carry-forward: every stop-ship item and buried earlier capability now has a row (`verification/STOP_SHIP_CARRY_FORWARD.md`, `governance/HISTORICAL_CAPABILITIES.md`).
-- Calculation register (`verification/CALCULATION_REGISTER.csv`).
+- Historical carry-forward: every stop-ship item and buried earlier capability now has a row ([stop-ship carry-forward](sources/apex-2026-12/verification/STOP_SHIP_CARRY_FORWARD.md), [historical capabilities](sources/apex-2026-12/governance/HISTORICAL_CAPABILITIES.md)).
+- Calculation register ([calculation register](sources/apex-2026-12/verification/CALCULATION_REGISTER.csv)).
 - Social v0.4.1 and HydroScan v2 recovered by link (not missing).
 
 **v1.3.5 changes:**
@@ -53,7 +53,7 @@
 **v1.3.4 changes:**
 - One Breath conversation experience: one orb everywhere, equal voice and text, compact orb in text mode, Stop, streaming, turn integrity (M21.1).
 - One Breath speed and interruption targets (M54).
-- 15 conversational acceptance tests CB15–CB29 (`verification/REGRESSION_STRATEGY.md`).
+- 15 conversational acceptance tests CB15–CB29 ([regression strategy](REGRESSION_STRATEGY.md)).
 - Prototype fixes: Apex One Breath now uses the signature orb; red mic and red status dot removed; golf morning answer corrected.
 
 **v1.3.3 changes:**
@@ -82,22 +82,22 @@
 **v1.3 changes (verified corrections from ChatGPT's independent review, and founder direction):**
 - Roadmap A0 now requires *fixing* mandatory stop-ship items.
 - CB tests are conditional on D1, with on-device, cloud-speech and cloud-reasoning evaluated separately (M21).
-- Claude Code must deliver a technology **activation plan** and real activation evidence, not an inventory (M13, `governance/AI_STACK.md`).
+- Claude Code must deliver a technology **activation plan** and real activation evidence, not an inventory (M13, [AI stack proposal](AI_STACK.md)).
 - Engineering intelligence is activated in Track C. CI security and regression gates block before any release candidate.
 - Codex verifies technology selections (M59).
 - An initial authoritative-owner table (M16).
-- A screen-level visual reference map (`design/VISUAL_REFERENCE_MAP.md`).
-- Signature experiences extracted as build specs (`design/SIGNATURE_EXPERIENCES.md`).
-- A prototype inventory with repository anchors (`design/PROTOTYPE_INVENTORY.md`).
-- Beta requirement-level traceability (`verification/BETA_TRACE.md`).
+- A screen-level visual reference map ([visual reference map](../docs/design/apex/VISUAL_REFERENCE_MAP.md)).
+- Signature experiences extracted as build specs ([signature experiences](../docs/design/apex/SIGNATURE_EXPERIENCES.md)).
+- A prototype inventory with repository anchors ([prototype inventory](../docs/design/apex/PROTOTYPE_INVENTORY.md)).
+- Beta requirement-level traceability ([beta trace source](sources/apex-2026-12/verification/BETA_TRACE.md)).
 - A February commercial-launch readiness checkpoint (roadmap).
 - Missing specs block only the affected capability.
 
 **v1.2 changes (alignment with Brandon's repository, S14: `AFORCE OS Specifications`, compiled 9 Dec 2026 from main@85e8fcd5):**
 - **The repository's existing governance is KEEP.** This directive adds to it and does not create parallel registers (M14 mapping).
-- The authority level 2 Constitution is the repo's `governance/AForce-Constitution.md` (15 principles, locked 3 July 2026).
+- The authority level 2 Constitution is the repo's [AForce Constitution](AForce-Constitution.md) (15 principles, locked 3 July 2026).
 - The repo's open founder rulings (D1–D17, the 21 Nov briefs and One Breath question 6) are the decision queue. They are not duplicated.
-- Beta readiness is defined by the repo's `BETA-RELEASE-CHECKLIST.md` and `AFORCE_OS_STOP_SHIP_REGISTER.md`. Open S1 items gate outside testers ahead of any visual work.
+- Beta readiness is defined by the repo's [beta release checklist](BETA-RELEASE-CHECKLIST.md) and [stop-ship register](AFORCE_OS_STOP_SHIP_REGISTER.md). Open S1 items gate outside testers ahead of any visual work.
 - Brand tokens are taken from the repo spec v1.8.2 (M44).
 - The beta One Breath follows the spec's "An operator, not a chatbot" standard, with model use governed by ruling D1 (M21).
 - Visual references are split by area: the v7.1 design of record, the One Breath spec, and the prototype for Circle, HydroScan v3 and the journeys (M44).
@@ -134,8 +134,8 @@
 ### M2. Order of authority
 Precedence, highest first:
 1. Applicable legal, safety, privacy and platform requirements.
-2. The locked AForce OS Constitution v1.0 (15 principles, locked 3 July 2026, `governance/AForce-Constitution.md` in the repository), including its Engineering North Star ("long-term trust wins"), the AForce Promise gate, the Three Question Rule and its change control, plus founder-approved governance.
-3. Locked founder decisions and canonical product specifications (`governance/FOUNDER_DECISIONS.md`).
+2. The locked AForce OS Constitution v1.0 (15 principles, locked 3 July 2026, [AForce Constitution](AForce-Constitution.md) in the repository), including its Engineering North Star ("long-term trust wins"), the AForce Promise gate, the Three Question Rule and its change control, plus founder-approved governance.
+3. Locked founder decisions and canonical product specifications ([founder decision register](FOUNDER-DECISION-REGISTER-2026-11-18.md)).
 4. Approved release scope and architecture decisions.
 5. This Master Directive.
 6. Engineering recommendations and proposed optimizations.
@@ -160,7 +160,7 @@ Rules:
 **Sources:** S02 §0.2; S09 §3; S11 §1
 
 ### M4. Locked founder decisions
-The register of locked decisions is `governance/FOUNDER_DECISIONS.md`. Each one binds every implementation at authority level 3 (M2). Summary:
+The [founder decision register](FOUNDER-DECISION-REGISTER-2026-11-18.md) is the authority for installed decisions. [Part D](FOUNDER-DECISION-REGISTER-2026-11-18.md#part-d--v142-locked-decisions-reconciliation) reconciles this package summary with the prior rulings and records any differences awaiting confirmation. Use an existing approval when a package statement below is still under review.
 - **Membership:** OS Core (free, included with every AForce purchase) and OS Performance ($14.99/month or $149/year) with approved hydration-subscription bundling. No "OS Command" tier and no competing membership structure. Verify against the latest locked commercial decision before implementing.
 - **Coaches:** Coach Rock, Coach BB, Coach Surge and Coach Sage.
 - **Intelligence Core:** Performance Age™, Command Confidence™, Performance Memory™, Evidence Engine™ and Metabolic Readiness™. Use the approved definitions only. Metabolic Readiness™ is never a measurement of insulin sensitivity.
@@ -191,7 +191,7 @@ Launch protection (founder resolution, 9 Dec 2026):
 **Sources:** S02 §0.3; S03 §2B; S09 §57; S10 §9; S11 §3; S12 §17; S13 §4
 
 ### M6. Permanent Parking Lot
-- Keep `governance/PARKING_LOT.md` for new features, unapproved technologies, experimental architectures, advanced sports capabilities, future visual enhancements, post-beta improvements and unresolved research questions.
+- Keep [parking lot](PARKING_LOT.md) for new features, unapproved technologies, experimental architectures, advanced sports capabilities, future visual enhancements, post-beta improvements and unresolved research questions.
 - Each entry records: proposed capability, member value, dependencies, risk, estimated effort, required evidence and proposed release phase.
 - A Parking Lot entry is not authorization. Anything that requires new architecture goes here until after beta (the founders' existing document lock). **Already-specified work is different:** it may be built early in the build-ahead lane (ROADMAP, U32) without changing the beta.
 
@@ -199,7 +199,7 @@ Launch protection (founder resolution, 9 Dec 2026):
 
 ### M7. One canonical specification with traceability
 - This directive is the one version-controlled master specification. Classify every original requirement as retained, combined, superseded, deferred, rejected or requiring founder resolution, and record the reason for every material change.
-- Maintain the chain **Founder Requirement → Implementation → Acceptance Test → Evidence → Review → Approval** (`governance/TRACEABILITY_MATRIX.csv`, extended to requirement level during Phase 0).
+- Maintain the chain **Founder Requirement → Implementation → Acceptance Test → Evidence → Review → Approval** ([source traceability matrix](sources/apex-2026-12/governance/TRACEABILITY_MATRIX.csv), extended to requirement level during Phase 0).
 - No approved requirement may disappear without a documented disposition.
 - Translate governance into enforcement, not memory. Use automated tests, schema constraints, permission checks, feature flags, protected branches, CI gates, dependency policies, design-regression tests, release checklists and security policies. Never rely only on AI agents remembering written instructions.
 
@@ -282,7 +282,7 @@ Record each item's implementation status, the active work and the existing seque
   - Evaluation: Braintrust and Langfuse.
   - Reliability and security: Semgrep, CodeQL, Open Policy Agent, Sentry, OpenTelemetry, Maestro and Playwright.
 - Activate tools through supported channels only: MCP servers, authenticated CLIs, APIs, SDKs, project skills, subagents, hooks, scripts and CI workflows. Claude Code selects the appropriate approved tool itself; Brandon never coordinates each AI service by hand.
-- **Activation, not inventory.** In Phase 0, Claude Code delivers an evidence-based **activation plan** for the strongest appropriate technologies (starting point: `governance/AI_STACK.md`). For each one it gives: the requirement it serves, the alternative considered, privacy and data flow, cost, the phase, and how it will be tested. Codex verifies the plan. After authorization, Claude Code installs, authenticates, invokes in a real code path and tests each technology operationally, including failure behavior. A technology that is only listed is not delivered.
+- **Activation, not inventory.** In Phase 0, Claude Code delivers an evidence-based **activation plan** for the strongest appropriate technologies (starting point: [AI stack proposal](AI_STACK.md)). For each one it gives: the requirement it serves, the alternative considered, privacy and data flow, cost, the phase, and how it will be tested. Codex verifies the plan. After authorization, Claude Code installs, authenticates, invokes in a real code path and tests each technology operationally, including failure behavior. A technology that is only listed is not delivered.
 - **Claude Code is empowered** to evaluate, connect and use the strongest appropriate AI technologies, engineering tools, MCP connections, APIs, SDKs and specialized agents, within the authority levels (M12) and the **founder-approved operating budget and vendor policy (U31)**.
 - **Operating budget and vendor policy (v1.3.8):** founders set one monthly AI and tooling budget and a vendor policy once. Inside it, Claude Code may select, activate, authenticate and pay for eligible technologies without asking each time, provided that:
   - the vendor meets the security and privacy bar (SOC 2 or equivalent, no training on AFORCE data, data-processing terms acceptable);
@@ -293,7 +293,7 @@ Record each item's implementation status, the active work and the existing seque
 - **Enforcement, not trust (v1.3.9):** spend limits are set in each vendor's console or through one billing gateway; keys are least-privilege, per-environment, stored in the secrets manager and rotated; every activation and every spend event is written to an audit log; vendor security evidence is filed before activation; when a cap is reached the tool is **suspended automatically** and Claude Code reports it. No personal cards, no shared keys. Codex independently challenges and verifies significant decisions (M59).
 - Prefer existing infrastructure and the smallest effective combination. Never install every technology indiscriminately.
 - For each technology, verify: identity, official source, version, licensing, compatibility, authentication, permissions, security, privacy, cost, maintenance, actual invocation and failure behavior.
-- Keep a machine-readable registry (`governance/INTEGRATION_REGISTRY.yaml`) with these statuses: proposed, approved, installed, authenticated, operational, tested, unavailable and deferred.
+- The planned machine-readable registry at `governance/INTEGRATION_REGISTRY.yaml` will use these statuses: proposed, approved, installed, authenticated, operational, tested, unavailable and deferred. The [intake map](APEX-V142-INTAKE.md) records its current status.
 - **Never claim a technology is connected without verified evidence.** An approved technology counts as delivered only when it is actually installed, authenticated, invoked in a real code path and covered by an operational test with its failure behavior verified. A registry status below `operational` is reported as such.
 - Known licensing flags, from the 9 Dec research, to re-verify:
   - Remotion requires a paid company license for organizations of more than 3 people.
@@ -305,7 +305,7 @@ Record each item's implementation status, the active work and the existing seque
 **Sources:** S09 §9, §10; S12 §4, §7, §8; S13 §5; S02 §0.6; S01 §9, §10, §11, §14; S05 §5, §6, §8; S06 §16; S03 §2D; S07 §5
 
 ### M14. Repository governance
-**The repository already has mature governance. KEEP it.** `governance/REPO_STRUCTURE.md` maps each item in this package to the existing repository file it merges into. Never create a parallel register.
+**The repository already has mature governance. KEEP it.** The [package merge map](sources/apex-2026-12/governance/REPO_STRUCTURE.md) describes the intended destinations. The [intake map](APEX-V142-INTAKE.md) lists the files as installed. Never create a parallel register.
 
 **Permanent engineering memory (NEXUS knowledge):**
 - Contents:
@@ -336,7 +336,7 @@ The founders must be able to see what the engineering machine has actually done.
 # PART III — INTELLIGENCE ARCHITECTURE
 
 ### M16. Unified engine registry
-- Keep one authoritative registry: **`governance/Architecture-Appendix.md` in the repository** (its per-section Status tags), extended with the fields below. No separate registry file. For each engine record: purpose, responsibilities, inputs, outputs, dependencies, data ownership, permission boundaries, failure behavior, integration contracts, test coverage and implementation status.
+- Keep one authoritative registry: **[architecture appendix](Architecture-Appendix.md) in the repository** (its per-section Status tags), extended with the fields below. No separate registry file. For each engine record: purpose, responsibilities, inputs, outputs, dependencies, data ownership, permission boundaries, failure behavior, integration contracts, test coverage and implementation status.
 - The architecture to preserve and reconcile:
   - Intelligence and coordination: Intelligence Core, Cognitive Core, One Breath, Moments, Context Arbitration Engine, Decision Guard, Decision Ledger and Score Protection.
   - Hydration: HydroScan, HydroState, Hydration AutoPilot, Heat Mode and Social Mode.
@@ -361,7 +361,7 @@ The founders must be able to see what the engineering machine has actually done.
 | Deletion | `lib/db/src/accountDeletionExecutor.ts` + `accountDeletionRegistry.ts` |
 | Member data inventory | `lib/memberDataRegistry.ts` |
 
-  Every state transition (draft → sealed → locked in → returned) has exactly one owner, and that owner is recorded in `Architecture-Appendix.md`.
+  Every state transition (draft → sealed → locked in → returned) has exactly one owner, and that owner is recorded in [architecture appendix](Architecture-Appendix.md).
 
 **Sources:** S09 §12, §13; S05 §18
 
@@ -424,7 +424,7 @@ The founders must be able to see what the engineering machine has actually done.
   - Read-back: the exact "Sealing will" read-back.
 - Opening a screen happens directly. Anything that changes data needs confirmation.
 - Never require memorized commands. Never fabricate understanding, confidence percentages or completed actions.
-- The governing spec is the One Breath specification in the repository (`docs/one-breath/SPEC.pdf`). Where this directive conflicts with it, the spec wins (M2 level 3). The 6 Dec 2026 rulings stand:
+- The governing spec is the [One Breath Final Build Spec](../docs/one-breath/SPEC.pdf). The list below summarizes the 6 Dec positions. See [O4 in the founder decision register](FOUNDER-DECISION-REGISTER-2026-11-18.md#conflicts-requiring-a-ruling) for the joint ruling still to be confirmed.
   - The conversation layout is One Breath.
   - The one-tap seal with a confirm is added.
   - The ring stays at 150.
@@ -437,7 +437,7 @@ The founders must be able to see what the engineering machine has actually done.
 #### M21.1 The conversation experience: one orb, voice and text equal (v1.3.4)
 One Breath is the front door to every approved engine. **No new engine, no new beta scope.** This refines how the front door feels.
 
-- **One orb, one component.** Every One Breath surface uses the same signature orb renderer: 120-tick bezel, organic three-harmonic edge, the approved gradient and N–И mark (`design/SIGNATURE_EXPERIENCES.md` §1). The prototype had two looks (the operator and a plain CSS circle in the Apex layer). v1.3.4 unified them in the prototype. In production there is one `Orb` component, used everywhere.
+- **One orb, one component.** Every One Breath surface uses the same signature orb renderer: 120-tick bezel, organic three-harmonic edge, the approved gradient and N–И mark ([signature experiences](../docs/design/apex/SIGNATURE_EXPERIENCES.md) §1). The prototype had two looks (the operator and a plain CSS circle in the Apex layer). v1.3.4 unified them in the prototype. In production there is one `Orb` component, used everywhere.
 - **The orb tells the truth.** It moves only for real states: microphone level, real work, real speech output. It never animates listening, thinking or speaking that isn't happening.
 - **Status words are Brandon's spec words:** Standby, Listening, Operating, Responding, Quiet. Seal and lifecycle states add Awaiting seal, Sealed, Completed, Offline and Failed, each visually distinct (§1 states table). ChatGPT's draft said "Speaking"; the spec word "Responding" wins.
 - **Two equal ways in, one conversation:**
@@ -588,7 +588,7 @@ No new engine. This upgrades the existing Hydration Scoring Engine, HydroState, 
 
 **Calculated by code, explained by AI.** Every physiological number comes from versioned deterministic code with sources in config. No model invents or changes a coefficient, threshold or formula.
 
-**Separate calculation contracts (one owner each, registered in `verification/CALCULATION_REGISTER.csv`):**
+**Separate calculation contracts (one owner each, registered in [calculation register](sources/apex-2026-12/verification/CALCULATION_REGISTER.csv)):**
 - Fluid consumed (actual volume).
 - Credited hydration (volume × approved coefficient; AFORCE's retention factor stays 1.0 until a BHI result is approved, S14 §2.12).
 - Sodium, potassium and magnesium intake (from the product registry, per serving and per prepared volume).
@@ -606,7 +606,7 @@ No new engine. This upgrades the existing Hydration Scoring Engine, HydroState, 
 - Never recommend extra servings to raise electrolyte intake. The production scan's one-tap log at an assumed full serving (SS-23) and the "Take 1 RTD now" social line (SS-25) are fixed or ruled on.
 - Brand education is kept separate from the suitability calculation. AFORCE earns its place through facts, never a scoring bonus.
 
-**Formulation benefits, said correctly.** HydroScan and One Breath lead with what is true and differentiating: balanced (lower) sodium, potassium, magnesium, coconut water, the SKU's superfood, alkaline pH 8.8+ (lab-tested), non-carbonated. Alkaline pH, sea moss, chlorella, dulse and coconut water get **no** hydration or absorption multiplier and are never said to replace sodium in heavy sweating. Claims follow `design/FORMULATION_CLAIMS.md`. The live copy "Cellular reset", "detox support", "internal cleansing" (`data/flavors.ts:64-73`) and "cellular hydration" on the production scan (`utils/superfoodSignals.ts:115`) are removed (SS-14), and the claims lint gains detox, cleansing, cellular and alkaline-benefit terms.
+**Formulation benefits, said correctly.** HydroScan and One Breath lead with what is true and differentiating: balanced (lower) sodium, potassium, magnesium, coconut water, the SKU's superfood, alkaline pH 8.8+ (lab-tested), non-carbonated. Alkaline pH, sea moss, chlorella, dulse and coconut water get **no** hydration or absorption multiplier and are never said to replace sodium in heavy sweating. Claims follow [formulation claims reference](../docs/design/apex/FORMULATION_CLAIMS.md). The live copy "Cellular reset", "detox support", "internal cleansing" (`data/flavors.ts:64-73`) and "cellular hydration" on the production scan (`utils/superfoodSignals.ts:115`) are removed (SS-14), and the claims lint gains detox, cleansing, cellular and alkaline-benefit terms.
 
 **Testing:** fast-check property tests in TypeScript plus an independent Python reference for every consequential formula; golden datasets; mg/g, mg/serving vs mg/L, oz/ml, partial and multiple sticks, different mixing volumes, duplicates, missing and stale readings, zero and negative values, rounding, time zones and formula-version changes. Same answer by voice, text, scan, manual log and connected app. Codex verifies the reference results.
 
@@ -843,9 +843,9 @@ Separate guest and crew experiences and authorization. Reuse the preparation, hy
   - Color rules: red only for N–И, the orb, LOCK-IN and genuine urgency; blue for Social.
   - Form: precise circular geometry, cinematic human imagery, purposeful motion, approved sound and haptics, and luxury restraint.
 - No unnecessary dashboards, text or clutter.
-- **Screen-level map:** `design/VISUAL_REFERENCE_MAP.md` names one reference per screen. It also lists the refinements: Travel and Coach lead with one next action, and Circle uses progressive disclosure. **Signature build specs:** `design/SIGNATURE_EXPERIENCES.md` covers the One Breath operator and HydroScan v3 "The Drop".
+- **Screen-level map:** [visual reference map](../docs/design/apex/VISUAL_REFERENCE_MAP.md) names one reference per screen. It also lists the refinements: Travel and Coach lead with one next action, and Circle uses progressive disclosure. **Signature build specs:** [signature experiences](../docs/design/apex/SIGNATURE_EXPERIENCES.md) covers the One Breath operator and HydroScan v3 "The Drop".
 - **Visual references, by area:**
-  - **App screens the v7.1 Founder demo covers** use v7.1, the repository's design of record since 30 Nov 2026 (`docs/visual-parity/v7-1/`). It stays authoritative unless the founders rule otherwise.
+  - **App screens the v7.1 Founder demo covers** use [v7.1](../docs/visual-parity/v7-1/README.md), the repository's design of record since 30 Nov 2026. It stays authoritative unless the founders rule otherwise.
   - **One Breath** follows its spec and the prototype's conversation layout (6 Dec rulings). The v7.1 shots guide only the look of the step screens.
   - **Circle Infinity, Circle Breath, HydroScan v3 "The Drop" and the Apex journeys** (no v7.1 equivalent) use the Claude prototype "AFORCE OS · App prototype" (version `1796874480-e593`, published 9 Dec 2026) as the visual and behavior reference. It is a design input: it is evaluated with KEEP/UPGRADE/COMBINE against what's built, never copied over it.
   - **Never ship from the prototype:** its reviewer panel, its simulated engines (permissions, delivery, outbox, rule-based understanding) and its AI sample photography. That photography is cleared for TestFlight and demos only (ruling D8).
@@ -1104,7 +1104,7 @@ Evaluate iOS Live Activities, Dynamic Island, lock-screen widgets, Android ongoi
 **Sources:** S09 §51; S01 §72
 
 ### M57. Whole-system regression and dependency protection
-See `verification/REGRESSION_STRATEGY.md`.
+See [regression strategy](REGRESSION_STRATEGY.md).
 - Before any change: a reproducible baseline and a dependency-impact map covering engines, contracts, data, screens, notifications and integrations.
 - After the change: verify everything affected. Coverage includes:
   - Core flows: One Breath, HydroScan, HydroState, SkinIA, Clutch, Guardian and RecoveryCommand.
@@ -1117,7 +1117,7 @@ See `verification/REGRESSION_STRATEGY.md`.
 **Sources:** S09 §52; S10 §5, §7; S01 §71; S06 §18
 
 ### M58. Acceptance tests derived from the prototype
-- Prototype demonstrations become **automated production acceptance tests** (catalog in `verification/REGRESSION_STRATEGY.md`, section 4):
+- Prototype demonstrations become **automated production acceptance tests** (catalog in [regression strategy](REGRESSION_STRATEGY.md), section 4):
   - Conversational One Breath: CB1–CB14.
   - LOCK-IN: L1–L2.
   - HydroScan drinks: D1–D9.
@@ -1130,7 +1130,7 @@ See `verification/REGRESSION_STRATEGY.md`.
 **Sources:** S10 §4; S09 §54; S01 §77–§91; S11 §6
 
 ### M59. Independent Codex review
-See `verification/CODEX_PROTOCOL.md`. Codex reviews architecture, implementation, security, privacy, performance, accessibility, design and tests. Every finding needs a file reference, severity and reproducible evidence. Claude Code fixes verified defects and reruns tests. Disagreements are settled by evidence. **Never fabricate Codex results.** If Codex is unavailable, the status is BLOCKED.
+See [Codex verification protocol](CODEX_PROTOCOL.md). Codex reviews architecture, implementation, security, privacy, performance, accessibility, design and tests. Every finding needs a file reference, severity and reproducible evidence. Claude Code fixes verified defects and reruns tests. Disagreements are settled by evidence. **Never fabricate Codex results.** If Codex is unavailable, the status is BLOCKED.
 
 - **Adversarial, not confirmatory (v1.3.5):** Codex and the third-model challenger hunt for failures: unfamiliar scenarios, malformed input, missing or conflicting data, unauthorized requests, attacks and outages. Closure requires the fix plus a regression test.
 **Sources:** S09 §53; S01 §73, §98; S02 §0.28
@@ -1141,7 +1141,7 @@ See `verification/CODEX_PROTOCOL.md`. Codex reviews architecture, implementation
 - **Simulations that must never be mistaken for verification:** the prototype's browser-local persistence (localStorage), its offline seal and outbox, simulated delivery receipts and replies, rule-based understanding, the demo camera scan, simulated wearables and calendar, and simulated Phantom. Production needs server persistence and sync, authenticated delivery and acknowledgment receipts, and a clear distinction between "approved on this phone" and "confirmed by the server".
 
 - **Documentation is not implementation (v1.3.7):** a requirement is closed only by evidence from the running software. A documented, assigned item stays open.
-- **One closure register (v1.3.5):** `verification/CLOSURE_REGISTER.csv`, with one row per requirement:
+- **One closure register (v1.3.5):** the [package seed](sources/apex-2026-12/verification/CLOSURE_REGISTER.csv) shows the format. Phase 0 must populate the register with one row per requirement:
   - Source, implementation location and acceptance test.
   - Result: PASS, FAIL, BLOCKED, NOT VERIFIED or PASS WITH CONDITIONS.
   - Evidence, remaining weakness and owner.
@@ -1190,7 +1190,7 @@ See `verification/CODEX_PROTOCOL.md`. Codex reviews architecture, implementation
 **Sources:** S09 §60; S02 §0.24; S05 §16; S03 §2E
 
 ### M64. January beta release gate
-The beta is ready only when the repository's `BETA-RELEASE-CHECKLIST.md` passes **and** every open S1 item in `AFORCE_OS_STOP_SHIP_REGISTER.md` is either fixed or explicitly accepted by both founders before outside testers. As of 9 Dec, the open S1 items are:
+The beta is ready only when the repository's [beta release checklist](BETA-RELEASE-CHECKLIST.md) passes **and** every open S1 item in [stop-ship register](AFORCE_OS_STOP_SHIP_REGISTER.md) is either fixed or explicitly accepted by both founders before outside testers. As of 9 Dec, the open S1 items are:
 - SS-01: developer "unlock all" tab.
 - SS-02: client-only entitlements.
 - SS-03: plaintext wearable tokens.
@@ -1219,13 +1219,13 @@ Prototype completion is not beta readiness.
 # PART VII — EXECUTION
 
 ### M65. Phased sequence
-See `roadmap/ROADMAP.md`. Phase 0 is the audit and reconciliation; Phase 10 is verification and authorized release. The sequence adapts to actual repository dependencies. The beta track runs first and is protected (M5). Never disrupt Brandon's current work.
+See [phase roadmap](Phase-Roadmap.md). Phase 0 is the audit and reconciliation; Phase 10 is verification and authorized release. The sequence adapts to actual repository dependencies. The beta track runs first and is protected (M5). Never disrupt Brandon's current work.
 
 **Sources:** S09 §58; S01 §95; S05 §20; S06 §20; S13 §4
 
 ### M66. First execution instructions
-- **In Claude Code:** follow `CLAUDE_CODE_STARTUP.md`.
-- **In Codex:** follow `verification/CODEX_PROTOCOL.md`.
+- **In Claude Code:** follow [Phase 0A startup brief](sources/apex-2026-12/CLAUDE_CODE_STARTUP.md).
+- **In Codex:** follow [Codex verification protocol](CODEX_PROTOCOL.md).
 - **In the Claude prototype:** keep demonstrating the full vision with simulations labeled. The prototype is not restricted to beta scope.
 - After implementation is authorized, show actual engineering progress with evidence, not another theoretical report.
 
@@ -1264,7 +1264,7 @@ Project Apex sets the destination. Founder governance sets the boundaries. The o
 **AFORCE — PERFORMANCE IS NON-ИEGOTIABLE.**
 
 - **M68.1 Proof of autonomy (v1.3.8; staged in v1.3.9).** Phase 0A is read-only. **Phase 0B** is authorized separately and runs isolated (own branch or worktree, no production deployment, no merge without Brandon). Phase 0 is complete only when Claude Code has, on the real repository:
-  1. populated `verification/CLOSURE_REGISTER.csv` from the traceability matrix, stop-ship carry-forward and calculation register (real rows, real statuses, not examples);
+  1. populated the closure register from the traceability matrix, stop-ship carry-forward and calculation register (real rows, real statuses, not examples);
   2. activated at least the Tier 1 engineering tools with evidence (installed, authenticated, invoked, tested);
   3. run **one complete autonomous mission** on an authorized defect (a good first candidate is SS-11, one score-band table, once D7 is ruled, or SS-14, removing the detox and cellular copy): find it, choose the tools, fix it, get Codex verification, pass regression, record the evidence, with no routine founder input.
   Until then, autonomy is described, not demonstrated. **Dependable** autonomy needs at least three successful missions in different categories (for example a claims fix, a calculation fix and a performance or accessibility fix) before Phase 1 relies on it.

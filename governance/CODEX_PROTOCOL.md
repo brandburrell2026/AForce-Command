@@ -15,8 +15,8 @@ Codex is the **independent** engineering reviewer. It does not build the change 
 Level 1 changes need passing automated gates only. Codex samples them weekly.
 
 ## Inputs Codex must receive
-1. The PR diff and its impact note (REGRESSION_STRATEGY §2).
-2. `governance/MASTER_DIRECTIVE.md`, `governance/FOUNDER_DECISIONS.md` and the relevant canonical contracts.
+1. The PR diff and its impact note from the [regression strategy](REGRESSION_STRATEGY.md#2-the-dependency-impact-map-must-exist-before-changing-an-engine).
+2. The [Master Directive](MASTER_DIRECTIVE.md), [founder decision register](FOUNDER-DECISION-REGISTER-2026-11-18.md) and the relevant canonical contracts.
 3. Test results, including the baseline comparison.
 4. The acceptance tests the change claims to satisfy.
 

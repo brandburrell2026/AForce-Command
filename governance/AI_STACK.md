@@ -21,7 +21,7 @@ Statuses start at `proposed` (M13). Paid items activate inside the U31 budget an
 | Library docs | **Context7** (MCP) | Current API docs for Expo, React Native, Drizzle and Clerk, so the model doesn't rely on stale memory |
 | Research | **Exa** (MCP) | Technical research with sources |
 | Scientific literature | **PubMed** (Claude connector) + **Consensus** (MCP), first. Then evaluate **Scite** (citation support and contradiction checks), **Cochrane Library** and **ClinicalTrials.gov** as sources. Evaluate Elicit, Undermind and SciSpace only if needed. | Feeds M52A. Verify each official MCP endpoint, auth, licence and cost before connecting. **Perplexity** is optional (Exa and built-in web search may cover it, and the founders said in October that they weren't using it; re-confirm). Never send member data to any of these. |
-| Engineering memory | **Repository-native first**: `ENGINEERING_MEMORY.md` index over ADRs, decisions, reviews and stop-ship history. **GBrain** is evaluated after (GitHub install only, verify license). | Keeps one source of truth; adds a knowledge layer only if it measurably helps |
+| Engineering memory | **Repository-native first**: [engineering memory](ENGINEERING_MEMORY.md) index over ADRs, decisions, reviews and stop-ship history. **GBrain** is evaluated after (GitHub install only, verify license). | Keeps one source of truth; adds a knowledge layer only if it measurably helps |
 | Security scanning | **Semgrep** + **GitHub CodeQL** + dependency audit | Catches classes of S1 issues (secrets, injection, unsafe storage) automatically |
 | Mobile end-to-end | **Maestro** | Best fit for Expo/React Native flows on real devices and simulators |
 | Web/API end-to-end | **Playwright** | API server and web surfaces |
@@ -56,7 +56,7 @@ Rule: AI proposes. Deterministic code validates, calculates and seals (M18). Mea
 ## Tier 4 — Premium aesthetics. Beta for signature screens.
 | Role | Recommendation | Note |
 |---|---|---|
-| Orb, The Drop, ripples, particles | **@shopify/react-native-skia** | Ports the prototype's canvas drawings (`design/SIGNATURE_EXPERIENCES.md`) |
+| Orb, The Drop, ripples, particles | **@shopify/react-native-skia** | Ports the prototype's canvas drawings ([signature experiences](../docs/design/apex/SIGNATURE_EXPERIENCES.md)) |
 | Animation on the UI thread | **react-native-reanimated** | 60 FPS motion that the JS thread can't block |
 | Marks and micro-animations | **Rive** | N–И and LOCK-IN moments, if a vector animation is approved (D10) |
 | Component catalog and visual regression | **Storybook** (React Native) + screenshot tests | Enforces the identity checks in VISUAL_REFERENCE_MAP |

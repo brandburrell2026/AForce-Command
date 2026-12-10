@@ -3,7 +3,7 @@ v1.3.5 · 9 December 2026 · Master Directive M21, M27, M44, M46
 
 These are the two experiences the founders designed as the AFORCE "machine": **the One Breath operator** and **HydroScan v3 "The Drop."** Every value below is read directly from the prototype source (`index.html` → `#op`; `hydro/index.html` → `CORE` and the twin scanner), so Brandon can match them exactly.
 
-**Precedence:** the One Breath spec (`docs/one-breath/SPEC.pdf`) and the 6 Dec rulings win where they differ. For example, the ring is 150 and the ring hold is 1.2 s.
+**Precedence:** the One Breath spec ([One Breath Final Build Spec](../../one-breath/SPEC.pdf)) and the 6 Dec rulings win where they differ. For example, the ring is 150 and the ring hold is 1.2 s.
 
 **Port target:** the prototype draws both on HTML Canvas 2D. In React Native, build them with **@shopify/react-native-skia** (drawing) plus **react-native-reanimated** (UI-thread animation), so they hold 60 FPS without blocking the JS thread. Verify on a lower-end Android device (M54).
 

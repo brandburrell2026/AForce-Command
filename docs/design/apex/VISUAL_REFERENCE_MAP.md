@@ -4,7 +4,7 @@ v1.3.3 · 9 December 2026 · Master Directive M44 (answers ChatGPT review item 8
 **One rule per screen,** so no screen ends up mixing two visual languages.
 
 **Sources:**
-- **v7.1** = Founder demo v7.1, the repository's design of record since 30 Nov (`docs/visual-parity/v7-1/`).
+- **v7.1** = [Founder demo v7.1](../../visual-parity/v7-1/README.md), the repository's design of record since 30 Nov.
 - **Spec** = the One Breath spec plus the 6 Dec rulings.
 - **Proto** = the Claude prototype (version `1796874480-e593`). Screenshots are in the ChatGPT review pack.
 - **App Spec** = repo App Spec v1.8.2, with Appendix G for existing-screen fixes.
@@ -13,9 +13,9 @@ v1.3.3 · 9 December 2026 · Master Directive M44 (answers ChatGPT review item 8
 |---|---|---|
 | Opening sequence (3 frames) | App Spec Part 8, plus the built `OpeningSequence.tsx` | Keep. ™ placement per D5. |
 | Home / Today | v7.1 | One meaningful next action leads. The amount (e.g. "16 oz now" in the prototype) is **always computed** by the approved deterministic guidance and capped by the overdrinking rule. **Design examples are never hardcoded quantities** (repo already removed "18 to score" for this reason). No dashboards. |
-| One Breath, conversation | **Spec + Proto** (`#op`) | The machine look in `SIGNATURE_EXPERIENCES.md` §1 |
+| One Breath, conversation | **Spec + Proto** (`#op`) | The machine look in [signature experiences](SIGNATURE_EXPERIENCES.md) §1 |
 | One Breath, step screens (existing Moment, calendar proposal) | v7.1 look, Spec behavior | Ring 150. Add one-tap seal. No "Try it once". |
-| HydroScan scanner and result | **Proto v3 "The Drop"** | `SIGNATURE_EXPERIENCES.md` §2. Consent step before any photo upload (SS-10). |
+| HydroScan scanner and result | **Proto v3 "The Drop"** | [signature experiences](SIGNATURE_EXPERIENCES.md) §2. Consent step before any photo upload (SS-10). |
 | Hydration tab | v7.1 | One status-colour band table (D7) |
 | Moments, Replay, Journal | v7.1 | — |
 | Travel / TravelGate | v7.1 if covered; otherwise Proto C17 **refined** | **Refine:** lead with the next preparation action ("Tonight: 30-minute daylight walk"), then the timeline. Collapse the full itinerary behind "See the whole trip". |

@@ -11,7 +11,7 @@ Do this once in Phase 1, and again before any Level 2 change.
 6. Store all of it in `engineering-evidence/baseline/<date>/`.
 
 ## 2. The dependency impact map (must exist before changing an engine)
-`architecture/DEPENDENCY_MAP.md` lists, for each engine: what it reads, what it writes (authoritative fields), which contracts it emits and consumes, and which screens, notifications and integrations depend on it.
+Start with the [existing dependency matrix](INTELLIGENCE-DEPENDENCY-MATRIX.md). The full engine dependency map is a Phase 0 deliverable. For each engine, record its authoritative reads and writes, the contracts it emits and consumes, and the screens, notifications and integrations that depend on it.
 
 **Before any change**, Claude Code writes an impact note in the PR:
 - Direct: the engine, contracts and screens touched.
@@ -37,7 +37,7 @@ Do this once in Phase 1, and again before any Level 2 change.
 | Accessibility | Screen reader labels, dynamic type, reduced motion, contrast, targets | Before merge to main |
 | Performance | Budgets (M54) measured, not assumed | Release candidates |
 | Visual regression | Approved screens unchanged unless intended | Before merge to main |
-| Codex review | `CODEX_PROTOCOL.md` | Level 2 changes and all release candidates |
+| Codex review | [Codex verification protocol](CODEX_PROTOCOL.md) | Level 2 changes and all release candidates |
 
 Ship through feature flags, backward-compatible migrations and a written rollback for every migration. Never use destructive migrations without Level 3 approval.
 
@@ -113,7 +113,7 @@ The one-line definitions below come from the prototype. Expected outcomes must c
 
 **CB46–CB57 (v1.3.9)** cover M32.1, on real iPhone and Android devices including a lower-end Android.
 
-**CB39–CB45 (v1.3.6)** cover M28.1. Property tests (fast-check) and the Python reference run on every calculation in `CALCULATION_REGISTER.csv`.
+**CB39–CB45 (v1.3.6)** cover M28.1. Property tests (fast-check) and the Python reference run on every calculation in [calculation register](sources/apex-2026-12/verification/CALCULATION_REGISTER.csv).
 
 **CB30–CB38 (v1.3.5)** cover language, region, integrations, Profile and onboarding (M47, M48A, M31).
 

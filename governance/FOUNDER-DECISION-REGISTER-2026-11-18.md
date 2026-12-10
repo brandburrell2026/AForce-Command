@@ -152,7 +152,7 @@ From the stop-ship register (§5 re-audit and later rows). **None of these is fi
 
 ## Part C · Apex v1.4.2 decision intake, 2026-12-10
 
-The rows below preserve the package's decision IDs and recommendations for reconciliation. Existing rulings remain authoritative. The package's locked-decision list and proposed decision log are retained as source evidence. Record a new ruling here only with the applicable founder confirmation.
+The rows below preserve the package's decision IDs and recommendations for reconciliation. Existing rulings remain authoritative. See [Part D](#part-d--v142-locked-decisions-reconciliation) for the locked-decision reconciliation. Record a new ruling here only with the applicable founder confirmation.
 
 Source: [Founder decision handoff](sources/apex-2026-12/governance/FOUNDER_DECISIONS.md) and [proposed decision log](sources/apex-2026-12/governance/DECISION_LOG.md).
 
@@ -171,6 +171,7 @@ Source: [Founder decision handoff](sources/apex-2026-12/governance/FOUNDER_DECIS
 | U11 | **OS Performance bundle terms.** Is the paid tier included with the monthly drink subscription only, or also sold standalone at $14.99/$149? | Entitlements contract | Membership build |
 | U12 | **Exact HydroScan coefficients** (coffee, electrolyte drinks, energy drinks, smoothies). Needs Brandon's formula table plus expert review. | Hydration calculations must be deterministic. | HydroScan crediting |
 | U13 | **Peptides and HydroScan:** connect GLP-1 and other peptides (e.g. BPC-157), or not? | Open since 25 Nov. Clinical and regulatory exposure. | Parking Lot until decided |
+| U14 | **“GrokBot.”** Identify the exact product meant, or drop it. | Can't verify an unidentified technology. | Research tooling only |
 | U15 | **Repository ruling D1: conversational model and cloud voice in One Breath.** Brandon has put it to you. A = off for beta, rule-based, and 8 of the 14 CB tests stay unbuilt. B = internal-only model for understanding, after a written amendment and counsel review. C = members. **This single ruling decides how "intelligent" One Breath feels at beta.** | Member words and audio leaving the phone; privacy policy | One Breath beta scope, CB tests |
 | U16 | **Repository ruling D6: LOCK-IN spelling.** Your stated rule is LOCK-IN, always with the dash and always red. The repo spec writes "Lock In". Record your rule in the register. | Copy everywhere | Locales, site |
 | U17 | **Repository ruling D12/K8: leaderboard and achievements screens are still in the app.** The repo recommends keeping them without rank styling. That conflicts with your 5 Nov decision (no leaderboards or badges) and register row 32 (retired via D2). Recommended: B, retire both. | Locked learning governance | `app/leaderboard.tsx`, `app/achievements.tsx` |
@@ -189,4 +190,53 @@ Source: [Founder decision handoff](sources/apex-2026-12/governance/FOUNDER_DECIS
 | U30 | *(Claude recommends ratifying the proposed dispositions, subject to the Phase 0 repo check.)* **Buried capabilities** in `governance/HISTORICAL_CAPABILITIES.md`: Intelligence Core four, Outcome Truth Model, capability states, Rule of One onboarding, Territory (remove), deferred items. | Scope continuity | Phase 0 classification |
 | U31 | *(Claude recommends YES. Founders pick the number; Claude Code proposes one from the Phase 0 activation plan.)* **One monthly AI and tooling budget plus a vendor policy** (M13). Inside it, Claude Code activates and pays for eligible tools without asking each time; outside it, one batched request. Replaces per-service approval (U10). | Spend, data security | All engineering tooling |
 | U32 | *(Claude recommends YES, with the five conditions.)* **Build-ahead lane** (ROADMAP): already-specified work may be built before its phase, flag-off in the beta build, once beta-critical items are green. Building is not shipping; Tier B and U-decisions still gate member release. Refines the July document lock for specified work only; new architecture still waits. | Beta protection vs speed | Everything not beta-critical |
-| U14 | **"GrokBot." Identify the exact product meant, or drop it. | Can't verify an unidentified technology. | Research tooling only |
+
+## Part D · v1.4.2 locked decisions reconciliation
+
+Source: [Julius’s v1.4.2 locked-decision list](sources/apex-2026-12/governance/FOUNDER_DECISIONS.md#part-1--locked-decisions). This register is authoritative for the installed repository. The entries below distinguish compatible additions, decisions already covered, and matters that need founder confirmation. Existing rulings and release gates apply while a conflict is open. The [original decision log](sources/apex-2026-12/governance/DECISION_LOG.md) is retained as source evidence.
+
+### Compatible additions
+
+| Package IDs | Recorded decision |
+|---|---|
+| F3, F4, F5, F6 | NEXUS is the engineering intelligence system. Claude Code orchestrates and Codex verifies independently. Founder authority stays with the founders. AFORCE OS and Engine Zero run independently of NEXUS. The specification set stays closed, with changes recorded through existing founder decision control. |
+| R2, R3, R4, R5, R6 | Protect the January 2027 beta and February 2027 beverage launch as separate milestones. Reconcile in parallel with beta work and keep new architecture in the [Parking Lot](PARKING_LOT.md). Validate before packaging and keep capabilities independent of commercial tiers at the architecture level. Advanced Social and Circle stay gated to the approved release scope. Public software release has a separate founder decision. |
+| I2 | Metabolic Readiness™ is the product term. It does not represent a measurement of insulin sensitivity. The calculation and claim evidence remain subject to I1 and the [claims register](CLAIMS-REGISTER.md). |
+| L4, L7 | Member lessons do not infer meaning from adherence, skips, or silence. Internal quality measurement requires consent. Label findings by their evidence status. Distinct earlier adaptation rules and release gates are tracked under L2 and L3 below. |
+| H1, H5 | Use hydration-led wording and “Log a drink” for the HydroScan entry. Use approved credit rules and coefficients. |
+| O1, O3 | One Breath is the planning entry within approved beta scope. Open the relevant screen directly, preserve permission and safety checks, and require confirmation for data-changing actions. The package records the handoff line “Go perform.” |
+| P1, P3 | Phantom is a physical interface to the app’s decision system. The phone-free Moment is the primary flow. Double-press timestamp “Mark” remains an experiment. |
+
+### Existing authority and evidence
+
+| Package IDs | Repository authority |
+|---|---|
+| I3, I4 | [Constitution](AForce-Constitution.md), [build rules](Claude-Code-Build-Rules.md), and [voice guardrails](AFORCE_OS_AI_VOICE_SPEC.md) already govern deterministic calculations, AI explanation, and observation-led copy. |
+| L6 | The [stop-ship register, SS-04](AFORCE_OS_STOP_SHIP_REGISTER.md) already tracks full account deletion and export. Closure still requires verification. |
+| H2 | The [November 21 decision brief](../docs/JULIUS-DECISIONS-2026-11-21.md#1-alcohol-logging) and [SS-26](AFORCE_OS_STOP_SHIP_REGISTER.md) cover HydroScan exclusion and the age and regional gates on alcohol features. |
+| O5 | The [One Breath Final Build Spec](../docs/one-breath/SPEC.pdf) is already attached. Its coexistence with v7.1 is tracked under O4. |
+| V6 | The [v7.1 visual reference](../docs/visual-parity/v7-1/README.md) governs the existing bottom bar, Hydration, orb, and Home profile entry. The pressed-orb treatment stays within the current design approval. |
+| K1 | The four coach personas are covered in the [AI Coach & Voice Spec](AFORCE_OS_AI_VOICE_SPEC.md#1-coach-personas-delivery-only--servicesvoicecatalogts46-79). Provider and production delivery remain under D2. |
+| P4 | The [phase roadmap](Phase-Roadmap.md#phase-3--phantom-band--enterprise) places Phantom hardware after beta. |
+
+### Conflicts requiring a ruling
+
+| Package IDs | Conflict or scope difference | Founder resolution needed |
+|---|---|---|
+| R1 | The package lists January beta features and wearable connections. The [beta checklist](BETA-RELEASE-CHECKLIST.md#6--device--platform-coverage) leaves Android beta scope open, and the [HydroScan ruling](decisions/DR-001-hydroscan-integration-and-launch-scope.md) splits commercial launch scope from the system roadmap. | Confirm the tester-facing matrix for One Breath, HydroScan, Travel, Apple Health, Samsung Health, and WHOOP by platform. Preserve device evidence gates. |
+| C1, C2, C3, C4, C5 | Package membership names, free Core, proposed Performance price, bundle, and free safety scope differ from the [existing commerce specification](../docs/COMMERCE-AND-ENTERPRISE-SPEC.md#1-consumer-subscription-tiers) and its paid Guardian offering. | Confirm the canonical membership and pricing matrix, purchase and bundle eligibility, and which essential safety features remain free regardless of tier. See U11. |
+| L1 | The package prohibits streaks, rankings, badges and leaderboards. [D12/K8](#d12--three-behaviour-conflicts-k8-k9-k10--brandon-k10-also-julius) records the earlier recommendation to keep leaderboards and achievements without ranking or trophy styling. The [roadmap](Phase-Roadmap.md#phase-3--phantom-band--enterprise) still names a revised Cruise streak. | Resolve D12/K8 and U17, including whether Cruise has any exception. |
+| L2, L3 | The package requires member opt-in and limits lessons to preparation. [DR-012](decisions/DR-012-moments-learning-loop.md) records an earlier production activation amendment and gives the adaptive timing path its own evidence gates. | Confirm what member-level opt-in and review are required, and how the earlier timing adaptation fits the package rule on lessons, protocols, and baseline freeze. |
+| L5, CI2 | The package bars Circle score and HydroState-label sharing. The [enterprise sharing inventory](AFORCE_OS_ENTERPRISE_ENTITLEMENT_MATRIX.md#4-sharing-privacy-circle--controls-built-defaults-inverted) records legacy field toggles and defaults that permit them. | Record the authoritative scope across Circle, guest links, and team/coach sharing. Keep existing privacy and release gates while that scope is confirmed. |
+| H3, H4 | The package calls for lower coffee credit and product-neutral HydroScan. The [beta trace](sources/apex-2026-12/verification/BETA_TRACE.md) keeps credit pending approval, and [DR-001](decisions/DR-001-hydroscan-integration-and-launch-scope.md) governs recognition and launch eligibility. | Confirm which recognized drink types can affect HydroState and supply the approved coefficient table. Unknown drinks and unapproved coefficients remain unresolved. See U12. |
+| O4 | The package calls the One Breath flow locked, but the [December 6 brief](../docs/JULIUS-DECISIONS-2026-12-06.md) asks for Julius’s confirmation of the conversation and step-screen split, the one-tap seal behavior, and deferred v7.1 elements. Its D11 is a visual-parity label distinct from register D11. | Confirm the joint ruling and record the exact applicability of the timeline, confirmation, Undo, and the deferred elements. |
+| O2, V1, V2, V3, V4, V5 | Appendix brand guidance and the [existing brand rules](../CLAUDE.md#brand-system-v220-canonical--conform-to-this-do-not-invent) differ. [D5](#d5---placement-on-the-opening-screen-k4--julius), [D6](#d6--lock-in-or-lock-in-k5--julius--brandon), and [D11](#d11--update-the-project-claudemd-brand-section-k7--brandon) cover mark placement, LOCK-IN spelling and red treatment, and brand-token guidance. The [terminology registry](TERMINOLOGY-REGISTRY.md#1-umbrella-and-tier-terms) limits ™ to specified placements. | Confirm the exact app opening frames, ™ placement, LOCK-IN spelling and red treatment, and which palette and type rules govern the app versus marketing. Review status-band changes separately under D7. |
+
+### Confirmation or source needed
+
+| Package IDs | Open evidence |
+|---|---|
+| F1, F2 | Verify founder titles against corporate records and repository/release authority against actual permissions. |
+| I1, I5 | Supply approved Intelligence Core definitions and formula authority. Confirm the permitted patent language and its factual basis with the appropriate owner before public use. |
+| P2 | Retain the four named haptic signals and Covenant Press as the package reference. Exact behavior and patterns depend on the missing Phantom v1.0 specification. |
+| CI1 | The named 54-section Circle directive remains missing. Keep the existing Circle authority and record a reconciliation once the original is recovered. See U1. |

@@ -128,4 +128,4 @@ This section does not require new data architecture. It requires the existing vo
 
 This appendix remains the engine registry. [Master Directive M16](MASTER_DIRECTIVE.md#m16-unified-engine-registry) supplies the candidate inventory and initial ownership map. Reconcile each entry with the existing implementation before changing an owner or status. Record purpose, inputs, outputs, dependencies, data ownership, permission boundaries, failure behavior, integration contracts and test evidence in the existing engine entry.
 
-[Master Directive M17 and M21](MASTER_DIRECTIVE.md#m17-engine-coordination-and-the-intelligence-router) inform the coordination and One Breath audit. Changes to voice or understanding architecture follow the existing D1 amendment process.
+[Master Directive M17](MASTER_DIRECTIVE.md#m17-engine-coordination-and-the-intelligence-router) and [M21](MASTER_DIRECTIVE.md#m21-one-breath) inform the coordination and One Breath audit. Changes to voice or understanding architecture follow the existing D1 amendment process.

@@ -12,7 +12,7 @@ Imported from Julius Burrell’s six December 10, 2026 messages in Apple Mail. T
 ## Repository destinations
 
 - [Master Directive](MASTER_DIRECTIVE.md), [AI stack proposal](AI_STACK.md), [Parking Lot](PARKING_LOT.md), [Codex protocol](CODEX_PROTOCOL.md) and [regression strategy](REGRESSION_STRATEGY.md).
-- [Decision register](FOUNDER-DECISION-REGISTER-2026-11-18.md) for U1–U32, [Proof Tracker](PROOF-TRACKER.md) for beta requirements and prototype journeys, [architecture appendix](Architecture-Appendix.md) for engine ownership, and [phase roadmap](Phase-Roadmap.md) for milestones.
+- [Decision register](FOUNDER-DECISION-REGISTER-2026-11-18.md) for U1–U32 and the [locked-decision reconciliation](FOUNDER-DECISION-REGISTER-2026-11-18.md#part-d--v142-locked-decisions-reconciliation), [Proof Tracker](PROOF-TRACKER.md) for beta requirements and prototype journeys, [architecture appendix](Architecture-Appendix.md) for engine ownership, and [phase roadmap](Phase-Roadmap.md) for milestones.
 - [Beta checklist](BETA-RELEASE-CHECKLIST.md), [stop-ship register](AFORCE_OS_STOP_SHIP_REGISTER.md), [claims register](CLAIMS-REGISTER.md) and [terminology registry](TERMINOLOGY-REGISTRY.md).
 - [Design inventory](../docs/design/apex/PROTOTYPE_INVENTORY.md), [visual reference map](../docs/design/apex/VISUAL_REFERENCE_MAP.md), [signature experiences](../docs/design/apex/SIGNATURE_EXPERIENCES.md) and [formulation claims reference](../docs/design/apex/FORMULATION_CLAIMS.md). The prototype and media are engineering references outside the mobile app build.
 - [Original handoff checklist](sources/apex-2026-12/HANDOFF_CHECKLIST.md), [Phase 0A startup brief](sources/apex-2026-12/CLAUDE_CODE_STARTUP.md), [execution brief](sources/apex-2026-12/governance/EXECUTION_AUTHORIZATION.md), [source inventory](sources/apex-2026-12/governance/SOURCE_INVENTORY.md), [traceability matrix](sources/apex-2026-12/governance/TRACEABILITY_MATRIX.csv) and [calculation register](sources/apex-2026-12/verification/CALCULATION_REGISTER.csv).
@@ -20,6 +20,8 @@ Imported from Julius Burrell’s six December 10, 2026 messages in Apple Mail. T
 The four supplemental One Breath views are present in both formats alongside the original indices. Their filename stems are `ob_v134_compact_orb_plan`, `ob_v134_golf_question`, `ob_v134_text_mode` and `ob_v134_voice`.
 
 The imported requirements await reconciliation against current code and evidence. Existing approved decisions govern conflicts. New approvals and app behavior are outside this document and asset intake.
+
+The integration registry and the full dependency map are Phase 0 deliverables. The [existing dependency matrix](INTELLIGENCE-DEPENDENCY-MATRIX.md) and [package closure-register seed](sources/apex-2026-12/verification/CLOSURE_REGISTER.csv) provide starting evidence. No integration status or closure is inferred from this import.
 
 ## Verification
 
