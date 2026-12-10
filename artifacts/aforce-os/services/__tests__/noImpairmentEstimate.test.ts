@@ -75,20 +75,47 @@ describe('SS-05 — the wording is gone from every language', () => {
     expect(Object.keys(evidence)).not.toContain('social_impairment');
   });
 
-  it('English has one remaining mention, the Recovery Mode paywall disclaimer, and no other', () => {
+  it('no language still names a blood-alcohol or impairment estimate', () => {
+    for (const file of locales) {
+      const hits: string[] = [];
+      const walk = (node: unknown, path: string) => {
+        if (typeof node === 'string') {
+          if (/\bBAC\b|\bBAK\b|alcool[ée]mie|impairment|Beeinträchtigungssch/i.test(node)) hits.push(path);
+        } else if (node && typeof node === 'object') {
+          for (const [k, v] of Object.entries(node)) walk(v, path ? `${path}.${k}` : k);
+        }
+      };
+      walk(JSON.parse(read(`locales/${file}`)), '');
+      expect({ file, hits }).toEqual({ file, hits: [] });
+    }
+  });
+
+  it('English tells the member not to drive in one place only, the Recovery Mode paywall disclaimer', () => {
     const json = JSON.parse(read('locales/en.json')) as Record<string, unknown>;
     const hits: string[] = [];
     const walk = (node: unknown, path: string) => {
       if (typeof node === 'string') {
-        if (/\bBAC\b|impairment|don'?t drive|do not drive/i.test(node)) hits.push(path);
+        if (/don'?t drive|do not drive/i.test(node)) hits.push(path);
       } else if (node && typeof node === 'object') {
         for (const [k, v] of Object.entries(node)) walk(v, path ? `${path}.${k}` : k);
       }
     };
     walk(json, '');
-    // `social.not_legal_medical` is still shown by RecoveryModePaywall. Its
-    // wording is counsel-owned and is flagged for a founder ruling, not
-    // rewritten here.
     expect(hits).toEqual(['social.not_legal_medical']);
+  });
+
+  // Founder decision 2026-12-10 (Option 1): the disclaimer describes what the
+  // app does today. Counsel has not confirmed the wording.
+  it('the paywall disclaimer says the app makes no alcohol estimate and keeps the driving warning', () => {
+    const social = (JSON.parse(read('locales/en.json')) as { social: Record<string, string> }).social;
+    expect(social.not_legal_medical).toBe(
+      'The morning recovery estimate is a general wellness guide based on what you log. AForce does not measure or estimate alcohol in your body and cannot tell you whether you are safe or legal to drive. If you have been drinking, do not drive. Not medical advice.',
+    );
+  });
+
+  it.each(locales)('%s carries the new disclaimer, not an empty or missing one', (file) => {
+    const social = (JSON.parse(read(`locales/${file}`)) as { social: Record<string, string> }).social;
+    expect(social.not_legal_medical.length).toBeGreaterThan(120);
+    expect(social.not_legal_medical).toMatch(/AForce/);
   });
 });

@@ -907,7 +907,7 @@
     "drink_custom": "Champagne",
     "entry_button": "Night Out",
     "estimate_only": "Estimation uniquement",
-    "not_legal_medical": "Les estimations d'alcoolémie et d'affaiblissement sont seulement approximatives et ne doivent jamais servir à déterminer si tu es en mesure légale ou sûre de conduire. Si tu as bu, ne conduis pas. Prends un VTC, un conducteur désigné ou un autre transport sûr.",
+    "not_legal_medical": "L'estimation de récupération du matin est un repère général de bien-être fondé sur ce que tu enregistres. AForce ne mesure ni n'estime l'alcool dans ton corps et ne peut pas te dire si tu peux conduire en toute sécurité ou en toute légalité. Si tu as bu, ne conduis pas. Pas un avis médical.",
     "recovery_paywall_eyebrow": "MODE RÉCUPÉRATION",
     "recovery_paywall_title": "Réveille-toi l'esprit clair",
     "recovery_paywall_blurb": "Recovery+ débloque un plan personnalisé après la session avec une estimation matinale, des étapes d'hydratation et un rythme RTD.",

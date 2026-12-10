@@ -96,6 +96,11 @@ prompt, or recovery time **must** render the standard disclaimer pair:
 > **Estimate only · Not a legal or medical determination.**
 
 The i18n keys are `social.estimate_only` and `social.not_legal_medical`.
+Since 2026-12-10 the app makes no BAC or impairment estimate (SS-05), and
+`social.not_legal_medical` now reads: the morning recovery estimate is a
+general wellness guide, AForce does not measure or estimate alcohol, and
+the member must not drive after drinking. Only the Recovery Mode paywall
+shows it.
 They are translated in all 6 supported locales (`en`, `es`, `fr`, `de`,
 `pt`, `it`).
 
