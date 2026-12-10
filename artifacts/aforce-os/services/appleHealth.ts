@@ -19,6 +19,7 @@ import { Platform } from 'react-native';
 
 import { DEFAULT_FLAGS } from '../featureFlags/flags';
 import { INTERNAL_TESTFLIGHT_OVERLAY_ENABLED } from '../featureFlags/internalTestflightOverlay';
+import { buildCapabilityEnabled } from '../featureFlags/buildCapabilities';
 import {
   isAppleHealthDiagnosticsEnabled,
   setLastAppleHealthDiagnostics,
@@ -104,7 +105,12 @@ export function isAppleHealthSupported(): boolean {
   // Production and ordinary preview builds set neither, so they report
   // "unavailable" — the same shape an Android or web user already gets —
   // exactly as before this change.
-  return Platform.OS === 'ios' && (INTERNAL_TESTFLIGHT_OVERLAY_ENABLED || DEFAULT_FLAGS.healthkit_native_enabled);
+  //
+  // The `appleHealth` build capability (featureFlags/buildCapabilities.ts)
+  // lets a build open Apple Health without the internal switch, or close it
+  // in an internal build. Unset, it follows the internal switch as before.
+  return Platform.OS === 'ios'
+    && (buildCapabilityEnabled('appleHealth', INTERNAL_TESTFLIGHT_OVERLAY_ENABLED) || DEFAULT_FLAGS.healthkit_native_enabled);
 }
 
 /**
