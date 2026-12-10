@@ -1,0 +1,17 @@
+RESTORE FIRST (one step)
+
+Gmail blocks ZIP files that contain .js or .py files, so four files were renamed by adding ".txt":
+  reference/prototype/apex.js.txt
+  reference/prototype/apex-data.js.txt
+  tools/package_audit.py.txt
+  tools/trace.py.txt
+
+From inside this folder (aforce-engineering-package), run once:
+
+  find . -name "*.js.txt" -o -name "*.py.txt" | while read f; do mv "$f" "${f%.txt}"; done
+
+Then unzip email 2 (screenshots) into the same parent folder and run:
+
+  python3 tools/package_audit.py
+
+It should report no problems. The prototype fingerprints confirm every file is identical to the original.

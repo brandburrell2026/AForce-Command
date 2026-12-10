@@ -116,3 +116,7 @@ Applies to marketing, contractual, and in-product surfaces alike.
 | §41 Provenance | — | Supporting |
 | §61 Living Performance Model™ (daily lesson) | C1, C2 | ✅ Approved (shipped) |
 | §61 Your Body's Manual / Confidence Journey / Legacy | C2, C4 | ❌ Not yet — Phase 2/4 |
+
+## Apex v1.4.2 claims review references
+
+Use [Master Directive M52](MASTER_DIRECTIVE.md#m52-legal-privacy-clinical-and-claims-integrity) and the [formulation claims reference](../docs/design/apex/FORMULATION_CLAIMS.md) when reviewing new copy. Existing approved phrasing governs. Flag conflicts and unsubstantiated claims for review before using them in member or marketing copy.

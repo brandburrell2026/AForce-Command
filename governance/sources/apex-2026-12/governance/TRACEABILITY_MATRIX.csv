@@ -1,0 +1,349 @@
+source_document,section,title,disposition,master_directive_sections,notes
+S01 Project Apex (101),§1,Your Role And Operating Standard,Combined,M1; M11,
+S01 Project Apex (101),§2,Immediate Assignment: Build The Project Apex Prototype,Retained,M66; M58,Prototype built (Claude artifact). Its journeys are now acceptance-test sources.
+S01 Project Apex (101),§3,The Aforce Mission,Combined,M1,
+S01 Project Apex (101),§4,Preserve The Existing Aforce Identity,Combined,M44; M4,
+S01 Project Apex (101),§5,The Product Philosophy,Combined,M1,
+S01 Project Apex (101),§6,The Two Aforce Machines,Retained,M1,
+S01 Project Apex (101),§7,Mandatory Production Repository Audit,Combined,M10; M8,
+S01 Project Apex (101),§8,Activate Claude Code As Principal Engineering Orchestrator,Combined,M11,
+S01 Project Apex (101),§9,The Complete Specialized Technology Ecosystem,Combined,M13,"Inventory kept as candidates, not mandates."
+S01 Project Apex (101),§10,"Verify, Install And Connect Approved Technologies",Combined,M13,
+S01 Project Apex (101),§11,Create An Automatic Ai Capability Registry,Combined,M13,
+S01 Project Apex (101),§12,Specialized Engineering Agents,Combined,M11,
+S01 Project Apex (101),§13,Permanent Engineering Commands,Combined,M11,
+S01 Project Apex (101),§14,Gbrain And Shared Engineering Knowledge,Combined,M13,"GBrain: install from GitHub, not npm (licence/identity to verify)."
+S01 Project Apex (101),§15,The Cognitive Core,Combined,M19,
+S01 Project Apex (101),§16,Protect Proprietary Engine Authority,Combined,M18,
+S01 Project Apex (101),§17,The Aforce Intelligence Router,Retained,M17,
+S01 Project Apex (101),§18,The Aforce Experience Engine,Combined,M17; M44,
+S01 Project Apex (101),§19,One Breath,Combined,M21,One Breath Final Build Spec governs where it differs.
+S01 Project Apex (101),§20,One Breath Interaction Scenarios,Combined,M21; M58,
+S01 Project Apex (101),§21,The Aforce Ambition Engine,Combined,M22,
+S01 Project Apex (101),§22,Personal Performance Blueprint,Combined,M22,
+S01 Project Apex (101),§23,The Complete Sport Intelligence Registry,Combined,M24,
+S01 Project Apex (101),§24,Sport-Specific Intelligence,Combined,M24,
+S01 Project Apex (101),§25,Position-Specific And Role-Specific Intelligence,Combined,M24,
+S01 Project Apex (101),§26,Moments,Combined,M23,
+S01 Project Apex (101),§27,Clutch,Combined,M25,
+S01 Project Apex (101),§28,Clutch Performance Replay,Combined,M25,
+S01 Project Apex (101),§29,Turn Evidence Into The Next Improvement,Combined,M25,
+S01 Project Apex (101),§30,Guardian,Combined,M26,
+S01 Project Apex (101),§31,Competition-Compliant Operation,Retained,M26,
+S01 Project Apex (101),§32,Hydroscan,Combined,M27,
+S01 Project Apex (101),§33,Hydrostate,Combined,M28,
+S01 Project Apex (101),§34,Skinia,Combined,M29,
+S01 Project Apex (101),§35,Skinia Evidence And Comparison,Combined,M29,
+S01 Project Apex (101),§36,Recoverycommand,Combined,M30,
+S01 Project Apex (101),§37,Performance Navigator,Combined,M30,
+S01 Project Apex (101),§38,Activity And Motion Intelligence,Combined,M31,
+S01 Project Apex (101),§39,Travelgate,Combined,M32,
+S01 Project Apex (101),§40,Concierge,Combined,M33,
+S01 Project Apex (101),§41,Circle,Combined,M37,
+S01 Project Apex (101),§42,Coach And Team Intelligence,Retained,M39,
+S01 Project Apex (101),§43,Cruise Mode,Combined,M41,Cruise architecture post-beta.
+S01 Project Apex (101),§44,Replay And Learn,Combined,M34,
+S01 Project Apex (101),§45,Personal Playbook,Combined,M35,
+S01 Project Apex (101),§46,The Aforce Performance Evolution Loop,Combined,M34,
+S01 Project Apex (101),§47,Anticipatory Intelligence,Combined,M43,
+S01 Project Apex (101),§48,Context Arbitration,Combined,M17,
+S01 Project Apex (101),§49,The Magnificent Aforce Aesthetic,Combined,M44,
+S01 Project Apex (101),§50,Canonical Design System,Combined,M44,
+S01 Project Apex (101),§51,Design The Application As A Living Instrument,Combined,M44,
+S01 Project Apex (101),§52,Signature Aforce Motion,Combined,M46,
+S01 Project Apex (101),§53,One Breath Visual Excellence,Combined,M21; M44,
+S01 Project Apex (101),§54,Hydroscan Visual Excellence,Combined,M27; M44,
+S01 Project Apex (101),§55,Skinia Visual Excellence,Combined,M29; M44,
+S01 Project Apex (101),§56,Clutch Visual Excellence,Combined,M44,
+S01 Project Apex (101),§57,Guardian Visual Excellence,Combined,M44,
+S01 Project Apex (101),§58,Recovery Visual Excellence,Combined,M44,
+S01 Project Apex (101),§59,Travelgate And Concierge Visual Excellence,Combined,M44,
+S01 Project Apex (101),§60,Replay Visual Excellence,Combined,M44,
+S01 Project Apex (101),§61,Sports Imagery And Visual Context,Combined,M44,
+S01 Project Apex (101),§62,Effortless Member Experience,Combined,M47,
+S01 Project Apex (101),§63,Intelligent Onboarding,Combined,M47,
+S01 Project Apex (101),§64,Accessibility And Universal Usability,Combined,M48,
+S01 Project Apex (101),§65,Machine-Like Responsiveness,Combined,M45,
+S01 Project Apex (101),§66,Real-World Reliability,Combined,M50,
+S01 Project Apex (101),§67,Membership And Commercial Intelligence,Superseded,M42; M4,"""OS Command"" tier superseded by OS Core / OS Performance (founder resolution 9 Dec). Feature differentiation deferred to post-build packaging."
+S01 Project Apex (101),§68,Security Architecture,Combined,M51,
+S01 Project Apex (101),§69,Recording Privacy,Retained,M52,
+S01 Project Apex (101),§70,Scientific And Commercial Integrity,Retained,M52,
+S01 Project Apex (101),§71,The Engineering Quality Machine,Combined,M57,
+S01 Project Apex (101),§72,The Ai Evaluation Laboratory,Combined,M56,
+S01 Project Apex (101),§73,Independent Codex Engineering Authority,Combined,M59,
+S01 Project Apex (101),§74,Two Continuous Learning Loops,Retained,M34,
+S01 Project Apex (101),§75,World-Class Performance Targets,Combined,M54,
+S01 Project Apex (101),§76,Visual Excellence Acceptance Criteria,Combined,M44; M61,
+S01 Project Apex (101),§77,Capability-Specific Acceptance Tests,Combined,M58,
+S01 Project Apex (101),§78,Required Prototype Demonstration: Baseball,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§79,Required Prototype Demonstration: Softball,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§80,Required Prototype Demonstration: Basketball,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§81,Required Prototype Demonstration: Pickleball,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§82,Required Prototype Demonstration: Golf,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§83,Required Prototype Demonstration: Endurance,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§84,Required Prototype Demonstration: Business And Travel,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§85,Required Prototype Demonstration: Skinia,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§86,Required Prototype Demonstration: Hydroscan,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§87,Required Prototype Demonstration: No Wearable,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§88,Required Prototype Demonstration: Conflicting Intelligence,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§89,Required Prototype Demonstration: Provider Failure,Combined,M58,Demonstrated in prototype JOUR registry; convert to production acceptance test.
+S01 Project Apex (101),§90,Prototype Interaction Requirements,Combined,M58; M60,
+S01 Project Apex (101),§91,Prototype Intelligence Transparency,Combined,M60,
+S01 Project Apex (101),§92,Competitive Excellence,Combined,M61,
+S01 Project Apex (101),§93,Build Defensible Proprietary Intelligence,Retained,M18,
+S01 Project Apex (101),§94,Permanent Repository Foundation,Combined,M14,
+S01 Project Apex (101),§95,Dependency-Aware Production Implementation,Combined,M65,
+S01 Project Apex (101),§96,Engineering Autonomy And Approval,Combined,M12,
+S01 Project Apex (101),§97,Required Production Assessment,Combined,M67; M10,
+S01 Project Apex (101),§98,Prove The Multi-Ai Engineering Machine,Combined,M59; M15,
+S01 Project Apex (101),§99,The Aforce Excellence Scorecard,Combined,M61,Weights kept as internal aspiration only; no fabricated scores.
+S01 Project Apex (101),§100,The Final Product Standard,Combined,M68,
+S01 Project Apex (101),§101,Execute Now,Combined,M66,
+S02 Section 0,0.1,Order Of Authority,Retained,M2,
+S02 Section 0,0.2,Founder Authority,Retained,M3,Titles locked 9 Dec.
+S02 Section 0,0.3,"Separate Prototype, Beta And Long-Term Vision",Retained,M5,
+S02 Section 0,0.4,Restore All Locked Founder Decisions,Retained,M4; FOUNDER_DECISIONS,
+S02 Section 0,0.5,Phantom Band,Retained,M40,
+S02 Section 0,0.6,Automated Multi-Ai Engineering Orchestration,Combined,M13,
+S02 Section 0,0.7,Engineering Execution Loop,Retained,M11,
+S02 Section 0,0.8,Permanent Parking Lot,Retained,M6,
+S02 Section 0,0.9,Canonical Data And Event Contracts,Combined,M20,
+S02 Section 0,0.10,Offline And Synchronization Architecture,Retained,M50,
+S02 Section 0,0.11,"Health, Safety And Emergency Escalation",Retained,M26,Restored in full (S09 had dropped the specifics).
+S02 Section 0,0.12,Legal And Regulatory Compliance,Retained,M52,Jurisdiction list restored.
+S02 Section 0,0.13,Skinia And Biometric Governance,Retained,M29,
+S02 Section 0,0.14,Adversarial Intelligence Security,Retained,M51,
+S02 Section 0,0.15,Ai Provider Kill Switches,Retained,M53,
+S02 Section 0,0.16,Performance And Latency Contract,Retained,M54,Full target list restored.
+S02 Section 0,0.17,Ai Economics,Requires founder resolution,M55,Cost ceilings are proposals; see U7.
+S02 Section 0,0.18,First 60 Seconds,Retained,M47,
+S02 Section 0,0.19,The Aforce Sensory Language,Retained,M46,
+S02 Section 0,0.20,Intelligence Beyond The Application,Deferred,M49,Post-beta; Parking Lot.
+S02 Section 0,0.21,Notification Governance,Requires founder resolution,M43,2/day budget proposed; see U6.
+S02 Section 0,0.22,Accessibility Standard,Retained,M48,
+S02 Section 0,0.23,North-Star Metric,Requires founder resolution,M62,North star proposed; see U8.
+S02 Section 0,0.24,The Single Definition Of Done,Combined,M63,
+S02 Section 0,0.25,January Beta Release Gate,Retained,M64,Two-investor-call test definition needed (U9).
+S02 Section 0,0.26,Automated Governance Enforcement,Combined,M7; M57,
+S02 Section 0,0.27,The Engineering Control Center,Combined,M15,
+S02 Section 0,0.28,First Execution Instructions,Combined,M66; STARTUP; CODEX_PROTOCOL,
+S02 Section 0,0.29,Final Governing Principle,Combined,M68,
+S03 Multi-AI commentary,1,Where I agree with Claude,Combined,M2; M63,
+S03 Multi-AI commentary,2A,Founder authority must become programmable,Combined,M3; M57,"Enforced via CI gates, protected branches."
+S03 Multi-AI commentary,2B,Do not restrict the prototype to the beta,Retained,M5; M66,
+S03 Multi-AI commentary,2C,Legal and emergency handling need precision,Retained,M26; M52,
+S03 Multi-AI commentary,2D,GBrain and AI tools as an engineering operating system,Combined,M13,"""GrokBot"" identity unverified (U14)."
+S03 Multi-AI commentary,2E,Permanent definition of done,Combined,M63,
+S03 Multi-AI commentary,3,Section 0 draft,Superseded,S02,Superseded by the final Section 0 (S02).
+S04 Autonomous engineering commentary,1,How much human involvement can we eliminate?,Combined,M12,
+S04 Autonomous engineering commentary,2,Additional technologies to connect,Combined,M13,Candidates only.
+S04 Autonomous engineering commentary,3,How the autonomous engineering machine should operate,Combined,M11,
+S04 Autonomous engineering commentary,4,Three levels of autonomous authority,Combined,M12,
+S04 Autonomous engineering commentary,5,Embedded Final Consolidation directive,Superseded,S05,Duplicate of S05.
+S04 Autonomous engineering commentary,6,What this could mean for AForce as a company,Rejected,—,"Commentary, not a requirement."
+S05 Final Consolidation,§1,Produce one definitive canonical document,Combined,M7,
+S05 Final Consolidation,§2,Resolve the outstanding founder decisions,Combined,M4; FOUNDER_DECISIONS Part 2,
+S05 Final Consolidation,§3,Canonical governance repository,Combined,M14,
+S05 Final Consolidation,§4,AForce Autonomous Engineering System,Combined,M11,
+S05 Final Consolidation,§5,Specialized AI and engineering ecosystem,Combined,M13,
+S05 Final Consolidation,§6,Automatic integration and installation,Combined,M13,Install only after verification; never claim connection without evidence.
+S05 Final Consolidation,§7,Three autonomous authority levels,Retained,M12,
+S05 Final Consolidation,§8,Automated technical research and evidence verification,Combined,M13,
+S05 Final Consolidation,§9,Independent scientific evidence engine,Combined,M52; M36,"Kept as a review process, not a new engine (name collision with Evidence Engine™)."
+S05 Final Consolidation,§10,Automated security and compliance verification,Combined,M51; M52,
+S05 Final Consolidation,§11,Automated design intelligence,Combined,M44,
+S05 Final Consolidation,§12,Machine-like interaction engineering,Combined,M45,
+S05 Final Consolidation,§13,Complete Phantom Band prototype,Retained,M40,"Built in prototype (simulated, labelled)."
+S05 Final Consolidation,§14,Automated AI economics,Combined,M55,
+S05 Final Consolidation,§15,Bounded autonomous correction,Retained,M11,
+S05 Final Consolidation,§16,Evidence-based automated approval,Combined,M12; M63,
+S05 Final Consolidation,§17,Developer-facing command center,Combined,M15,
+S05 Final Consolidation,§18,Preserve the complete member intelligence vision,Combined,M1; M16,
+S05 Final Consolidation,§19,Prototype vs production distinction,Combined,M60,
+S05 Final Consolidation,§20,Execute in the correct sequence,Combined,M65,
+S06 Circle Infinity (20),§1,Preserve all existing authority,Combined,M2; M37, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§2,Establish Human Connection Intelligence,Combined,M37, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§3,Circle Presence,Retained,M37, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§4,Circle Time Capsule,Retained,M37, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§5,Circle Twin and Shared Ambition,Combined,M37,"""Twin"" naming → Shared Ambition; supports different goals/activities. Reconcile against the 54-section directive when supplied (U1)."
+S06 Circle Infinity (20),§6,Circle Pulse,Retained,M37, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§7,Circle Rituals,Retained,M37, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§8,Circle Cinematic,Retained,M37, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§9,Circle Huddle,Retained,M37, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§10,Circle Memory,Combined,M37; M35, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§11,Complete sports and lifestyle coverage,Combined,M24, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§12,Circle Permission Engine,Retained,M38; M20, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§13,Reliable event execution,Combined,M50, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§14,Circle Experience Engine,Combined,M44, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§15,Effortless natural-language operation,Combined,M21; M37, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§16,Specialized engineering intelligence,Combined,M13, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§17,Meaningful retention intelligence,Combined,M62, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§18,Automated engineering verification,Combined,M57; M59, Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§19,Build the complete interactive prototype,Retained,M58,Built; 16 Circle journeys are acceptance-test sources. Reconcile against the 54-section directive when supplied (U1).
+S06 Circle Infinity (20),§20,Production execution sequence,Retained,M65 (Phase 7), Reconcile against the 54-section directive when supplied (U1).
+S07 Circle refinement (ChatGPT),1,Make Circle feel like a living machine,Combined,M37; M44,
+S07 Circle refinement (ChatGPT),2,Engine on engine — one unified intelligence,Combined,M17; M37,
+S07 Circle refinement (ChatGPT),3,Genuinely useful every day (six experiences),Retained,M37,
+S07 Circle refinement (ChatGPT),4,Visual details,Combined,M44,
+S07 Circle refinement (ChatGPT),5,Technologies to elevate it,Combined,M13,
+S07 Circle refinement (ChatGPT),6–9,World-class experience & unified engine refinement directive,Combined,M37; M44; M45,
+S07 Circle refinement (ChatGPT),Test,Effortless intelligence test (one sentence → multiple engines),Retained,M58; M21,
+S08 Circle final review,1,Intelligence,Combined,M21; M19,Implemented and tested in prototype 9 Dec (5 suites pass); production must preserve.
+S08 Circle final review,2,Unified Circle intelligence,Combined,M37; M17,Implemented and tested in prototype 9 Dec (5 suites pass); production must preserve.
+S08 Circle final review,3,Circle Breath,Retained,M37,Implemented and tested in prototype 9 Dec (5 suites pass); production must preserve.
+S08 Circle final review,4,Correct verified engineering weaknesses,Retained,M37; M50,Implemented and tested in prototype 9 Dec (5 suites pass); production must preserve.
+S08 Circle final review,5,Specialized engineering intelligence,Combined,M13; M59,Implemented and tested in prototype 9 Dec (5 suites pass); production must preserve.
+S08 Circle final review,6,Magnificent experience,Combined,M44,Implemented and tested in prototype 9 Dec (5 suites pass); production must preserve.
+S08 Circle final review,7,Final verification,Combined,M63; M60,Implemented and tested in prototype 9 Dec (5 suites pass); production must preserve.
+S09 Master Authority (62),§1,Supreme mission,Combined,M1,
+S09 Master Authority (62),§2,Master specification consolidation,Combined,M7,
+S09 Master Authority (62),§3,Founder authority,Combined,M2; M3,Titles locked 9 Dec.
+S09 Master Authority (62),§4,Repository governance,Combined,M14,
+S09 Master Authority (62),§5,Protect Brandon's existing work,Combined,M8,
+S09 Master Authority (62),§6,Mandatory reconciliation decisions,Combined,M9,
+S09 Master Authority (62),§7,Read-only engineering audit,Combined,M10,
+S09 Master Authority (62),§8,Autonomous engineering organization,Combined,M11,
+S09 Master Authority (62),§9,Specialized engineering intelligence,Combined,M13,
+S09 Master Authority (62),§10,Actual technology activation,Combined,M13,
+S09 Master Authority (62),§11,Autonomous approval boundaries,Combined,M12,
+S09 Master Authority (62),§12,Unified engine registry,Combined,M16,
+S09 Master Authority (62),§13,Complete AForce operating-system architecture,Combined,M16,
+S09 Master Authority (62),§14,Engine-on-engine intelligence,Combined,M17,
+S09 Master Authority (62),§15,Deterministic authority,Retained,M18,
+S09 Master Authority (62),§16,Cognitive Core and contextual intelligence,Combined,M19,
+S09 Master Authority (62),§17,One Breath,Combined,M21,
+S09 Master Authority (62),§18,Ambition Engine and Performance Blueprint,Combined,M22,
+S09 Master Authority (62),§19,Moments,Combined,M23,
+S09 Master Authority (62),§20,Complete sports intelligence,Combined,M24,
+S09 Master Authority (62),§21,Clutch,Combined,M25,
+S09 Master Authority (62),§22,Guardian,Combined,M26,
+S09 Master Authority (62),§23,HydroScan,Combined,M27,
+S09 Master Authority (62),§24,HydroState and hydration intelligence,Combined,M28,
+S09 Master Authority (62),§25,SkinIA,Combined,M29,
+S09 Master Authority (62),§26,RecoveryCommand,Combined,M30,
+S09 Master Authority (62),§27,Activity and wearable intelligence,Combined,M31,
+S09 Master Authority (62),§28,TravelGate,Combined,M32,
+S09 Master Authority (62),§29,Concierge,Combined,M33,
+S09 Master Authority (62),§30,Replay and the learning loop,Combined,M34,
+S09 Master Authority (62),§31,Performance Memory and Personal Playbook,Combined,M35,
+S09 Master Authority (62),§32,Approved Intelligence Core terminology,Combined,M36,
+S09 Master Authority (62),§33,Circle Infinity,Combined,M37,54-section Circle directive missing (U1).
+S09 Master Authority (62),§34,Shared intelligence privacy,Combined,M38,
+S09 Master Authority (62),§35,Phantom Band,Combined,M40,
+S09 Master Authority (62),§36,Cruise Mode,Combined,M41,
+S09 Master Authority (62),§37,Membership and commerce,Combined,M42,Pricing to confirm (C2).
+S09 Master Authority (62),§38,Unified experience engine,Combined,M44,
+S09 Master Authority (62),§39,Machine-like operation,Combined,M45,
+S09 Master Authority (62),§40,Sensory identity,Combined,M46,
+S09 Master Authority (62),§41,Effortless member experience,Combined,M47,
+S09 Master Authority (62),§42,Accessibility,Combined,M48,
+S09 Master Authority (62),§43,Anticipatory intelligence,Combined,M43,
+S09 Master Authority (62),§44,Canonical contracts,Combined,M20,
+S09 Master Authority (62),§45,Reliable event and offline architecture,Retained,M50,
+S09 Master Authority (62),§46,Security architecture,Retained,M51,
+S09 Master Authority (62),§47,"Legal, privacy and clinical verification",Combined,M52,
+S09 Master Authority (62),§48,Provider resilience,Combined,M53,
+S09 Master Authority (62),§49,Performance budgets,Combined,M54,
+S09 Master Authority (62),§50,Operating efficiency,Combined,M55,
+S09 Master Authority (62),§51,Independent evaluation and intelligence optimization,Combined,M56,
+S09 Master Authority (62),§52,Whole-system regression protection,Combined,M57,
+S09 Master Authority (62),§53,Independent Codex review,Combined,M59,
+S09 Master Authority (62),§54,Required end-to-end journeys,Combined,M58,
+S09 Master Authority (62),§55,Competitive experience verification,Combined,M61,
+S09 Master Authority (62),§56,Meaningful retention,Combined,M62,
+S09 Master Authority (62),§57,Release scope protection,Combined,M5,Social beta question → U4.
+S09 Master Authority (62),§58,Engineering sequence,Combined,M65,
+S09 Master Authority (62),§59,Engineering control center,Combined,M15,
+S09 Master Authority (62),§60,Definition of done,Retained,M63,
+S09 Master Authority (62),§61,Final master reconciliation deliverable,Combined,M67,
+S09 Master Authority (62),§62,Permanent execution authority,Combined,M68,
+S10 Addendum,§1,Preserve the existing product,Retained,M8,
+S10 Addendum,§2,Establish the baseline,Retained,M8,
+S10 Addendum,§3,Preserve existing design rules,Retained,M44; M4,Red rule amended per S11 §5.
+S10 Addendum,§4,Convert demonstrations into acceptance tests,Retained,M58,
+S10 Addendum,§5,Engine dependency protection,Retained,M57,
+S10 Addendum,§6,Resolve specifications through evidence,Retained,M9,
+S10 Addendum,§7,Automated engineering gates,Retained,M57,
+S10 Addendum,§8,Truthful implementation status,Retained,M60,
+S10 Addendum,§9,Protect the approved launch,Retained,M5,
+S10 Addendum,§10,Final execution,Retained,M68,
+S11 Founder resolutions,§1,Founder titles,Retained,M3; F1,
+S11 Founder resolutions,§2,Circle Infinity primary spec,Requires founder resolution,M37; CI1,54-section directive not supplied (U1).
+S11 Founder resolutions,§3,January beta & feature flags,Retained,M5; R2,
+S11 Founder resolutions,§4,Pricing,Retained,M4; M42; C2,
+S11 Founder resolutions,§5,Visual correction (red rule),Retained,M4; M44; V3,
+S11 Founder resolutions,§6,Acceptance test source,Retained,M58,
+S11 Founder resolutions,§7,Complete source package,Retained,SOURCE_INVENTORY,
+S11 Founder resolutions,§8,Most important engineering instruction,Retained,M9,
+S11 Founder resolutions,§9,Autonomous engineering,Retained,M12,
+S11 Founder resolutions,§10,Final deliverables A–J,Retained,README,
+S12 NEXUS directive,§1,Preserve the complete Project Apex vision,Retained,M1; vision index,Still references the missing Architecture Reconciliation Protocol (U2).
+S12 NEXUS directive,§2,Two independent intelligence systems,Retained,M1,
+S12 NEXUS directive,§3,Preserve Brandon's existing work,Combined,M8; M9,
+S12 NEXUS directive,§4,Claude Code as principal orchestrator,Combined,M11; M13,
+S12 NEXUS directive,§5,Codex as independent engineering intelligence,Combined,M59; CODEX_PROTOCOL,
+S12 NEXUS directive,§6,Permanent engineering knowledge,Retained,M14,
+S12 NEXUS directive,§7,Continuous technical research,Combined,M13,
+S12 NEXUS directive,§8,Specialized member intelligence,Combined,M13; M17,
+S12 NEXUS directive,§9,Preserve deterministic authority,Combined,M18,
+S12 NEXUS directive,§10,Perfect engine-on-engine intelligence,Combined,M16; M17,
+S12 NEXUS directive,§11,Intelligent capability routing,Combined,M17,
+S12 NEXUS directive,§12,NEXUS Impact Engine,Combined,M57; REGRESSION_STRATEGY §2,"Name ""Impact Engine"" not adopted (no competing terminology); process = impact note."
+S12 NEXUS directive,§13,NEXUS Regression Shield,Combined,M57; REGRESSION_STRATEGY §3,"Name ""Regression Shield"" not adopted; process = CI gates."
+S12 NEXUS directive,§14,World-class experience engineering,Combined,M44; M45,
+S12 NEXUS directive,§15,Intelligence evaluation,Combined,M56,
+S12 NEXUS directive,§16,Controlled engineering autonomy,Combined,M11; M12,
+S12 NEXUS directive,§17,Protect the January beta and February launch,Retained,M5; ROADMAP,February 2027 commercial launch added to milestones.
+S12 NEXUS directive,§18,One permanent engineering execution loop,Combined,M11,
+S12 NEXUS directive,§19,Required initial deliverables,Combined,M67,
+S12 NEXUS directive,§20,Final execution authority,Combined,M68,
+S13 Founder resolutions v1.1,§1,NEXUS = Machine One; independent product,Retained,M1,
+S13 Founder resolutions v1.1,§2,Runtime independence,Retained,M1,
+S13 Founder resolutions v1.1,§3,Permanent engineering intelligence,Retained,M14,
+S13 Founder resolutions v1.1,§4,"Launch milestones (Jan beta, Feb 2027 commercial)",Retained,M5; ROADMAP,
+S13 Founder resolutions v1.1,§5,Preserve complete intelligence vision; tool empowerment,Retained,Vision index; M13,
+S13 Founder resolutions v1.1,§6,Final consolidation; specs closed,Retained,MASTER v1.1,
+S14 Repo specs (main@85e8fcd5),Part 1,Complete App Spec v1.8.2,Retained (KEEP — repository authoritative),M21; M27; M44; M47,
+S14 Repo specs (main@85e8fcd5),Part 2,Proof Tracker,Retained (KEEP — repository authoritative),M58; REGRESSION_STRATEGY,
+S14 Repo specs (main@85e8fcd5),Part 3,AForce OS Constitution v1.0 (15 principles),Retained (KEEP — repository authoritative),M2,
+S14 Repo specs (main@85e8fcd5),Part 4,Claude Code Build Rules,Retained (KEEP — repository authoritative),M11; M14,
+S14 Repo specs (main@85e8fcd5),Part 5,Architecture Appendix,Retained (KEEP — repository authoritative),M16; M18,
+S14 Repo specs (main@85e8fcd5),Part 6,Phase Roadmap,Retained (KEEP — repository authoritative),M65; ROADMAP,
+S14 Repo specs (main@85e8fcd5),Part 7,Stop-Ship Register §5 re-audit,Retained (KEEP — repository authoritative),M64,
+S14 Repo specs (main@85e8fcd5),Part 8,Beta Release Checklist §10,Retained (KEEP — repository authoritative),M64,
+S14 Repo specs (main@85e8fcd5),Part 9,Account deletion plan SS-04,Retained (KEEP — repository authoritative),M52; M64,
+S14 Repo specs (main@85e8fcd5),Part 10,Spec v1.8.3 Amendment (PROPOSED),Retained (KEEP — repository authoritative),M27; M28,Proposed; not approved for production.
+S14 Repo specs (main@85e8fcd5),Part 11,Build Rules 15–32 (PROPOSED),Retained (KEEP — repository authoritative),M11,Proposed; not approved for production.
+S14 Repo specs (main@85e8fcd5),Part 12,Build sequence v1.8.3 (PROPOSED),Retained (KEEP — repository authoritative),M65,Proposed; not approved for production.
+S14 Repo specs (main@85e8fcd5),Part 13,Hydration in the Loop and Calendar Connections (PROPOSED),Retained (KEEP — repository authoritative),M28; M33,Proposed; not approved for production.
+S14 Repo specs (main@85e8fcd5),Part 14,Spec Review and Recommendations,Retained (KEEP — repository authoritative),M61,
+S14 Repo specs (main@85e8fcd5),Part 15,One Breath Loop Addendum review,Retained (KEEP — repository authoritative),M21,
+S14 Repo specs (main@85e8fcd5),Part 16,One Breath specification,Retained (KEEP — repository authoritative),M21,
+S14 Repo specs (main@85e8fcd5),Part 17,Founder decision register 18 Nov,Retained (KEEP — repository authoritative),M4; FOUNDER_DECISIONS,
+S14 Repo specs (main@85e8fcd5),Part 18,Beta direction approved by Brandon 21 Nov,Retained (KEEP — repository authoritative),M5; M27,
+S14 Repo specs (main@85e8fcd5),Part 19,Decisions for Julius and Brandon 21 Nov,Retained (KEEP — repository authoritative),FOUNDER_DECISIONS U18,
+S14 Repo specs (main@85e8fcd5),Part 20,One Breath decisions 6 Dec,Retained (KEEP — repository authoritative),M21; U15,
+S14 Repo specs (main@85e8fcd5),Part 21,Stop-Ship Register (current),Retained (KEEP — repository authoritative),M64; ROADMAP A0,
+S15,all,ChatGPT: elite SkinIA refinement,Combined,M29,Phase-gated; see CHANGELOG v1.3.1
+S16,all,ChatGPT: SkinIA lifestyle & environmental context (smoking),Combined,M29,Phase-gated; see CHANGELOG v1.3.1
+S17,all,ChatGPT: WUT & hydration signal intelligence,Combined,"M28; BETA_TRACE B-H9, B-H10",Phase-gated; see CHANGELOG v1.3.1
+S18,all,ChatGPT: autonomous scientific research & verification,Combined,M52A; M12; M13,Phase-gated; see CHANGELOG v1.3.1
+S19,all,ChatGPT: v1.3.1 approval + two safeguards,Combined,BETA_TRACE B-H9; ROADMAP A0b,Phase-gated; see CHANGELOG v1.3.1
+S20,all,ChatGPT: whole-system engineering & experience acceptance,Combined,M16; M23; REGRESSION_STRATEGY,Phase-gated; see CHANGELOG v1.3.1
+S21,all,ChatGPT: long-horizon Moment intelligence,Combined,M22; M56,Phase-gated; see CHANGELOG v1.3.1
+S23,all,ChatGPT: v1.3.4 review and final acceptance,Combined,M56; M59; M60; SIGNATURE_EXPERIENCES,Phase-gated; see CHANGELOG v1.3.1
+S24,all,"ChatGPT: global language, Profile, integrations",Combined,M31; M47; M48A; U26-U28,Phase-gated; see CHANGELOG v1.3.1
+S25,all,ChatGPT: sodium and calculation acceptance,Combined,M28; CALCULATION_REGISTER,Phase-gated; see CHANGELOG v1.3.1
+S26,all,ChatGPT: contextual formulation intelligence,Combined,M28; FORMULATION_CLAIMS; U29,Phase-gated; see CHANGELOG v1.3.1
+S27,all,ChatGPT: historical preservation and closure,Combined,STOP_SHIP_CARRY_FORWARD; HISTORICAL_CAPABILITIES; U30,Phase-gated; see CHANGELOG v1.3.1
+S28,all,"ChatGPT: v1.3.6 review, recovered titles",Combined,SOURCE_INVENTORY; SUPERSESSION_MAP,Phase-gated; see CHANGELOG v1.3.1
+S29,all,ChatGPT: maximum autonomy and A+ acceptance,Combined,M13; M68; CODEX_PROTOCOL; QUALITY_GATES; U31,Phase-gated; see CHANGELOG v1.3.1
+S30,all,ChatGPT: v1.3.8 review,Combined,M68; QUALITY_GATES; CLAUDE_CODE_STARTUP,Phase-gated; see CHANGELOG v1.3.1
+S31,all,"ChatGPT: travel, airplane mode, calendar, Concierge",Combined,M32; M33; M50; CB46-CB57,Phase-gated; see CHANGELOG v1.3.1
+S32,all,ChatGPT: v1.3.9 final review,Combined,M32; ROADMAP; U32,Phase-gated; see CHANGELOG v1.3.1
+S33,all,ChatGPT: v1.3.10 consistency review,Combined,tools/package_audit.py; ROADMAP; QUALITY_GATES; M54,Phase-gated; see CHANGELOG v1.3.1
+S34,all,ChatGPT: v1.4.0 final authorization,Combined,EXECUTION_AUTHORIZATION; tools/package_audit.py,Phase-gated; see CHANGELOG v1.3.1
+S22,all,ChatGPT: One Breath conversational intelligence & experience acceptance,Combined,M21; M54; REGRESSION_STRATEGY CB15-CB29; U23; U24,Phase-gated; see CHANGELOG v1.3.1
+MISSING,—,Circle Infinity master directive (54 sections),Requires founder resolution,SOURCE_INVENTORY,MISSING — not supplied; not reconstructed (U1).
+MISSING,—,Architecture Reconciliation Protocol (33 sections),Requires founder resolution,SOURCE_INVENTORY,MISSING — not supplied; not reconstructed (U2).

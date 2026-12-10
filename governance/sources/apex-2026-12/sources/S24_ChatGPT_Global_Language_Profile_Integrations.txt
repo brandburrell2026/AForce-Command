@@ -1,0 +1,497 @@
+Julius, I found another genuine gap: multilingual readiness. I'm glad you brought this up before we closed the specifications.
+
+I checked the actual v1.3.4 package against Brandon's original 222-page specification. The original engineering documents contain localization requirements, multiple language files and a language policy, but they also identify untranslated content and incomplete language validation.
+
+Having multiple languages available in the application is not the same as having a world-class multilingual operating system.
+
+I would strengthen three areas before closing the specifications:
+
+* Global language intelligence across voice, text and every engine.
+
+* Profile, onboarding and personal preferences.
+
+* Seamless integration with external applications, regardless of language, device or regional settings.
+
+These should be refinements to the existing architecture, not additional engines.
+
+### 1\. Multilingual intelligence — what I actually found
+
+Brandon's original specification identifies ten non-English language files in addition to English. However, the repository audit records hundreds of missing translation keys.
+
+| Language   | Existing locale | Last documented validation |
+| ---------- | --------------- | -------------------------- |
+| English    | en              | First release language     |
+| Spanish    | es              | Incomplete                 |
+| French     | fr              | Incomplete                 |
+| German     | de              | Incomplete                 |
+| Portuguese | pt              | Incomplete                 |
+| Italian    | it              | Incomplete                 |
+| Arabic     | ar              | Incomplete                 |
+| Chinese    | zh              | Incomplete                 |
+| Japanese   | ja              | Incomplete                 |
+| Korean     | ko              | Incomplete                 |
+| Hindi      | hi              | Incomplete                 |
+
+The documented audit identifies approximately 476–493 missing keys per non-English locale out of 2,606 keys, depending on the language.
+
+There is also an unresolved issue, W2-N2, where untranslated content falls back to English without enforcing the required language policy.
+
+Brandon's original specification requires English first, followed by Spanish and mixed Spanish-English speech after benchmarking and fluent-reviewer approval.
+
+I would preserve that release strategy while engineering the architecture for all supported languages from the beginning.
+
+### 2\. The strongest technology for multilingual AForce OS
+
+I would have Claude Code evaluate the following technologies alongside the existing AI stack.
+
+| Technology               | Responsibility                                      | Recommendation                                |
+| ------------------------ | --------------------------------------------------- | --------------------------------------------- |
+| i18next + react-i18next  | Application localization                            | Retain and strengthen existing infrastructure |
+| Expo Localization        | Device language and regional settings               | Recommended                                   |
+| ICU MessageFormat / Intl | Dates, numbers, plurals and units                   | Recommended                                   |
+| Deepgram                 | Multilingual speech recognition                     | Benchmark                                     |
+| ElevenLabs Scribe        | Speech recognition and mixed-language conversations | Benchmark                                     |
+| ElevenLabs               | Natural multilingual coach voices                   | Benchmark                                     |
+| OpenAI speech models     | Alternative multilingual recognition                | Benchmark                                     |
+| Claude, OpenAI, Gemini   | Multilingual contextual reasoning                   | Select through evaluation                     |
+| Lokalise or Crowdin      | Translation management and validation               | Evaluate one                                  |
+| DeepL                    | Translation drafting assistance                     | Engineering use only, subject to review       |
+| Braintrust               | Multilingual intelligence evaluation                | Extend existing strategy                      |
+| Maestro                  | Real-device language and navigation testing         | Extend existing strategy                      |
+
+I would not replace the existing localization system unnecessarily. Claude Code should improve what Brandon has already built and select additional technology only when it demonstrates measurable advantages.
+
+These are recommended candidates, not verified integrations or a current vendor benchmark.
+
+### 3\. One Breath must be internationally intelligent
+
+### N-И
+
+### ONE BREATH
+
+One intelligence. Multiple languages.
+
+English
+
+English
+
+I'm playing golf tomorrow morning.
+
+AFORCE
+
+Let's prepare for tomorrow. What time is your tee time?
+
+Interactive language illustration. Sample responses, not live AI or validated translations.
+
+The important thing is that the intelligence must not become weaker simply because someone speaks another language.
+
+A member speaking Spanish should receive the same level of preparation, personalization, recovery intelligence and approved learning as someone speaking English.
+
+It must also understand someone who starts a sentence in English and finishes in Spanish, where that capability has been validated.
+
+### 4\. Global engineering requirements that must not be overlooked
+
+| Requirement                  | Engineering standard                                                |
+| ---------------------------- | ------------------------------------------------------------------- |
+| Arabic                       | Right-to-left layouts and correct reading order                     |
+| Chinese, Japanese and Korean | Native character rendering and appropriate line wrapping            |
+| Hindi                        | Correct script shaping and font support                             |
+| Spanish, French and German   | Flexible layouts for longer translated text                         |
+| Measurement units            | Pounds, kilograms, miles, kilometers, ounces and milliliters        |
+| Temperature                  | Fahrenheit and Celsius                                              |
+| Dates and times              | Regional formatting and 12/24-hour clocks                           |
+| Time zones                   | Correct Moment scheduling across travel and daylight saving changes |
+| Names                        | Unicode support, accents and international naming conventions       |
+| Voice                        | Appropriate pronunciation, accents and natural cadence              |
+| Health guidance              | Equivalent meaning and safety across validated languages            |
+| Notifications                | Correct language, timing and privacy                                |
+| Accessibility                | Screen-reader support in each released language                     |
+
+Inter should remain the primary brand typography, with carefully selected script-compatible fallback fonts where necessary.
+
+AForce should look equally sophisticated in Arabic, Japanese or English—not like an English application with translated words pasted into it.
+
+### 5\. Profile — another area I would refine
+
+I found an important detail in Brandon's original specification.
+
+The Profile tab was intentionally removed from the navigation bar. Profile is supposed to open through the member's photograph or initials.
+
+The repository audit previously identified that Profile became unreachable because that control had not been implemented. It was subsequently marked fixed in code, but not verified on a device.
+
+I agree with the founder's decision to keep Profile out of the main navigation. It creates a cleaner experience.
+
+I would organize Profile into three simple levels.
+
+PROFILE
+
+### N-И
+
+### JB
+
+### Julius Burrell
+
+AFORCE MEMBER
+
+Edit profile
+
+YOUR PERFORMANCE
+
+My ambitions
+
+Goals and performance objectives
+
+My activities
+
+Sports, fitness and recreation
+
+What AFORCE remembers
+
+Your approved personal intelligence
+
+YOUR EXPERIENCE
+
+Language & region
+
+English · United States
+
+Voice & accessibility
+
+Coach, audio and interaction preferences
+
+Connected devices & apps
+
+Manage integrations
+
+Notifications & Quiet
+
+Your preparation preferences
+
+YOUR ACCOUNT
+
+Privacy & permissions
+
+Membership
+
+Account settings
+
+Help & support
+
+PERFORMANCE IS NON-ИEGOTIABLE.
+
+Proposed profile organization, subject to reconciliation with the approved ProfileScreenV2 implementation. Illustrative, not a functional screen.
+
+Notice what I would avoid: dozens of cards, unnecessary health scores, developer settings, excessive icons, promotional banners and complicated navigation.
+
+The Profile should feel like a premium personal control center.
+
+### 6\. Onboarding should be exceptionally simple
+
+The member should not have to complete a lengthy questionnaire before experiencing AForce.
+
+### 01
+
+Welcome
+
+Choose language and create an account.
+
+### 02
+
+What matters to you?
+
+Speak, type or select an activity or objective.
+
+### 03
+
+Make it yours
+
+Optional preferences and relevant permissions.
+
+### 04
+
+Your first Moment
+
+Receive a useful preparation experience.
+
+### 05
+
+Grow naturally
+
+Build the profile through approved interactions over time.
+
+The goal remains the existing first-60-seconds standard.
+
+Ask for additional information only when it will meaningfully improve the experience. Do not require a wearable, microphone, photograph or unnecessary health information simply to get started.
+
+### 7\. Connecting other applications correctly
+
+The integration experience must be as refined as the rest of the application.
+
+| Integration            | Preferred engineering approach                                         |
+| ---------------------- | ---------------------------------------------------------------------- |
+| Apple Health           | Native HealthKit                                                       |
+| Android health data    | Health Connect                                                         |
+| Samsung Health         | Health Connect where supported; approved direct SDK where necessary    |
+| WHOOP                  | Official authorized API                                                |
+| Garmin                 | Approved Garmin Health API access                                      |
+| Strava                 | Official OAuth API                                                     |
+| Polar                  | Polar AccessLink or appropriate approved SDK                           |
+| Apple Calendar         | EventKit with appropriate permissions                                  |
+| Google Calendar        | Official Calendar API                                                  |
+| Microsoft Outlook      | Microsoft Graph                                                        |
+| Phantom Band           | Native Bluetooth Low Energy integration                                |
+| Account authentication | Preserve existing Clerk architecture, subject to security verification |
+
+I would evaluate aggregators such as Terra only if they materially reduce integration complexity without compromising data quality, privacy, cost or reliability.
+
+The member should never need to understand APIs, OAuth tokens, data schemas or synchronization infrastructure.
+
+### Connected apps & devices
+
+Your information. Your permission.
+
+Apple Health
+
+Available on iPhone
+
+Connect
+
+Health Connect
+
+Available on Android
+
+Connect
+
+WHOOP
+
+Recovery and activity
+
+Connect
+
+Garmin
+
+Training and activity
+
+Connect
+
+Strava
+
+Recorded activities
+
+Connect
+
+Calendar
+
+Upcoming Moments
+
+Connect
+
+Illustrative integration screen. No connections have been established.
+
+Every integration must correctly handle permission withdrawal, expired credentials, duplicate data, synchronization delays, time zones, units and conflicting measurements.
+
+For example, if a workout appears in Garmin, Strava and Health Connect, AForce must not count it as three separate workouts.
+
+### 8\. Final instruction for Claude Code
+
+I would incorporate this into the existing engineering package rather than create another independent directive.
+
+# AFORCE OS — Final Global Intelligence, Profile and Integration Acceptance
+
+Use Engineering Package v1.3.4 and Brandon's authoritative repository specifications as the foundation.
+
+Complete the following reconciliation before declaring the specifications closed. Do not introduce new engines, duplicate architecture or expand the January beta.
+
+## 1. Global language architecture
+
+Recover and audit the complete existing locale inventory, LOCALE-POLICY-REGISTRY, terminology registry, i18nService implementation and W2-N2 findings.
+
+Resolve missing translation keys, unvalidated claims and unauthorized English fallback behavior.
+
+Preserve the approved English-first release strategy. Spanish and mixed Spanish-English speech require the existing benchmark and fluent-reviewer approval.
+
+Architect all approved capabilities for international expansion without prematurely enabling unvalidated languages.
+
+Every released language must preserve equivalent intelligence, safety, functionality and user experience.
+
+## 2. Multilingual technology
+
+Retain the existing localization infrastructure wherever appropriate.
+
+Evaluate i18next, react-i18next, Expo Localization, ICU MessageFormat, Intl, Lokalise or Crowdin, and appropriate translation-assistance technologies.
+
+Benchmark Deepgram, ElevenLabs Scribe, approved OpenAI speech models and native on-device recognition across supported languages, accents, background noise and mixed-language conversations.
+
+Evaluate approved reasoning models for multilingual contextual accuracy.
+
+Use ElevenLabs or the strongest verified voice architecture for natural multilingual coach delivery.
+
+Claude Code must select technologies based on actual quality, privacy, latency, compatibility and cost evidence. Codex independently verifies significant selections.
+
+Machine-generated translations may assist drafting but must not bypass the approved language-review requirements.
+
+## 3. One Breath language parity
+
+Voice and text must share the same intelligence, conversation context, permissions, action contracts and approved memory across every released language.
+
+Support validated language switching without losing the conversation, duplicating actions or discarding a pending plan.
+
+Preserve the member's preferred interface language and, where approved, conversational language.
+
+Handle names, accents, regional expressions, dates, units and ambiguous speech accurately.
+
+Never execute an uncertain action without the required clarification or confirmation.
+
+Extend Braintrust evaluations and the existing CB regression catalog to multilingual scenarios.
+
+## 4. International visual excellence
+
+Preserve the approved AFORCE design identity across all released languages.
+
+Verify right-to-left Arabic layouts, Asian character rendering, Hindi script shaping, flexible text expansion, line wrapping and appropriate typography.
+
+Preserve Inter as the primary brand font with appropriate script-compatible fallback fonts.
+
+Verify navigation, screen-reader reading order, text scaling, keyboard behavior, reduced motion and visual parity.
+
+Do not truncate important health, safety or confirmation information.
+
+Test actual devices and screenshots in each released locale.
+
+## 5. Regional intelligence
+
+Use canonical internal units and locale-aware presentation.
+
+Correctly support approved regional measurements, temperatures, currencies, dates, time formats, time zones and daylight saving changes.
+
+Store scheduled Moment instants and relevant time-zone semantics explicitly.
+
+Resolve the documented UTC hydration-day rollover issue through approved scoring and architecture governance.
+
+Never let a language or unit change alter the underlying physiological calculation.
+
+## 6. Exceptional Profile
+
+Audit ProfileScreenV2, AFMemberPhotoButton, AFMasthead and all existing Profile navigation requirements.
+
+Preserve the approved member-photo or initials entry point rather than introducing an additional navigation tab.
+
+Verify Profile is reachable on real iPhone and Android devices.
+
+Organize existing capabilities through a clean hierarchy:
+
+- Personal identity and preferences.
+- Ambitions and activities.
+- Approved personal memory.
+- Language and region.
+- Voice and accessibility.
+- Connected apps and devices.
+- Notifications and Quiet preferences.
+- Privacy and permissions.
+- Membership and account management.
+- Help and support.
+
+Use progressive disclosure. Do not duplicate existing engine screens.
+
+Remove developer controls, simulation controls and unauthorized entitlement controls from production builds.
+
+Keep sensitive health information private and avoid unnecessary display of personal data.
+
+Preserve account deletion, data export and permission-management requirements.
+
+## 7. Effortless onboarding
+
+Preserve the first-60-seconds meaningful-experience standard.
+
+Minimize required information before the first useful Moment.
+
+Allow the member to speak, type or use accessible alternatives.
+
+Request permissions contextually and explain their benefit.
+
+Do not require wearables, microphone access, photographs or unnecessary health information.
+
+Build the personal profile progressively through authorized interactions.
+
+Verify that the member can correct or delete remembered preferences and information.
+
+## 8. External application integration
+
+Audit all existing Apple Health, Health Connect, Samsung Health, WHOOP, Garmin, Strava, Polar, calendar, Phantom and other approved integration requirements.
+
+Preserve existing working integrations.
+
+Use official supported APIs, SDKs and platform permission systems.
+
+Evaluate integration aggregators only when they demonstrate a meaningful architectural advantage.
+
+Maintain canonical data contracts, source provenance, timestamps, units, freshness and authorization.
+
+Prevent duplicate workouts, steps, hydration records, calendar events and other imported information.
+
+Verify secure credential storage, token refresh, revocation, retry behavior, synchronization, rate limits and provider outages.
+
+Never present unavailable or stale information as a current measurement.
+
+## 9. Complete aesthetic audit
+
+Extend the existing visual reference map to Profile, onboarding, language selection, device connections, permissions, account settings, accessibility, membership, offline states and error states.
+
+Maintain consistent typography, spacing, iconography, motion, navigation, contrast and interaction behavior.
+
+Use one coherent design system.
+
+Remove visual clutter, redundant cards, unnecessary promotional elements and duplicated controls.
+
+Every screen must feel intentionally designed, not assembled from unrelated components.
+
+## 10. Whole-system regression
+
+Test language changes, mixed-language conversations, regional unit changes, time-zone changes, profile updates, account switching, permission withdrawal, duplicate external data, device disconnection, offline synchronization and application restart.
+
+Verify that profile preferences correctly influence authorized One Breath, Moment, Ambition, RecoveryCommand, HydroScan, TravelGate, Circle and Performance Memory behavior.
+
+Never allow profile preferences to override safety, privacy or approved physiological rules.
+
+Maintain requirement-level traceability and actual evidence.
+
+## 11. Final engineering authority
+
+Claude Code autonomously resolves authorized routine technical deficiencies after Phase 0 approval.
+
+Codex independently verifies significant implementation and acceptance results.
+
+Qualified language reviewers validate released translations. Qualified clinical and legal reviewers approve consequential guidance and claims where required.
+
+Do not report an integration, language, screen or capability as complete without evidence.
+
+Preserve the January beta scope and February commercial launch.
+
+Global intelligence must be engineered into the foundation, not added as an afterthought.
+
+The final experience must be exceptionally intelligent, internationally accessible, aesthetically refined, fast, simple and dependable.
+
+One AFORCE OS. One coordinated intelligence. Every approved language. Every meaningful Moment.
+
+AFORCE — PERFORMANCE IS NON-ИEGOTIABLE.
+
+### 9\. Final assessment
+
+These additions address areas that deserve the same engineering attention as One Breath and the Moment lifecycle.
+
+| Area                      | Final priority                               |
+| ------------------------- | -------------------------------------------- |
+| Multilingual intelligence | Resolve documented localization deficiencies |
+| Profile                   | Verify navigation and simplify organization  |
+| Onboarding                | Immediate value with minimal effort          |
+| External integrations     | Secure, consistent and duplicate-free        |
+| Global aesthetics         | Equal craftsmanship across languages         |
+| Voice and text            | Equivalent intelligence                      |
+| Personalization           | One authorized member profile                |
+| Engine coordination       | One unified architecture                     |
+
+I directly inspected the v1.3.4 documents, AI stack and relevant localization and Profile findings in Brandon's original PDF. I have not verified his current live repository, tested all languages or established whether the historical localization defects have since been corrected.
+
+I would make this the final specification refinement. After that, the priority should be implementation, independent verification and real-device testing—not adding more features.
+
+AForce should feel like a precision-engineered luxury product on the outside and an exceptionally sophisticated intelligence system underneath, regardless of where the member lives, what language they speak or how they choose to interact.

@@ -1,0 +1,396 @@
+AFORCE OS — PROJECT APEX
+
+NEXUS INTEGRATION & SUPREME MULTI-AI ENGINEERING EXECUTION DIRECTIVE
+
+1. Preserve the complete Project Apex vision
+
+The original 101-section Project Apex directive, Supreme Governance, Circle Infinity, Architecture Reconciliation Protocol, Final Master Engineering Authority and Prototype-to-Production Addendum remain the foundation of AForce OS.
+
+NEXUS does not replace these specifications.
+
+NEXUS strengthens the engineering infrastructure responsible for implementing, protecting, verifying and continuously improving them.
+
+2. Establish two independent intelligence systems
+
+NEXUS is the engineering intelligence operating system.
+
+AForce OS is the Human Performance Operating System.
+
+NEXUS supports development, research, programming, design, architecture, security, testing and independent verification.
+
+AForce OS supports member preparation, performance, hydration, recovery, relationships and approved learning.
+
+Do not make NEXUS a mandatory runtime dependency of AForce OS.
+
+AForce OS must continue operating if NEXUS is unavailable.
+
+3. Preserve Brandon's existing work
+
+Before implementing any new specifications:
+
+- Inspect the existing repository.
+- Retrieve approved founder governance.
+- Identify active engineering work.
+- Establish reproducible baselines.
+- Map existing engine dependencies.
+- Compare existing implementation against new requirements.
+- Preserve the strongest verified solutions.
+
+Use KEEP, UPGRADE, COMBINE, REUSE, DEFER and REJECT classifications.
+
+Neither existing code nor new specifications automatically win ordinary technical decisions.
+
+Evidence, approved requirements and measurable outcomes determine the strongest approach.
+
+4. Establish Claude Code as principal engineering orchestrator
+
+Claude Code must coordinate the engineering execution process.
+
+It must retrieve approved specifications, inspect the repository, understand dependencies, research technical alternatives, select appropriate tools, implement authorized changes and verify results.
+
+Claude Code should use specialized subagents, official MCP connections, APIs, SDKs, CLI tools, hooks and CI workflows where appropriate.
+
+Do not merely describe the use of these technologies.
+
+Verify actual connections, permissions, invocation and results.
+
+5. Establish Codex as independent engineering intelligence
+
+Codex must independently challenge significant architectural and implementation decisions.
+
+Require:
+
+- Independent code review.
+- Architecture verification.
+- Dependency analysis.
+- Regression detection.
+- Security and privacy review.
+- Performance verification.
+- Accessibility verification.
+- Test quality assessment.
+
+Claude Code must investigate and correct verified defects.
+
+Repeat applicable tests after corrections.
+
+Do not allow either AI system to fabricate verification or automatically approve the other's work.
+
+6. Establish permanent engineering knowledge
+
+Evaluate GBrain, Graphiti and existing repository knowledge infrastructure.
+
+Maintain authorized engineering knowledge covering:
+
+- Founder governance.
+- Locked decisions.
+- Product specifications.
+- Architecture.
+- Engine dependencies.
+- Design system.
+- Technical documentation.
+- Historical defects.
+- Successful solutions.
+- Rejected approaches.
+- Independent review findings.
+- Test evidence.
+
+The canonical repository remains the authoritative source for approved specifications.
+
+Keep engineering memory separate from private member information.
+
+7. Establish continuous technical research
+
+Evaluate Context7, Exa, official documentation sources and approved research capabilities.
+
+Discover emerging AI technologies, engineering frameworks and implementation improvements.
+
+Evaluate each candidate for:
+
+- Actual capabilities.
+- Compatibility.
+- Licensing.
+- Security.
+- Privacy.
+- Reliability.
+- Latency.
+- Cost.
+- Maintenance.
+- Measurable value.
+
+Do not automatically adopt a technology because it is new.
+
+Prefer the strongest verified combination and reuse existing infrastructure.
+
+8. Establish specialized member intelligence
+
+Evaluate the appropriate use of Claude, OpenAI, Gemini and Grok APIs, LiveKit, Deepgram, ElevenLabs, Graphiti, MediaPipe, MoveNet, OpenCV, ONNX Runtime, Temporal, OR-Tools, LangGraph, Braintrust, DSPy and other approved technologies.
+
+Select technologies based on demonstrated requirements.
+
+Do not install every candidate indiscriminately.
+
+Use provider-independent contracts where appropriate.
+
+Maintain secure authentication, permission boundaries, timeouts, cancellation, fallbacks, operating budgets and observability.
+
+9. Preserve deterministic authority
+
+Deterministic code calculates and enforces.
+
+AI understands, coordinates and explains.
+
+AI cannot independently override approved scores, hydration calculations, recovery calculations, safety pathways, permissions, consent, privacy, entitlements or founder governance.
+
+10. Perfect engine-on-engine intelligence
+
+Preserve and strengthen coordination between:
+
+- Intelligence Core.
+- Cognitive Core.
+- One Breath.
+- Moments.
+- Ambition Engine.
+- Performance Blueprint.
+- Clutch.
+- Guardian.
+- HydroScan.
+- HydroState.
+- SkinIA.
+- RecoveryCommand.
+- Performance Navigator.
+- TravelGate.
+- Concierge.
+- Circle Infinity.
+- Replay.
+- Performance Memory.
+- Personal Playbook.
+- Evidence Engine.
+- Context Arbitration Engine.
+- Decision Guard.
+- Score Protection.
+- Cruise Mode.
+- Phantom Band.
+- Approved wearable and activity integrations.
+
+Every engine must have defined responsibilities, inputs, outputs, permissions, dependencies and failure behavior.
+
+Do not create duplicate engines.
+
+Do not disconnect existing functionality.
+
+11. Establish intelligent capability routing
+
+When a member expresses an objective:
+
+1. Understand the intention.
+2. Retrieve authorized context.
+3. Identify relevant ambitions and Moments.
+4. Select appropriate engines.
+5. Resolve dependencies.
+6. Execute independent operations in parallel where appropriate.
+7. Apply deterministic constraints.
+8. Resolve conflicting recommendations.
+9. Present one coordinated experience.
+10. Obtain necessary confirmation.
+11. Execute authorized actions.
+12. Verify outcomes.
+13. Offer Replay.
+14. Learn through approved mechanisms.
+
+The member must never be required to manage the underlying AI systems.
+
+12. Establish the NEXUS Impact Engine
+
+Before modifying any AForce capability, identify:
+
+- Direct dependencies.
+- Indirect dependencies.
+- Affected engines.
+- Affected contracts.
+- Affected screens.
+- Affected data models.
+- Security and privacy implications.
+- Performance implications.
+- Required regression tests.
+- Release implications.
+
+Use the actual repository to establish these relationships.
+
+Do not rely solely on prototype diagrams.
+
+13. Establish NEXUS Regression Shield
+
+Protect the existing AForce application through:
+
+- Reproducible baselines.
+- Isolated branches or worktrees.
+- Unit testing.
+- Integration testing.
+- Contract testing.
+- End-to-end testing.
+- AI evaluations.
+- Security testing.
+- Accessibility testing.
+- Visual regression testing.
+- Performance testing.
+- Independent Codex verification.
+
+Block significant changes that introduce critical regressions.
+
+Preserve rollback and recovery mechanisms.
+
+14. Establish world-class experience engineering
+
+Preserve the approved AForce visual identity and latest approved prototype.
+
+Use React Native Skia, Reanimated, Rive, Storybook and other appropriate technologies where they provide verified improvements.
+
+Prioritize:
+
+- Machine-like precision.
+- Luxury restraint.
+- Natural conversation.
+- Immediate acknowledgment.
+- Purposeful motion.
+- Cinematic visual quality.
+- Effortless operation.
+- Accessible interactions.
+- Consistent operational states.
+- Excellent performance on supported devices.
+
+Preserve the signature red One Breath orb, N-И identity, LOCK-IN and approved color semantics.
+
+Do not sacrifice responsiveness or usability for visual effects.
+
+15. Establish intelligence evaluation
+
+Use Braintrust, DSPy, Langfuse or approved equivalents where appropriate.
+
+Evaluate:
+
+- Natural-language understanding.
+- Unfamiliar requests.
+- Multi-intent requests.
+- Context retrieval.
+- Memory accuracy.
+- Engine selection.
+- Conflicting information.
+- Permission boundaries.
+- Prompt injection.
+- Provider failures.
+- Safety.
+- Response latency.
+- Member effort.
+- Operating costs.
+
+Optimize intelligence through reproducible evidence.
+
+Do not allow automated optimization to modify production governance, scoring, safety or permissions.
+
+16. Establish controlled engineering autonomy
+
+Allow routine, reversible engineering work to proceed autonomously within approved scope.
+
+Require independent verification for significant changes.
+
+Escalate consequential decisions involving founder governance, clinical safety, sensitive data, privacy, pricing, destructive migrations, fundamental architecture or production deployment.
+
+Use bounded execution, operating budgets, checkpoint recovery and stop controls.
+
+Do not endlessly rewrite working functionality.
+
+17. Protect the January beta and February launch
+
+NEXUS development must not delay or destabilize AForce OS.
+
+Do not require the complete NEXUS visual command center before improving AForce.
+
+Establish essential engineering capabilities using existing tools and infrastructure first.
+
+Build advanced NEXUS functionality independently.
+
+Preserve approved release scope.
+
+Keep unapproved functionality behind server-enforced feature flags.
+
+18. Establish one permanent engineering execution loop
+
+Understand.
+
+Retrieve.
+
+Research.
+
+Reconcile.
+
+Architect.
+
+Implement.
+
+Challenge.
+
+Test.
+
+Correct.
+
+Verify.
+
+Complete.
+
+Every important stage must produce actual evidence.
+
+19. Required initial deliverables
+
+Before major implementation, produce:
+
+- Consolidated canonical AForce master specification.
+- Original requirement traceability matrix.
+- Existing repository assessment.
+- Engine ownership registry.
+- Dependency impact map.
+- Verified AI technology inventory.
+- Integration registry.
+- Regression baseline.
+- Approved visual baseline.
+- Independent Codex assessment.
+- Prioritized engineering roadmap.
+- Release protection plan.
+- Unresolved founder decisions.
+
+Identify missing source documents explicitly.
+
+Do not invent unavailable requirements.
+
+20. Final execution authority
+
+Build upon the strongest existing AForce implementation.
+
+Preserve the complete approved Project Apex vision.
+
+Use NEXUS principles to strengthen engineering execution.
+
+Use Claude Code to orchestrate and implement.
+
+Use Codex to independently challenge and verify.
+
+Use specialized AI technologies where they provide measurable value.
+
+Do not restart AForce OS.
+
+Do not disconnect its engines.
+
+Do not duplicate functionality.
+
+Do not compromise founder governance.
+
+Do not destabilize the launch.
+
+Make AForce OS extraordinarily intelligent, beautiful, effortless, secure and reliable.
+
+Maximum intelligence underneath.
+
+Minimum effort on the surface.
+
+One unified Human Performance Operating System.
+
+AFORCE — PERFORMANCE IS NON-ИEGOTIABLE.

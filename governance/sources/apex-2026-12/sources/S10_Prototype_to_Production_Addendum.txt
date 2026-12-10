@@ -1,0 +1,134 @@
+AFORCE OS — FINAL PROTOTYPE-TO-PRODUCTION INTEGRATION ADDENDUM
+
+Apply this instruction to the complete Project Apex 101-section specification, Section 0 Governance, Circle Infinity, Architecture Reconciliation Protocol and Final Master Engineering Authority.
+
+1. Preserve the existing product
+
+The current AForce prototype already establishes significant product functionality, visual direction, demonstration journeys, operational states and founder-approved restrictions.
+
+Do not treat the new specifications as instructions to replace the existing application.
+
+Treat them as requirements to reconcile, strengthen and extend the existing application.
+
+2. Establish the baseline
+
+Before changing production code:
+
+- Record the current Git commit.
+- Identify active branches and uncommitted work.
+- Preserve Brandon's ongoing implementation.
+- Establish reproducible build and test baselines.
+- Capture existing approved screens and interaction journeys.
+- Document existing engine responsibilities and dependencies.
+- Identify existing production functionality versus prototype simulations.
+
+Do not overwrite uncommitted work.
+
+3. Preserve existing design rules
+
+Maintain the approved AForce visual system, including:
+
+- Inter typography.
+- Bone-white primary buttons.
+- Red reserved for the N-И identity, LOCK-IN and genuine urgency.
+- Blue reserved for Social where approved.
+- Restrained circular geometry.
+- Approved motion and sensory identity.
+- No unnecessary dashboards or visual clutter.
+
+Reconcile any conflicting new design recommendations against the actual approved visual system.
+
+4. Convert demonstrations into engineering acceptance tests
+
+Use the existing prototype demonstration journeys as the basis for automated production acceptance tests.
+
+Include:
+
+- Conversational One Breath tests CB1–CB14.
+- LOCK-IN tests L1–L2.
+- HydroScan drink tests D1–D9.
+- Social tests S1–S10.
+- Project Apex flagship journeys.
+- Circle Infinity journeys.
+- Offline and interrupted experiences.
+- Permission withdrawal.
+- Duplicate action prevention.
+- Approved learning and Replay.
+- Provider failure.
+- Real-device and accessibility requirements.
+
+Verify actual outcomes rather than merely reproducing prototype screens.
+
+5. Establish engine dependency protection
+
+Before changing an engine, identify all directly and indirectly affected engines, contracts, data models, screens, notifications and integrations.
+
+Implement automated regression protection for affected functionality.
+
+Do not permit a new Circle capability to compromise One Breath, HydroScan, HydroState, RecoveryCommand, Clutch, Guardian, Concierge, TravelGate, SkinIA, Replay or Performance Memory.
+
+6. Resolve specifications through evidence
+
+For every new requirement, determine whether to KEEP, UPGRADE, COMBINE, REUSE, DEFER or REJECT.
+
+Preserve Brandon's implementation wherever it is stronger.
+
+Integrate the new specification wherever it creates demonstrable improvement.
+
+Do not allow personal preference or AI model preference to determine architectural decisions.
+
+7. Establish automated engineering gates
+
+Use the repository's existing CI infrastructure or an approved equivalent.
+
+Require applicable build checks, type checks, unit tests, integration tests, contract tests, end-to-end tests, security checks, accessibility checks and independent Codex verification before merging significant changes.
+
+Prevent merging changes that introduce critical regressions.
+
+Use feature flags, backward-compatible migrations and appropriate rollback mechanisms.
+
+8. Maintain truthful implementation status
+
+Classify capabilities as:
+
+- Prototype.
+- Simulated.
+- Backend required.
+- Real-device verification required.
+- Expert review required.
+- Production verified.
+- Blocked.
+
+Do not represent simulated voice, camera, wearable, AI, video or hardware behavior as production functionality.
+
+9. Protect the approved launch
+
+Preserve the actual founder-approved beta scope.
+
+Do not allow the expanded Project Apex vision or Circle Infinity roadmap to delay or destabilize the approved launch.
+
+Keep unapproved capabilities gated.
+
+10. Final execution
+
+Claude Code must reconcile the entire specification package with Brandon's actual repository.
+
+Codex must independently verify the reconciliation, implementation and regression results.
+
+Use specialized AI technologies only where they provide measurable improvements.
+
+Preserve what works.
+
+Improve what needs improvement.
+
+Combine what creates greater value.
+
+Remove unnecessary duplication.
+
+Do not restart AForce OS.
+
+Do not disconnect its engines.
+
+Build one extraordinary operating system.
+
+AFORCE — PERFORMANCE IS NON-ИEGOTIABLE.

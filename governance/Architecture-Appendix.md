@@ -123,3 +123,9 @@ AForce OS is not an AI chatbot. The AI does not exist to answer questions. It ex
 **What this means in practice:** a standard AI assistant waits for a question, asks clarifying questions, then answers. AForce OS already initiates the relevant command before the user needs to ask, because HydroState, the Adaptive Response Engine, and Environmental Pressure already combined to determine the answer. If the user does ask anyway, the AI already has every relevant signal loaded and answers immediately, in one exchange, using the user's own history.
 
 This section does not require new data architecture. It requires the existing voice and chat layer to be built against these behavior rules from the start, rather than defaulting to a standard question-and-answer chatbot pattern.
+
+## Apex v1.4.2 engine reconciliation
+
+This appendix remains the engine registry. [Master Directive M16](MASTER_DIRECTIVE.md#m16-unified-engine-registry) supplies the candidate inventory and initial ownership map. Reconcile each entry with the existing implementation before changing an owner or status. Record purpose, inputs, outputs, dependencies, data ownership, permission boundaries, failure behavior, integration contracts and test evidence in the existing engine entry.
+
+[Master Directive M17 and M21](MASTER_DIRECTIVE.md#m17-engine-coordination-and-the-intelligence-router) inform the coordination and One Breath audit. Changes to voice or understanding architecture follow the existing D1 amendment process.
