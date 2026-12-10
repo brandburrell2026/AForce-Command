@@ -338,6 +338,12 @@ describe("buildMessages — prompt framing", () => {
     expect(sys).toMatch(/never 'the app's estimate has you at 40 oz' and never 'an estimated 40 oz'/);
   });
 
+  it("tells the model not to offer a screen button the app did not offer", () => {
+    const sys = buildMessages(input(), null).messages[0]!.content;
+    expect(sys).toMatch(/when open_screen is not listed in DATA\.capabilities, never propose it, even for a screen in DATA\.screens/);
+    expect(sys).toMatch(/Name the screen in words \('use Log a drink on the Hydration screen'\) and leave action null/);
+  });
+
   it("tells the model a reminder is not a memory", () => {
     const sys = buildMessages(input(), null).messages[0]!.content;
     expect(sys).toMatch(/A reminder is not a memory: asking for a reminder is not stating a routine/);
