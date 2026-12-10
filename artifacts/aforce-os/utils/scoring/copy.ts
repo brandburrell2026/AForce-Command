@@ -59,9 +59,8 @@ export function composeExplanation(
   now: number = Date.now(),
 ): string {
   // Social Mode owns its own copy lane — its commands are highly
-  // context-tuned (impairment, transportation, recovery window) and
-  // appending generic heat/streak overlays would dilute the safety
-  // signal. Skip overlays when social rollup is active.
+  // context-tuned (recent drink, recovery window) and appending generic
+  // heat/streak overlays would dilute them. Skip overlays when social rollup is active.
   if (socialActive) return base;
 
   // "Water goal met." asks for nothing, so there is nothing to skip and no
@@ -351,30 +350,6 @@ export function generateSocialCommand(
     ? (now - lastDrink.loggedAt.getTime()) / 60000
     : Infinity;
 
-  // CRITICAL impairment → strongest, most protective copy. Pulls rank
-  // over hydration nudges because the safer next move is to stop and
-  // arrange a ride. Never says "don't drink" — says "stop alcohol
-  // intake. Recovery required." per the safety spec.
-  if (social.impairment.level === 'CRITICAL') {
-    return {
-      id: 'cmd-social-stop-critical',
-      action: i18n.t('coach.social_stop_action'),
-      explanation: i18n.t('coach.social_do_not_drive_explanation'),
-      urgencyLevel: 'critical',
-      estimatedImpact: '+18 to score',
-    };
-  }
-  // HIGH impairment → "do not drive" + transportation prompt. Still
-  // calm, still protective.
-  if (social.impairment.level === 'HIGH') {
-    return {
-      id: 'cmd-social-do-not-drive',
-      action: i18n.t('coach.social_do_not_drive_action'),
-      explanation: i18n.t('coach.social_do_not_drive_explanation'),
-      urgencyLevel: 'critical',
-      estimatedImpact: '+15 to score',
-    };
-  }
   // Just logged a drink → hydration command (within 5 min). Skip
   // when the user has already confirmed hydration for that drink so
   // we don't repeat ourselves.
