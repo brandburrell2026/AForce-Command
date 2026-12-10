@@ -29,7 +29,11 @@
 export type BuildCapability =
   /** Real One Breath and the Moments-first Home (`useMomentsFirstExperience`). */
   | 'momentsFirst'
-  /** The preparation preview (`preparationPreviewEnabled`); still needs `EXPO_PUBLIC_SOCIAL_V04`. */
+  /**
+   * One Breath planning (`preparationPreviewEnabled`). Set on its own it opens
+   * One Breath only; Social also needs `EXPO_PUBLIC_SOCIAL_V04`
+   * (`socialPreparationEnabled`).
+   */
   | 'preparationPreview'
   /** The Travel pilot (`travelPilotAvailable`) and its flag. */
   | 'travel'

@@ -85,6 +85,8 @@ export interface OneBreathContext {
   nowIso: string;
   /** Social One Breath (Proof Blue) when true. */
   social: boolean;
+  /** False where this build has no Social to send the member to. Left out means it does. */
+  socialAvailable?: boolean;
   /** A sealed Moment is inside its Lock In window right now. */
   momentInWindow: boolean;
   learningOn: boolean;
@@ -277,6 +279,8 @@ export const ONE_BREATH_LINES = {
   logUndone: "Removed from today.",
   alcoholNotCounted:
     "Alcohol isn\u2019t counted toward HydroState, so nothing was logged. If you\u2019re heading out, plan it as a Social Moment and I\u2019ll handle it there.",
+  /** The same answer in a build where Social is not open: no pointer to a screen the member cannot reach. */
+  alcoholNotCountedNoSocial: "Alcohol isn\u2019t counted toward HydroState, so nothing was logged.",
 } as const;
 
 const drinkLabel = (oz: number, name: string) => `${oz} oz ${name}`;
@@ -615,7 +619,13 @@ export function oneBreathTurn(
 
   if (heard.outcome === 'nothing') return answer('nothing', 'none', '');
   if (heard.request === 'none') return answer('limit', 'none', ONE_BREATH_LINES.limit);
-  if (heard.outcome === 'not_counted') return answer('not_counted', 'log_drink', ONE_BREATH_LINES.alcoholNotCounted);
+  if (heard.outcome === 'not_counted') {
+    return answer(
+      'not_counted',
+      'log_drink',
+      context.socialAvailable === false ? ONE_BREATH_LINES.alcoholNotCountedNoSocial : ONE_BREATH_LINES.alcoholNotCounted,
+    );
+  }
 
   if (heard.request === 'lock_in') {
     // The window is checked here, from context, never taken from the interpreter's word for it.

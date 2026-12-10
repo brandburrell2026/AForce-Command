@@ -13,7 +13,7 @@ import type { Moment } from '@/types/moments';
 import { openOneBreathPlan, openPlanPhase, resumableDraft } from './openPlan';
 
 export function oneBreathOpensConversation(args: {
-  /** `preparationPreviewEnabled()`: internal builds only. */
+  /** `preparationPreviewEnabled()`: internal builds, and a build that opens One Breath planning. */
   internal: boolean;
   momentId?: string;
   proposal?: string;

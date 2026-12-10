@@ -55,6 +55,7 @@ import { conversationStatus, conversationView } from "@/utils/oneBreath/conversa
 import { momentInLockInWindow, ONE_BREATH_ROUTES, upcomingForOneBreath } from "@/utils/oneBreath/screenAnswer";
 import type { OneBreathContext } from "@/utils/oneBreath/session";
 import { oneBreathTripRoute } from "@/utils/oneBreath/tripHandoff";
+import { socialPreparationEnabled } from "@/services/preparationAccess";
 import { OneBreathConversation } from "./OneBreathConversation";
 import { bandWord } from "./OneBreathStatusAnswer";
 import { UndoStrip } from "./kit/UndoStrip";
@@ -114,6 +115,7 @@ export function OneBreathConversationScreen() {
         return {
           nowIso: new Date(nowMs).toISOString(),
           social: false,
+          socialAvailable: socialPreparationEnabled(),
           momentInWindow: !!starting,
           ...(starting ? { currentMomentId: starting.id } : {}),
           ...(() => {

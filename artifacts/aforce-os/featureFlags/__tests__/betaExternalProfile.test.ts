@@ -1,9 +1,14 @@
 /**
  * The outside-tester beta profiles (`beta-external`, `beta-external-apk`).
  *
- * They open real One Breath, Travel and Apple Health through build
- * capabilities and must never become an internal build: the internal switch
- * also opens the Developer tab, age-restricted drinks and diagnostics.
+ * They open real One Breath (the conversation and the plan screens), Travel
+ * and Apple Health through build capabilities and must never become an
+ * internal build: the internal switch also opens the Developer tab,
+ * age-restricted drinks and diagnostics.
+ *
+ * Founder decision 2026-12-10: the external beta shows the One Breath
+ * conversation, and Social stays internal. So these profiles set the
+ * preparation-preview capability and must never set `EXPO_PUBLIC_SOCIAL_V04`.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -44,13 +49,14 @@ describe.each(PROFILES)('%s', (name) => {
     expect(chain(name)).toContain('production');
   });
 
-  it('opens exactly real One Breath, Travel and Apple Health', () => {
+  it('opens exactly real One Breath with its plan screens, Travel and Apple Health', () => {
     const e = env(name);
     const capabilities = Object.fromEntries(
       Object.entries(e).filter(([key]) => key.startsWith('EXPO_PUBLIC_CAP_')),
     );
     expect(capabilities).toEqual({
       EXPO_PUBLIC_CAP_MOMENTS_FIRST: 'true',
+      EXPO_PUBLIC_CAP_PREPARATION_PREVIEW: 'true',
       EXPO_PUBLIC_CAP_TRAVEL: 'true',
       EXPO_PUBLIC_CAP_APPLE_HEALTH: 'true',
     });

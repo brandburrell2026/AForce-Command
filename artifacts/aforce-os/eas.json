@@ -117,6 +117,7 @@
       "channel": "beta-external",
       "env": {
         "EXPO_PUBLIC_CAP_MOMENTS_FIRST": "true",
+        "EXPO_PUBLIC_CAP_PREPARATION_PREVIEW": "true",
         "EXPO_PUBLIC_CAP_TRAVEL": "true",
         "EXPO_PUBLIC_CAP_APPLE_HEALTH": "true"
       }
