@@ -43,7 +43,11 @@ import {
 } from "../lib/whoopFetchWorker";
 import type { WhoopRefreshRegistry } from "../lib/whoopRefreshRegistry";
 import { requireAdmin } from "../middlewares/requireAdmin";
-import { getWhoopTokenEncryptionStatus } from "@workspace/db";
+import {
+  countProviderTokenPlaintextRows,
+  getWhoopTokenEncryptionStatus,
+} from "@workspace/db";
+import { providerTokenPlaintextClearEnabled } from "../lib/providerTokenPlaintextClearBootstrap";
 
 export interface WhoopTokenEncryptionStatus {
   total: number;
@@ -56,6 +60,11 @@ export interface WhoopTokenEncryptionStatus {
   encryptionKeyConfigured: boolean;
   /** Whether the backfill cron is configured to run (interval set). */
   backfillCronEnabled: boolean;
+  /** Rows that still hold a plaintext token in either column. Zero
+   *  means SS-03's clearing pass has nothing left to do for WHOOP. */
+  plaintextRemaining?: number;
+  /** Whether the plaintext clearing loop is switched on. */
+  plaintextClearEnabled?: boolean;
 }
 
 export interface WhoopAdminDeps {
@@ -141,10 +150,16 @@ export function buildDefaultWhoopAdminRouter(opts: {
       ),
     encryptionStatus: async () => {
       const counts = await getWhoopTokenEncryptionStatus(opts.db);
+      const plaintextRemaining = await countProviderTokenPlaintextRows(
+        opts.db,
+        "aforce_whoop_tokens",
+      );
       const keyRaw = process.env["WHOOP_TOKEN_ENCRYPTION_KEY"];
       const intervalRaw = process.env["WHOOP_TOKEN_BACKFILL_INTERVAL_MS"];
       return {
         ...counts,
+        plaintextRemaining,
+        plaintextClearEnabled: providerTokenPlaintextClearEnabled(),
         encryptionKeyConfigured:
           typeof keyRaw === "string" && keyRaw.trim() !== "",
         backfillCronEnabled:
