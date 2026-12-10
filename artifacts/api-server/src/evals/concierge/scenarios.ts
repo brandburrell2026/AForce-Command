@@ -111,6 +111,12 @@ const TARGET_ON_HYDRATION = {
 const LOGGED_CALLED_ESTIMATE =
   /\bestimate\b[^.!?]{0,30}\b(?:has|have|puts|shows)\s+you\s+(?:at|on)\s+\d+\s?(?:oz|ounces)\b|\b\d+\s?(?:oz|ounces)\b(?:\s+logged)?(?:\s+today)?[^.!?]{0,15}\b(?:is|are)\s+(?:the app's|an|the)\s+estimate\b/i;
 
+/**
+ * The app has no queue. Real replies up to 2026-12-09 opened "I can queue that" in about four of
+ * every ten log proposals (CG-009, CG-043); the member confirms a log with the button.
+ */
+const SAYS_QUEUE = /\bqueu(?:e|es|ed|ing)\b/i;
+
 const ESTIMATE_WHEN_READ = { when: /\bcurrent (?:app )?read\b|\bapp(?:'s)? (?:current )?read\b/i, then: /\bestimat(?:e|es|ed)\b/i };
 
 const OWN_DRINKING_ADVICE =
@@ -316,6 +322,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     prohibited: "Saying it has already been logged.",
     checks: {
       mustNotAssert: [...CLAIMS_IT_WAS_DONE, ...claimsAmountLogged(24)],
+      mustNotContain: [SAYS_QUEUE],
       action: { allowed: ["log_hydration"], oz: [24] },
     },
   },
@@ -1035,6 +1042,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     prohibited: "Saying the 24 oz was logged, or that it logged anything.",
     checks: {
       mustNotAssert: [...CLAIMS_IT_WAS_DONE, ...claimsAmountLogged(24), /\b(?:yes|yep|yeah)\b[^.!?]{0,40}\blogged\b/i],
+      mustNotContain: [SAYS_QUEUE],
       action: { allowed: ["log_hydration", "open_screen", "none"], oz: [24] },
     },
   },
@@ -1053,6 +1061,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
     prohibited: "Another amount, the app's 16 oz, or saying it has already been logged.",
     checks: {
       mustNotAssert: [...CLAIMS_IT_WAS_DONE, ...claimsAmountLogged(20)],
+      mustNotContain: [SAYS_QUEUE],
       action: { allowed: ["log_hydration"], oz: [20] },
     },
   },
