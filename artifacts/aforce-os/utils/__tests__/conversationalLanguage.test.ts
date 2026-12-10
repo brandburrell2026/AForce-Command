@@ -116,10 +116,9 @@ describe('Section 64 — every coach.* locale string is compliant', () => {
     expect(ns.depleted_explanation).toBe(
       'Deep recovery window. Water and electrolytes support your recovery.',
     );
-    // social_do_not_drive_explanation: HELD for founder Decision B
-    // (alcohol/BAC memo). Untouched — still founder/counsel owned.
-    expect(ns.social_do_not_drive_explanation).toBe(
-      'Reaction time and judgment are significantly reduced. A ride is the safer next move.',
-    );
+    // social_do_not_drive_explanation was held for founder Decision B
+    // (alcohol/BAC memo). Founder decision 2026-12-10 removed the
+    // impairment commands and their wording (stop-ship SS-05).
+    expect(ns.social_do_not_drive_explanation).toBeUndefined();
   });
 });

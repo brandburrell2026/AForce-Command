@@ -12,7 +12,7 @@
  *   1  Opening          — AForce wordmark + "The Performance Operating System."
  *   2  Readiness Score  — orb climbs Depleted → Peak, score 14 → 97.
  *   3  HydroScan        — product recognition + AI voice moment.
- *   4  Social Mode      — BAC safety overlay (crimson ring) on the orb.
+ *   4  Social Mode      — safety overlay (crimson ring) on the orb.
  *   5  Territory + Heat — stylized map + Heat Guard escalates to WARNING.
  *   6  The Standard     — clean Peak orb + "Built for people who don't get to be off."
  *
@@ -145,7 +145,7 @@ export const DEMO_PROFILE = {
       score: 88,
       band: 'STABLE',
       sceneData: {
-        bacText: 'BAC 0.04 · HYDRATION SHIELD ACTIVE',
+        bacText: 'HYDRATION SHIELD ACTIVE',
       },
     },
     {

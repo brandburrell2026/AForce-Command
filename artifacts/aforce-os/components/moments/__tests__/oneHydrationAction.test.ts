@@ -219,9 +219,11 @@ describe('R-P3 review — the mirror is not re-qualified with a Moment-authored 
   // expiry the command authority never gave it. RP-3 declares timing
   // unchangeable; the prep-window row (rendered separately, always) already
   // carries the Moment's own timing context.
+  // (That command was removed with stop-ship SS-05 on 2026-12-10; a
+  // Social Mode command that still exists stands in for it here.)
   const SAFETY_CMD = {
-    id: 'cmd-social-do-not-drive',
-    action: "Please don't drive. Use a rideshare or call a friend.",
+    id: 'cmd-social-hydrate',
+    action: 'Sip 12 ounces of water now. Then pace your next drink.',
   };
 
   it('the mirrored primaryAction never carries bestBeforeIso — for any command, including safety commands', () => {

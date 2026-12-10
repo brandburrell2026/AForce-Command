@@ -174,8 +174,8 @@ export interface InventoryState {
 }
 
 // ─── Social Mode ──────────────────────────────────────────────────────────────
-// All Social Mode types live in `./socialMode.ts` so the BAC engine,
-// legal-safety service, and UI can import from a smaller surface.
+// All Social Mode types live in `./socialMode.ts` so the social engine
+// and UI can import from a smaller surface.
 // Re-exported here so existing call sites keep working.
 export type {
   DrinkType,
@@ -184,20 +184,10 @@ export type {
   SocialContextSex,
   HangoverRiskLevel,
   HangoverRisk,
-  BACEstimate,
-  BACTrend,
-  BACConfidence,
-  ImpairmentRiskLevel,
-  ImpairmentRiskState,
-  TransportationSafetyPrompt,
-  TransportationSeverity,
   RecoveryRecommendation,
 } from './socialMode';
 import type {
   HangoverRisk,
-  BACEstimate,
-  ImpairmentRiskState,
-  TransportationSafetyPrompt,
   SocialModeState,
 } from './socialMode';
 import type { ProviderBiometrics } from './biometrics';
@@ -320,10 +310,8 @@ export interface ScoreEngineOutput {
    * Social Mode rollup. `null` when neither active nor in recovery
    * window — the UI hides every social surface in that case.
    *
-   * `bac`, `impairment`, and `transportation` are always populated when
-   * the rollup itself is non-null so the UI can render the BAC card,
-   * impairment badge, and (conditionally) the legal-safety card without
-   * having to build them from raw inputs.
+   * It carries no blood-alcohol estimate, impairment level or transport
+   * prompt (removed with stop-ship SS-05).
    */
   social: {
     active: boolean;
@@ -332,19 +320,6 @@ export interface ScoreEngineOutput {
     hangoverRisk: HangoverRisk;
     /** Alcohol decay multiplier currently applied (1 when none active). */
     alcoholMultiplier: number;
-    /**
-     * @deprecated BAC / impairment / transportation fields are scheduled
-     * for removal in chunk #3c of the Master Update. The new
-     * `recoveryCapacity` field below is the canonical replacement.
-     * Kept temporarily so existing UI surfaces (BACEstimateCard,
-     * SocialSafetyCard, ImpairmentRiskBadge) continue to render until
-     * they are repurposed.
-     */
-    bac: BACEstimate;
-    /** @deprecated see `recoveryCapacity`. */
-    impairment: ImpairmentRiskState;
-    /** @deprecated see `recoveryCapacity`. */
-    transportation: TransportationSafetyPrompt;
     /**
      * Recovery Capacity Score — the AForce replacement for BAC math.
      * Always populated when the social rollup itself is non-null.

@@ -358,36 +358,6 @@ const RULES: CommandRule[] = [
     ],
   },
   {
-    id: 'cmd-social-stop-critical',
-    matches: (c) => !!c.social && c.social.active && c.social.impairment?.level === 'CRITICAL',
-    evidence: () => [
-      {
-        key: 'social_impairment',
-        labelKey: 'evidence.item.social_impairment',
-        labelParams: { level: 'critical' },
-        value: 'critical',
-        freshness: FRESH,
-        direction: 'protective',
-        provenance: 'social_rollup',
-      },
-    ],
-  },
-  {
-    id: 'cmd-social-do-not-drive',
-    matches: (c) => !!c.social && c.social.active && c.social.impairment?.level === 'HIGH',
-    evidence: () => [
-      {
-        key: 'social_impairment',
-        labelKey: 'evidence.item.social_impairment',
-        labelParams: { level: 'high' },
-        value: 'high',
-        freshness: FRESH,
-        direction: 'protective',
-        provenance: 'social_rollup',
-      },
-    ],
-  },
-  {
     id: 'cmd-social-hydrate',
     matches: (c) =>
       !!c.social && c.social.active && c.minutesSinceDrink <= 5 && c.lastDrink?.hydrated !== true,

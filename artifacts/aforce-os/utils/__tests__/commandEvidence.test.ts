@@ -46,7 +46,6 @@ function out(level: PerformanceLevel, score: number, socialOver: Record<string, 
     inRecoveryWindow: false,
     drinkCount: 0,
     alcoholMultiplier: 1,
-    impairment: { level: 'NONE' },
     hangoverRisk: { level: 'NONE', score: 0 },
     ...socialOver,
   };
@@ -130,34 +129,23 @@ describe('social commands cite the social trigger (correct precedence)', () => {
     expect(ev.items[0].provenance).toBe('social_rollup');
   });
 
-  it('CRITICAL impairment outranks everything → social_impairment(critical)', () => {
-    const ev = deriveCommandEvidence({
-      command: cmd('cmd-social-stop-critical'),
-      state: mk({ socialMode: { active: true, drinks: [{ loggedAt: new Date(NOW - 2 * MIN), hydrated: false }] } }),
-      engineOutput: out('DEPLETED', 40, { active: true, impairment: { level: 'CRITICAL' }, hangoverRisk: { level: 'HIGH', score: 70 } }),
-      now: NOW,
-    });
-    expect(ev.integrity).toBe('matched');
-    expect(ev.items[0].key).toBe('social_impairment');
-    expect(ev.items[0].labelParams?.level).toBe('critical');
-  });
-
-  it('HIGH impairment → social_impairment(high)', () => {
-    const ev = deriveCommandEvidence({
-      command: cmd('cmd-social-do-not-drive'),
-      state: mk(),
-      engineOutput: out('DEPLETED', 40, { active: true, impairment: { level: 'HIGH' } }),
-      now: NOW,
-    });
-    expect(ev.integrity).toBe('matched');
-    expect(ev.items[0].labelParams?.level).toBe('high');
+  it('the removed impairment commands have no evidence rule (stop-ship SS-05)', () => {
+    for (const id of ['cmd-social-stop-critical', 'cmd-social-do-not-drive']) {
+      const ev = deriveCommandEvidence({
+        command: cmd(id),
+        state: mk(),
+        engineOutput: out('DEPLETED', 40, { active: true }),
+        now: NOW,
+      });
+      expect(ev.items.map((item) => item.key), id).not.toContain('social_impairment');
+    }
   });
 
   it('recent drink (≤5m, not hydrated) outranks hangover risk → social_recent_drink', () => {
     const ev = deriveCommandEvidence({
       command: cmd('cmd-social-hydrate'),
       state: mk({ socialMode: { active: true, drinks: [{ loggedAt: new Date(NOW - 2 * MIN), hydrated: false }] } }),
-      engineOutput: out('BALANCED', 80, { active: true, impairment: { level: 'NONE' }, hangoverRisk: { level: 'HIGH', score: 70 } }),
+      engineOutput: out('BALANCED', 80, { active: true, hangoverRisk: { level: 'HIGH', score: 70 } }),
       now: NOW,
     });
     expect(ev.integrity).toBe('matched');
@@ -169,7 +157,7 @@ describe('social commands cite the social trigger (correct precedence)', () => {
     const ev = deriveCommandEvidence({
       command: cmd('cmd-social-rtd'),
       state: mk({ socialMode: { active: true, drinks: [{ loggedAt: new Date(NOW - 30 * MIN), hydrated: true }] } }),
-      engineOutput: out('BALANCED', 80, { active: true, impairment: { level: 'NONE' }, hangoverRisk: { level: 'HIGH', score: 72 } }),
+      engineOutput: out('BALANCED', 80, { active: true, hangoverRisk: { level: 'HIGH', score: 72 } }),
       now: NOW,
     });
     expect(ev.integrity).toBe('matched');
@@ -181,7 +169,7 @@ describe('social commands cite the social trigger (correct precedence)', () => {
     const ev = deriveCommandEvidence({
       command: cmd('cmd-social-pace'),
       state: mk({ socialMode: { active: true, drinks: [{ loggedAt: new Date(NOW - 30 * MIN), hydrated: true }] } }),
-      engineOutput: out('BALANCED', 80, { active: true, drinkCount: 2, impairment: { level: 'NONE' }, hangoverRisk: { level: 'LOW', score: 10 } }),
+      engineOutput: out('BALANCED', 80, { active: true, drinkCount: 2, hangoverRisk: { level: 'LOW', score: 10 } }),
       now: NOW,
     });
     expect(ev.integrity).toBe('matched');
@@ -193,7 +181,7 @@ describe('social commands cite the social trigger (correct precedence)', () => {
     const ev = deriveCommandEvidence({
       command: cmd('cmd-social-pace'),
       state: mk({ intakeEvents: [{}], weatherTempC: 33, weatherFetchedAt: NOW - HOUR, appleHealth: { hrvSdnn: 65, fetchedAt: NOW }, socialMode: { active: true, drinks: [{ loggedAt: new Date(NOW - 30 * MIN), hydrated: true }] } }),
-      engineOutput: out('BALANCED', 80, { active: true, drinkCount: 1, impairment: { level: 'NONE' }, hangoverRisk: { level: 'LOW', score: 5 } }),
+      engineOutput: out('BALANCED', 80, { active: true, drinkCount: 1, hangoverRisk: { level: 'LOW', score: 5 } }),
       now: NOW,
     });
     expect(ev.items).toHaveLength(1);

@@ -2,8 +2,7 @@
  * Social Mode orchestrator.
  *
  * Pulled out of `utils/scoringEngine.ts` so the social rollup logic
- * (hangover risk + BAC + impairment + transportation prompt + recovery
- * window) lives in one cohesive module that the scoring engine just
+ * (hangover risk + recovery capacity + recovery window) lives in one cohesive module that the scoring engine just
  * delegates to.
  *
  * Returns the same shape `ScoreEngineOutput.social` expects, or `null`
@@ -13,8 +12,6 @@
 import { resolveCurrentWeather } from '../utils/environment/weatherFreshness';
 import type { ScoreEngineOutput, UserState } from '../types';
 import { calculateHangoverRisk, activeDecayMultiplier } from '../utils/hangoverRisk';
-import { estimateBAC } from './bacEstimationService';
-import { impairmentFromBAC, transportationPromptFor } from './legalSafetyService';
 import {
   computeRecoveryCapacity,
   complianceFromStreak,
@@ -97,22 +94,9 @@ export function buildSocialRollup(state: UserState, performanceScore: number, no
     now,
   });
 
-  // ─── DEPRECATED in chunk #3b ────────────────────────────────────
-  // The BAC / impairment / transportation surfaces are scheduled for
-  // removal in chunk #3c. They are still wired here so existing UI
-  // components keep rendering until they are repurposed. The canonical
-  // replacement is `recoveryCapacity` below.
-  const bac = estimateBAC({
-    drinks: sm.drinks,
-    bodyWeightLbs: state.bodyWeightLbs,
-    sex: sm.sex,
-    ateRecently: sm.ateRecently,
-    now,
-  });
-  const impairment = impairmentFromBAC(bac);
-  const transportation = transportationPromptFor(impairment.level);
-  // ────────────────────────────────────────────────────────────────
-
+  // No blood-alcohol estimate, impairment level or transport prompt is
+  // computed here (stop-ship SS-05, founder decision 2026-12-10). Recovery
+  // Capacity below is the only member-facing social reading.
   const rawRecovery = computeRecoveryCapacity({
     autoPilotScore: performanceScore,
     hydrationCompliance: complianceFromStreak(state.complianceStreak),
@@ -144,9 +128,6 @@ export function buildSocialRollup(state: UserState, performanceScore: number, no
     drinkCount: sm.drinks.length,
     hangoverRisk,
     alcoholMultiplier: live ? activeDecayMultiplier(sm.drinks, now) : 1,
-    bac,
-    impairment,
-    transportation,
     recoveryCapacity,
     cruiseActive,
     voyageShieldActive,
