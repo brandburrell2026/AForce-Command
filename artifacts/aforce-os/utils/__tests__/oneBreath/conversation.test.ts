@@ -17,6 +17,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { duplicateWriteIds, run, say, scan, tap, wait, writes } from './drive';
+import { ONE_BREATH_LINES } from '@/utils/oneBreath/session';
 
 const LIFT = 'Lift tomorrow at 6:30 AM';
 const LMNT = { name: 'LMNT', categoryId: 'electrolyte', packageOz: 16 };
@@ -229,6 +230,19 @@ describe('One Breath · drink tests (D1–D9)', () => {
     const r = run([say('Had two beers')], { social: false });
     expect(r.last.reply.outcome).toBe('not_counted');
     expect(r.of('log_drink')).toEqual([]);
+  });
+
+  it('D9 · where Social is not open, the answer does not send the member to Social', () => {
+    const closed = run([say('Had two beers')], { social: false, socialAvailable: false });
+    expect(closed.last.reply.outcome).toBe('not_counted');
+    expect(closed.last.reply.text).toBe(ONE_BREATH_LINES.alcoholNotCountedNoSocial);
+    expect(closed.last.reply.text).not.toMatch(/Social/);
+    expect(closed.of('log_drink')).toEqual([]);
+
+    const open = run([say('Had two beers')], { social: false, socialAvailable: true });
+    expect(open.last.reply.text).toBe(ONE_BREATH_LINES.alcoholNotCounted);
+    const unset = run([say('Had two beers')], { social: false });
+    expect(unset.last.reply.text).toBe(ONE_BREATH_LINES.alcoholNotCounted);
   });
 });
 

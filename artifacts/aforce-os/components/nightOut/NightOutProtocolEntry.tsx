@@ -13,7 +13,7 @@
  */
 import React from 'react';
 import { SocialProtocolEntry } from '@/components/oneBreath/SocialProtocolEntry';
-import { preparationPreviewEnabled } from '@/services/preparationAccess';
+import { socialPreparationEnabled } from '@/services/preparationAccess';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Icon } from '@/components/Icon';
@@ -30,7 +30,7 @@ export function NightOutProtocolEntry() {
   const flags = useFeatureFlags();
   const router = useRouter();
 
-  if (preparationPreviewEnabled()) return <SocialProtocolEntry />;
+  if (socialPreparationEnabled()) return <SocialProtocolEntry />;
 
   // Restricted flag + approved internal-preview context are BOTH required.
   if (!isNightOutEnabled(flags, nightOutInternalPreviewContext())) return null;

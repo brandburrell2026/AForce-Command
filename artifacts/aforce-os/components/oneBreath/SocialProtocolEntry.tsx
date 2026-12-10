@@ -6,11 +6,11 @@ import { captureScope, isScopeCurrent } from "@/services/scopedWriteQueue";
 import { preparationProposalCandidate } from "@/services/momentPreparation";
 import { Pressable, Text, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import { preparationPreviewEnabled } from "@/services/preparationAccess";
+import { socialPreparationEnabled } from "@/services/preparationAccess";
 import { preparationTokens as T } from "@/theme/DESIGN-TOKENS";
 import { getMomentsState, useMomentsStore } from "@/services/momentsStore";
 export function SocialProtocolEntry() {
-  return preparationPreviewEnabled() ? <EnabledSocialProtocolEntry /> : null;
+  return socialPreparationEnabled() ? <EnabledSocialProtocolEntry /> : null;
 }
 function EnabledSocialProtocolEntry() {
   const router = useRouter();
