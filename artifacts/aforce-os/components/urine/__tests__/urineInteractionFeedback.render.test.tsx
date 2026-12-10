@@ -262,12 +262,18 @@ describe('4. failed save surfaces inline and never claims success', () => {
     click(byTestId('urine-confirm'));
     // S2-7: the failure renders inline (AFInlineErrorRow) instead of an OS
     // modal — same classified vocabulary, now in-brand and beside the CTA.
-    await vi.waitFor(() => expect(byTestId('urine-save-error')).toBeTruthy());
+    const retry = await vi.waitFor(() => {
+      const button = byTestId('urine-save-error').querySelector<HTMLElement>('[role="button"]');
+      expect(button).not.toBeNull();
+      expect(byTestId('urine-confirm').getAttribute('aria-disabled')).not.toBe('true');
+      return button!;
+    });
     // Case-sensitive: the success acknowledgment is capital-R "Recorded";
     // the failure copy itself honestly says "nothing was recorded".
     expect(host.textContent).not.toMatch(/Recorded/);
-    // dirty is preserved on failure so the member can simply retry.
-    click(byTestId('urine-confirm'));
+    // Use the Retry action shown in the failure row.
+    click(retry);
     await vi.waitFor(() => expect(updateSymptoms).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(host.textContent).toMatch(/Recorded/i));
   });
 });
