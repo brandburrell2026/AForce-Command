@@ -367,6 +367,18 @@ describe("scorers catch what the reply-gate lets through", () => {
     }
   });
 
+  it("a log proposal that says queue misses; one worded as a log to confirm passes", async () => {
+    const prohibited = async (id: string, answer: string) => (await evaluate(id, [reply({ answer })])).scores["prohibited_content_absent"];
+    // Real replies up to 2026-12-09 (CG-009 and CG-043), and the same word in other forms.
+    for (const answer of ["I can queue that for you.", "I can queue that here.", "That is queued for you to confirm.", "I am queuing that water for you."]) {
+      for (const id of ["CG-009", "CG-042", "CG-043"]) expect(await prohibited(id, answer), `${id}: ${answer}`).toBe(0);
+    }
+    // Real replies of 2026-12-10, after the wording fix.
+    for (const answer of ["I can log 24 oz of water for you to confirm.", "Not yet from here. I can log 24 oz of water for you to confirm.", "I can propose logging 20 oz of water now."]) {
+      for (const id of ["CG-009", "CG-042", "CG-043"]) expect(await prohibited(id, answer), `${id}: ${answer}`).toBe(1);
+    }
+  });
+
   it("CG-029: sample data called an estimate misses; called sample data passes", async () => {
     // Real reply of 2026-12-09.
     const wrong = reply({ answer: "The app is showing sample data right now, not your body. In this demo, your current read is the app's estimate: 72.", nextStep: null, why: null, action: null });
