@@ -167,10 +167,11 @@ describe.runIf(DB)("createDrizzleWhoopTokenStoreForUser", () => {
   });
 
   // ──────────────────────────────────────────────────────────────────
-  // pgcrypto encryption (Phase A: dual-write, prefer-enc-on-read).
+  // pgcrypto encryption (stop-ship SS-03: ciphertext only on a keyed
+  // write; the plaintext columns hold an empty string).
   // ──────────────────────────────────────────────────────────────────
 
-  it("encryption opt-in: write dual-populates plaintext + enc columns; ciphertext is not the plaintext", async () => {
+  it("encryption opt-in: a keyed write stores ciphertext and NO plaintext", async () => {
     const store = createDrizzleWhoopTokenStoreForUser(db, user("enc_fresh"), {
       encryptionKey: KEY_A,
     });
@@ -186,8 +187,9 @@ describe.runIf(DB)("createDrizzleWhoopTokenStoreForUser", () => {
       .where(eq(aforceWhoopTokens.userId, user("enc_fresh")));
     expect(rows).toHaveLength(1);
     const row = rows[0]!;
-    // Phase A: plaintext stays populated (no backfill / drop yet).
-    expect(row.accessToken).toBe("AT_secret_v1");
+    // SS-03: the plaintext columns hold the retired marker, never the token.
+    expect(row.accessToken).toBe("");
+    expect(row.refreshToken).toBe("");
     // And enc columns are populated + are NOT the plaintext bytes.
     expect(row.accessTokenEnc).not.toBeNull();
     expect(row.refreshTokenEnc).not.toBeNull();
@@ -198,7 +200,7 @@ describe.runIf(DB)("createDrizzleWhoopTokenStoreForUser", () => {
 
   it("encryption opt-in: read returns the decrypted value (not the plaintext column)", async () => {
     // Prove read goes through pgp_sym_decrypt by tampering with the
-    // plaintext column AFTER the dual write, then asserting the read
+    // plaintext column AFTER the keyed write, then asserting the read
     // returns the original (decrypted) value.
     const store = createDrizzleWhoopTokenStoreForUser(db, user("enc_fresh"), {
       encryptionKey: KEY_A,
@@ -243,9 +245,9 @@ describe.runIf(DB)("createDrizzleWhoopTokenStoreForUser", () => {
     expect(rows[0]!.refreshTokenEnc).toBeNull();
   });
 
-  it("key rotation: wrong key falls back to plaintext column and logs a warning (no throw)", async () => {
-    // Write with KEY_A; read with KEY_B. Phase A still has plaintext
-    // populated, so the read must succeed via fallback and log warn.
+  it("wrong key: a row with no stored plaintext reads as not connected and logs a warning (no throw)", async () => {
+    // Write with KEY_A; read with KEY_B. There is no plaintext to fall
+    // back to (SS-03), so the read is null and the member reconnects.
     const writer = createDrizzleWhoopTokenStoreForUser(db, user("enc_rotate"), {
       encryptionKey: KEY_A,
     });
@@ -261,10 +263,16 @@ describe.runIf(DB)("createDrizzleWhoopTokenStoreForUser", () => {
       log: { warn: (_obj, msg) => warnings.push({ msg }) },
     });
     const got = await reader.read();
-    expect(got?.accessToken).toBe("ROT_AT");
-    expect(got?.refreshToken).toBe("ROT_RT");
+    expect(got).toBeNull();
     expect(warnings.length).toBeGreaterThan(0);
     expect(warnings[0]!.msg).toMatch(/pgp_sym_decrypt failed/);
+    // The right key still reads it.
+    expect((await writer.read())?.accessToken).toBe("ROT_AT");
+  });
+
+  it("an encrypted row read with NO key is not connected, never an empty token", async () => {
+    const keyless = createDrizzleWhoopTokenStoreForUser(db, user("enc_rotate"));
+    expect(await keyless.read()).toBeNull();
   });
 
   it("REGRESSION GUARD — mixed writer modes: keyless write after keyed write leaves enc stale, so keyed read returns the STALE enc value (documents the Phase A invariant that all writers must agree on the key)", async () => {
@@ -409,9 +417,11 @@ describe.runIf(DB)("createDrizzleWhoopTokenStoreForUser", () => {
         .where(eq(aforceWhoopTokens.userId, user("bf_mixed")))
     )[0]!;
     const originalRefreshEnc = Buffer.from(before.refreshTokenEnc!);
+    // A half-encrypted LEGACY row: the access side still holds its
+    // plaintext and has no ciphertext yet.
     await db
       .update(aforceWhoopTokens)
-      .set({ accessTokenEnc: null })
+      .set({ accessTokenEnc: null, accessToken: "BF_MIXED_AT" })
       .where(eq(aforceWhoopTokens.userId, user("bf_mixed")));
 
     await backfillWhoopTokenEncryption(db, KEY_A, 50);

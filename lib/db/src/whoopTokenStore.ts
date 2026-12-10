@@ -24,6 +24,12 @@
 import { eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { aforceWhoopTokens } from "./schema/aforce";
+import {
+  assertProviderTokenWriteAllowed,
+  normalizeTokenEncryptionKey,
+  readProviderTokens,
+  writeEncryptedProviderTokens,
+} from "./providerTokenCrypto";
 
 /** Same shape as mobile `WhoopTokens`. `expiresAt` is epoch ms. */
 export interface WhoopTokens {
@@ -46,6 +52,13 @@ export interface WhoopTokenStoreLogger {
 
 export interface DrizzleWhoopTokenStoreOptions {
   /**
+   * **Stop-ship SS-03 (2026-12-10) supersedes the paragraphs below where
+   * they say "dual-write" or "falls back to plaintext".** A keyed write
+   * now stores ciphertext only, with an empty string in the plaintext
+   * columns; a keyed read has no plaintext fallback once a row has been
+   * rewritten; and production refuses a keyless write. See
+   * `providerTokenCrypto.ts`.
+   *
    * **Phase A invariant — all writers in the same deployment MUST
    * agree on this key.** If some writers run keyed and others
    * keyless against the same row, the keyless writes will update the
@@ -157,17 +170,19 @@ export async function backfillWhoopTokenEncryption(
     update aforce_whoop_tokens
        set access_token_enc  = coalesce(
              access_token_enc,
-             pgp_sym_encrypt(access_token, ${encryptionKey})
+             case when access_token <> ''
+               then pgp_sym_encrypt(access_token, ${encryptionKey}) end
            ),
            refresh_token_enc = coalesce(
              refresh_token_enc,
-             pgp_sym_encrypt(refresh_token, ${encryptionKey})
+             case when refresh_token <> ''
+               then pgp_sym_encrypt(refresh_token, ${encryptionKey}) end
            ),
            updated_at        = now()
      where user_id in (
        select user_id from aforce_whoop_tokens
-        where access_token_enc is null
-           or refresh_token_enc is null
+        where (access_token_enc is null and access_token <> '')
+           or (refresh_token_enc is null and refresh_token <> '')
         limit ${batchSize}
         for update skip locked
      )
@@ -248,110 +263,28 @@ export function createDrizzleWhoopTokenStoreForUser(
   // Strict opt-in: only non-empty string keys enable encryption.
   // Empty/whitespace-only keys are a misconfiguration that would
   // otherwise yield trivially-decryptable ciphertext; refuse.
-  const encryptionKey =
-    typeof opts.encryptionKey === "string" && opts.encryptionKey.trim() !== ""
-      ? opts.encryptionKey
-      : null;
+  const encryptionKey = normalizeTokenEncryptionKey(opts.encryptionKey);
   const log = opts.log;
 
   return {
     async read() {
-      if (encryptionKey) {
-        // Prefer enc, fall back to plaintext on null OR decrypt
-        // failure. COALESCE alone isn't enough because a wrong-key
-        // decrypt throws (it doesn't return null), so we do the
-        // fallback in two queries: try enc first, catch, fall back.
-        try {
-          const rows = await db.execute<{
-            access_token: string;
-            refresh_token: string;
-            expires_at: Date;
-            scope: string | null;
-            access_token_enc_present: boolean;
-            refresh_token_enc_present: boolean;
-            access_token_dec: string | null;
-            refresh_token_dec: string | null;
-          }>(sql`
-            select
-              access_token,
-              refresh_token,
-              expires_at,
-              scope,
-              access_token_enc is not null as access_token_enc_present,
-              refresh_token_enc is not null as refresh_token_enc_present,
-              case when access_token_enc is not null
-                then pgp_sym_decrypt(access_token_enc, ${encryptionKey})
-                else null end as access_token_dec,
-              case when refresh_token_enc is not null
-                then pgp_sym_decrypt(refresh_token_enc, ${encryptionKey})
-                else null end as refresh_token_dec
-            from aforce_whoop_tokens
-            where user_id = ${userId}
-            limit 1
-          `);
-          const row = rows.rows[0];
-          if (!row) return null;
-          return {
-            accessToken: row.access_token_dec ?? row.access_token,
-            refreshToken: row.refresh_token_dec ?? row.refresh_token,
-            expiresAt: new Date(row.expires_at).getTime(),
-            scope: row.scope,
-          };
-        } catch (err) {
-          // Wrong key / corrupted ciphertext — fall back to plaintext
-          // column and log. Phase A guarantees plaintext is always
-          // populated, so the user keeps working through a botched
-          // key rotation; ops sees the warning.
-          log?.warn(
-            { err: err instanceof Error ? err.message : String(err), userId },
-            "whoopTokenStore: pgp_sym_decrypt failed, falling back to plaintext column",
-          );
-        }
-      }
-
-      const rows = await db
-        .select()
-        .from(aforceWhoopTokens)
-        .where(eq(aforceWhoopTokens.userId, userId))
-        .limit(1);
-      const row = rows[0];
-      if (!row) return null;
-      return {
-        accessToken: row.accessToken,
-        refreshToken: row.refreshToken,
-        expiresAt: row.expiresAt.getTime(),
-        scope: row.scope,
-      };
+      // Ciphertext when a key is set; a row written before encryption was
+      // on is read from plaintext until its next write. See
+      // providerTokenCrypto.ts (stop-ship SS-03).
+      return readProviderTokens(db, "aforce_whoop_tokens", userId, encryptionKey, log);
     },
     async write(t) {
+      // Production never stores a token without a key. Checked before any
+      // statement so a refused write leaves an existing row untouched.
+      assertProviderTokenWriteAllowed("aforce_whoop_tokens", encryptionKey);
       // UPSERT — first connect writes the row; refreshes UPDATE in
       // place. `updated_at` bumps on every write for ops visibility.
       //
-      // When a key is configured we DUAL-WRITE: plaintext columns
-      // stay populated (Phase A), AND `pgp_sym_encrypt` ciphertext
-      // lands in the enc columns. A raw `sql` template handles the
-      // pgcrypto call since the encrypted columns are bytea.
+      // When a key is configured the token is stored as ciphertext only
+      // and the plaintext columns hold an empty string (stop-ship SS-03).
       const upsert = async (): Promise<void> => {
         if (encryptionKey) {
-          await db.execute(sql`
-            insert into aforce_whoop_tokens
-              (user_id, access_token, refresh_token,
-               access_token_enc, refresh_token_enc,
-               expires_at, scope)
-            values
-              (${userId}, ${t.accessToken}, ${t.refreshToken},
-               pgp_sym_encrypt(${t.accessToken}, ${encryptionKey}),
-               pgp_sym_encrypt(${t.refreshToken}, ${encryptionKey}),
-               ${new Date(t.expiresAt)}, ${t.scope ?? null})
-            on conflict (user_id) do update set
-              access_token = excluded.access_token,
-              refresh_token = excluded.refresh_token,
-              access_token_enc = excluded.access_token_enc,
-              refresh_token_enc = excluded.refresh_token_enc,
-              expires_at = excluded.expires_at,
-              scope = excluded.scope,
-              updated_at = now()
-          `);
+          await writeEncryptedProviderTokens(db, "aforce_whoop_tokens", userId, t, encryptionKey);
           return;
         }
 
