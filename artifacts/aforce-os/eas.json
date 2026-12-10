@@ -111,6 +111,23 @@
       "ios": {
         "simulator": true
       }
+    },
+    "beta-external": {
+      "extends": "production",
+      "channel": "beta-external",
+      "env": {
+        "EXPO_PUBLIC_CAP_MOMENTS_FIRST": "true",
+        "EXPO_PUBLIC_CAP_TRAVEL": "true",
+        "EXPO_PUBLIC_CAP_APPLE_HEALTH": "true"
+      }
+    },
+    "beta-external-apk": {
+      "extends": "beta-external",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {}
     }
   },
   "submit": {

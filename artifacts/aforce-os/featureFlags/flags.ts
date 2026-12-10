@@ -8,6 +8,7 @@
  */
 
 import type { FeatureFlags, SpecFlagName } from '../types';
+import { buildCapabilityEnabled } from './buildCapabilities';
 
 export const DEFAULT_FLAGS: FeatureFlags = {
   travel_mode_enabled: false,
@@ -764,22 +765,32 @@ export const INTERNAL_TIER_FLAGS = [
 export interface UnlockContext {
   dev: boolean;
   internalTestflight: boolean;
+  /**
+   * The `travel` build capability, when the caller knows it. Left out, Travel
+   * follows `internalTestflight` as it always has.
+   */
+  travel?: boolean;
 }
 
 declare const __DEV__: boolean | undefined;
 export function currentUnlockContext(): UnlockContext {
+  const internalTestflight = process.env['EXPO_PUBLIC_INTERNAL_TESTFLIGHT'] === 'true';
   return {
     dev: typeof __DEV__ !== 'undefined' && __DEV__ === true,
-    internalTestflight: process.env['EXPO_PUBLIC_INTERNAL_TESTFLIGHT'] === 'true',
+    internalTestflight,
+    travel: buildCapabilityEnabled('travel', internalTestflight),
   };
 }
 
-/** Travel must be opted into explicitly in a development/internal build. */
+/**
+ * Travel shows only in a development build, an internal build, or a build
+ * that sets the `travel` capability on its own.
+ */
 export function travelPilotAvailable(
   flags: Pick<FeatureFlags, 'travel_mode_enabled'>,
   ctx: UnlockContext = currentUnlockContext(),
 ): boolean {
-  return flags.travel_mode_enabled && (ctx.dev || ctx.internalTestflight);
+  return flags.travel_mode_enabled && (ctx.dev || (ctx.travel ?? ctx.internalTestflight));
 }
 
 /** The label-reading HydroScan reader: internal and local builds only, and only when the flag is on. */

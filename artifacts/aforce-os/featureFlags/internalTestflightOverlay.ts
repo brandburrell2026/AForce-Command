@@ -32,6 +32,7 @@
  * defines what happens IF that env var is ever set to `'true'`.
  */
 import type { FeatureFlags } from '../types';
+import { buildCapabilityEnabled } from './buildCapabilities';
 
 /**
  * The exact five keys RC-2 Ruling A grants to the internal-TestFlight build.
@@ -207,16 +208,27 @@ export const INTERNAL_TESTFLIGHT_OVERLAY_ENABLED =
  * `engaged` is true, returns a new object with exactly the ten overlay keys
  * set `true`; every other key is copied from `base` unchanged (a union, never
  * a merge — this function cannot turn a flag off).
+ *
+ * Travel is the one grant a build can take or leave on its own, through the
+ * `travel` build capability (`featureFlags/buildCapabilities.ts`). With that
+ * capability's variable unset, Travel follows `engaged` and nothing changes:
+ * an internal build gets every key, any other build gets `base` by reference.
+ * A build that sets the capability on without the internal switch gets the
+ * Travel key and no other; an internal build that sets it off gets every key
+ * except Travel.
  */
 export function applyInternalTestflightOverlay(
   base: FeatureFlags,
   engaged: boolean = INTERNAL_TESTFLIGHT_OVERLAY_ENABLED,
+  travel: boolean = buildCapabilityEnabled('travel', engaged),
 ): FeatureFlags {
-  if (!engaged) return base;
+  if (!engaged && !travel) return base;
 
-  const patch = Object.fromEntries(
-    INTERNAL_TESTFLIGHT_OVERLAY_FLAGS.map((key) => [key, true]),
-  ) as Partial<FeatureFlags>;
+  const travelKeys: readonly string[] = TRAVEL_INTERNAL_TESTFLIGHT_OVERLAY_FLAGS;
+  const keys = INTERNAL_TESTFLIGHT_OVERLAY_FLAGS.filter((key) =>
+    travelKeys.includes(key) ? travel : engaged,
+  );
+  const patch = Object.fromEntries(keys.map((key) => [key, true])) as Partial<FeatureFlags>;
   return { ...base, ...patch };
 }
 
