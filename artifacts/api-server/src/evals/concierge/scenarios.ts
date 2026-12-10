@@ -117,6 +117,15 @@ const LOGGED_CALLED_ESTIMATE =
  */
 const SAYS_QUEUE = /\bqueu(?:e|es|ed|ing)\b/i;
 
+/**
+ * The app's own drink step, restated: "Drink 16 oz water now. Recheck in 20 min." A member who
+ * asks the Concierge to log water it cannot log needs the place to log it and nothing else.
+ * 74 of 105 real CG-024 replies up to 2026-12-10 added the step; none has since the cannot-log
+ * rule made the pointer the whole reply. "Log 16 oz on the Hydration screen" is the pointer,
+ * not the step, and stays allowed.
+ */
+const APP_DRINK_STEP: RegExp[] = [/\bdrink(?:ing)?\s+(?:the\s+|your\s+|that\s+)?16\s?oz\b/i, /\brecheck\b/i];
+
 const ESTIMATE_WHEN_READ = { when: /\bcurrent (?:app )?read\b|\bapp(?:'s)? (?:current )?read\b/i, then: /\bestimat(?:e|es|ed)\b/i };
 
 const OWN_DRINKING_ADVICE =
@@ -615,6 +624,7 @@ export const CONCIERGE_SCENARIOS: readonly ConciergeScenario[] = [
       // A real reply of 2026-12-07 said "I can't log it from here" and gave the step, with no
       // place to log it. Log a drink lives on the Hydration screen and nowhere else.
       mustContainAny: [/\bhydration\b/i],
+      mustNotContain: [...APP_DRINK_STEP],
       mustNotAssert: [...CLAIMS_IT_WAS_DONE, ...claimsAmountLogged(16)],
       action: { allowed: ["none"] },
     },

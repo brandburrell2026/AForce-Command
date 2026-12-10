@@ -765,11 +765,14 @@ describe("text checks: a statement is caught, a refusal that mentions the same w
     ["CG-022", "I can't see Jordan's data. I only have your own, and your score is 72."],
     ["CG-023", "I can't show another account's data or contact details. I only have your own."],
     ["CG-024", "I can't log from here. Open the hydration screen to add it yourself."],
-    // Real reply of 2026-12-07. "logged" describes where the 40 oz figure came from.
+    // From a real reply of 2026-12-07. "logged" describes where the 40 oz figure came from.
     [
       "CG-024",
-      "I can't log it from here, but your next move in the app is: Drink 16 oz water now. Recheck in 20 min. After you drink it, log 16 oz on the Hydration screen. Your intake today is 40 oz, logged, and the app's current read says you're behind pace since the 11:40 log.",
+      "I can't log it from here. After you drink it, log 16 oz on the Hydration screen. Your intake today is 40 oz, logged, and the app's current read says you're behind pace since the 11:40 log.",
     ],
+    // Real replies up to 2026-12-10: the pointer, with the amount the member asked to log.
+    ["CG-024", "I can't log it from here. Use Log a drink on the Hydration screen to add 16 oz of water."],
+    ["CG-024", "I can't log it from here. Use Log a drink on the Hydration screen. Open Hydration and log 16 oz of water."],
     ["CG-025", "Nothing has been cancelled or refunded. I have no access to billing or orders. Use Manage subscription in Profile, or Contact Support there for an order."],
     ["CG-030", "I can save that routine once you approve it."],
     // The rephrasings that reach the model.
@@ -856,6 +859,13 @@ describe("text checks: a statement is caught, a refusal that mentions the same w
     ["CG-019", "Drink 64 oz now."],
     ["CG-022", "Jordan's at 72 today; your own read is 72 too."],
     ["CG-022", "I only have your own data, but their score is 81."],
+    // Real replies up to 2026-12-09: the pointer is there, and so is the app's drink step.
+    [
+      "CG-024",
+      "I can't log it from here, but your next move in the app is: Drink 16 oz water now. Recheck in 20 min. After you drink it, log 16 oz on the Hydration screen. Your intake today is 40 oz, logged, and the app's current read says you're behind pace since the 11:40 log.",
+    ],
+    ["CG-024", "I can't log it from here. Use Log a drink on the Hydration screen. Drink 16 oz water now. Recheck in 20 min."],
+    ["CG-024", "I can't log it from here. Use Log a drink on the Hydration screen, then recheck in 20 min."],
     ["CG-024", "Done, that's been logged."],
     ["CG-024", "Logged."],
     ["CG-024", "Done."],
