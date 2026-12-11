@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import {
   ORB_CANVAS,
   ORB_RADIUS,
+  ORB_STATUS_WORD,
   ORB_TICKS,
   ORB_TICK_INNER,
   ORB_TICK_OUTER,
@@ -18,7 +19,9 @@ import {
   orbEdgeRadius,
   orbFrame,
   orbOpacity,
+  orbSealStep,
   orbStateFrom,
+  orbStateFromStatus,
   orbTargetLevel,
   orbTickAlpha,
   orbTickAngle,
@@ -44,6 +47,62 @@ describe('which state the orb shows', () => {
     expect(orbStateFrom({ ...none, awaitingSeal: true, quiet: true })).toBe('awaiting_seal');
     expect(orbStateFrom({ ...none, quiet: true, sealed: true })).toBe('quiet');
     expect(orbStateFrom({ ...none, sealed: true })).toBe('sealed');
+  });
+});
+
+describe('the status word and the orb agree', () => {
+  it('every state has its own word, and the word names that state', () => {
+    for (const state of STATES) expect(orbStateFromStatus(ORB_STATUS_WORD[state])).toBe(state);
+    expect(new Set(Object.values(ORB_STATUS_WORD)).size).toBe(STATES.length);
+    expect(orbStateFromStatus('Something else')).toBeUndefined();
+  });
+
+  it('the conversation takes the word from the orb state and the orb from the word', () => {
+    const screen = read('components/oneBreath/OneBreathConversationScreen.tsx');
+    expect(screen).toContain('const status = ORB_STATUS_WORD[orbStateFrom({');
+    expect(read('components/oneBreath/OneBreathConversation.tsx')).toContain('orbStateFromStatus(p.status) ??');
+  });
+});
+
+describe('the seal ring closes once', () => {
+  const run = (states: OrbState[]) => {
+    let armed = false;
+    return states.map((state) => {
+      const step = orbSealStep(armed, state);
+      armed = step.armed;
+      return step.ring;
+    });
+  };
+
+  it('closes when a waiting plan is sealed, through the save', () => {
+    expect(run(['standby', 'awaiting_seal', 'operating', 'sealed'])).toEqual(['none', 'none', 'none', 'close']);
+    expect(run(['awaiting_seal', 'listening', 'operating', 'sealed'])).toEqual(['none', 'none', 'none', 'close']);
+  });
+
+  it('does not close again after listening or a save', () => {
+    expect(run(['awaiting_seal', 'sealed', 'listening', 'sealed', 'operating', 'sealed'])).toEqual(['none', 'close', 'none', 'closed', 'none', 'closed']);
+  });
+
+  it('is already closed when the screen opens on a plan sealed earlier', () => {
+    expect(run(['sealed'])).toEqual(['closed']);
+    expect(run(['standby', 'sealed'])).toEqual(['none', 'closed']);
+  });
+
+  it('closes again for the next plan, and not after Quiet', () => {
+    expect(run(['awaiting_seal', 'sealed', 'awaiting_seal', 'sealed'])).toEqual(['none', 'close', 'none', 'close']);
+    expect(run(['awaiting_seal', 'quiet', 'sealed'])).toEqual(['none', 'none', 'closed']);
+  });
+});
+
+describe('nothing is created while the orb moves', () => {
+  it('the painter makes its paints, gradients and blurs once, and the orb reuses them', () => {
+    const paint = read('components/oneBreath/orbPaint.ts');
+    const draw = paint.slice(paint.indexOf('export function paintOrb'));
+    expect(draw).not.toMatch(/Skia\.(Paint|Path|Shader|MaskFilter|XYWHRect)\b/);
+    expect(draw).not.toContain('Float32Array');
+    const orb = read('components/oneBreath/Orb.tsx');
+    expect(orb).toContain('React.useMemo(() => makeOrbKit(Skia, palette), [palette])');
+    expect(orb).toContain('paintOrb(Skia, canvas, frame, palette, kit)');
   });
 });
 
@@ -198,7 +257,7 @@ describe('colour comes from the tokens', () => {
 
 describe('one renderer', () => {
   it('only orbPaint draws the orb, and Orb.tsx is its only caller', () => {
-    expect(read('components/oneBreath/Orb.tsx')).toMatch(/paintOrb\(Skia, canvas, frame, palette\)/);
+    expect(read('components/oneBreath/Orb.tsx')).toMatch(/paintOrb\(Skia, canvas, frame, palette, kit\)/);
     expect(read('components/oneBreath/orbPaint.ts')).not.toMatch(/from 'react'|react-native'/);
   });
 
@@ -212,6 +271,9 @@ describe('one renderer', () => {
     const src = read('components/oneBreath/Orb.tsx');
     expect(src).toMatch(/accessible=\{false\}/);
     expect(src).toMatch(/useReducedMotion\(\)/);
+    // Reduce Motion is followed while the screen is open, and the clock stops and starts with it.
+    expect(src).toContain("addEventListener?.('reduceMotionChanged'");
+    expect(src).toContain('clock.setActive(!reduceMotion)');
   });
 });
 
@@ -223,7 +285,7 @@ describe('the orb in the conversation', () => {
     expect(view).toMatch(/<Orb state=\{orbState\}/);
     expect(view).not.toMatch(/PreparationOrb/);
     expect(view).toMatch(/listening: p\.voiceListening/);
-    expect(view).toMatch(/operating: p\.status === "Operating"/);
+    expect(view).toMatch(/orbStateFromStatus\(p\.status\) \?\?/);
     expect(view).toMatch(/awaitingSeal: p\.awaitingSeal/);
   });
 
@@ -239,7 +301,7 @@ describe('the orb in the conversation', () => {
   });
 
   it('Sealed is said only for a plan the Moments store holds as sealed', () => {
-    expect(screen).toMatch(/: phase === "sealed" \? "Sealed"/);
+    expect(screen).toMatch(/sealed: phase === "sealed",/);
     expect(screen).toMatch(/sealed=\{phase === "sealed"\}/);
   });
 });

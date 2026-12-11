@@ -55,6 +55,37 @@ export function orbStateFrom(i: OrbInputs): OrbState {
   return 'standby';
 }
 
+/** The word shown beside the orb in each state. The word comes from the state, so the two cannot disagree. */
+export const ORB_STATUS_WORD: Readonly<Record<OrbState, string>> = {
+  standby: 'Standby',
+  listening: 'Listening',
+  operating: 'Operating',
+  awaiting_seal: 'Awaiting seal',
+  sealed: 'Sealed',
+  quiet: 'Quiet',
+};
+
+/** The state a status word names, or undefined for a word the orb does not know. */
+export function orbStateFromStatus(word: string): OrbState | undefined {
+  return (Object.keys(ORB_STATUS_WORD) as OrbState[]).find((state) => ORB_STATUS_WORD[state] === word);
+}
+
+/**
+ * Whether the seal ring should close now. It closes once, when a plan that was
+ * waiting to be sealed becomes sealed. Coming back to Sealed after listening or
+ * a save, or opening the screen on a plan sealed earlier, shows the ring
+ * already closed: nothing was sealed just then.
+ *
+ * `armed` is true from the moment a plan is waiting to be sealed until the
+ * ring has closed for it.
+ */
+export function orbSealStep(armed: boolean, state: OrbState): { armed: boolean; ring: 'close' | 'closed' | 'none' } {
+  if (state === 'awaiting_seal') return { armed: true, ring: 'none' };
+  if (state === 'sealed') return { armed: false, ring: armed ? 'close' : 'closed' };
+  if (state === 'quiet') return { armed: false, ring: 'none' };
+  return { armed, ring: 'none' };
+}
+
 function clamp01(v: number): number {
   'worklet';
   return v < 0 ? 0 : v > 1 ? 1 : v;
