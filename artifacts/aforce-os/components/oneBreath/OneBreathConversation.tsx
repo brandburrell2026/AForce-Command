@@ -16,7 +16,9 @@ import { AFMark } from "@/components/ui/AFMark";
 import { preparationTokens as T } from "@/theme/DESIGN-TOKENS";
 import type { ConversationItem } from "@/utils/oneBreath/conversation";
 import { OperationsLog, ResultCard, TalkTypeBar, UndoStrip } from "./kit";
-import { PreparationOrb } from "./PreparationOrb";
+import type { SharedValue } from "react-native-reanimated";
+import { orbStateFrom } from "@/utils/oneBreath/orbMotion";
+import { Orb } from "./Orb";
 
 /**
  * The stage once the exchange starts. The prototype's is a 176pt square (290pt
@@ -33,7 +35,7 @@ export const RESTING_DIAL = 234;
 
 export interface OneBreathConversationProps {
   social: boolean;
-  /** Standby, Listening, Operating, Quiet. */
+  /** Standby, Listening, Operating, Awaiting seal, Sealed, Quiet. */
   status: string;
   items: readonly ConversationItem[];
   /** A complete plan is waiting: show hold-to-seal. */
@@ -45,6 +47,10 @@ export interface OneBreathConversationProps {
   onAction?: (id: string) => void;
   /** The plan is locked in: the orb wears its Quiet ring. */
   quiet?: boolean;
+  /** The plan is sealed and waiting: the orb wears its bone ring. */
+  sealed?: boolean;
+  /** The real microphone level, 0 to 1, while the member is speaking. */
+  micLevel?: SharedValue<number>;
   /** Replaces the bar's usual hint, e.g. "What changed?". */
   placeholder?: string;
   onClose: () => void;
@@ -67,10 +73,17 @@ export function OneBreathConversation(p: OneBreathConversationProps) {
 
   const resting = p.items.length === 0;
   const orb = resting ? RESTING_ORB : CONVERSATION_ORB;
-  const dial = resting ? RESTING_DIAL : CONVERSATION_DIAL;
+  // The orb shows what is really happening: the member speaking, a write under way, a plan waiting.
+  const orbState = orbStateFrom({
+    listening: p.voiceListening,
+    operating: p.status === "Operating",
+    awaitingSeal: p.awaitingSeal,
+    sealed: p.sealed === true,
+    quiet: p.quiet === true,
+  });
   const orbView = (
     <View style={s.orbWrap}>
-      <PreparationOrb social={p.social} day={false} size={orb} dial={dial} />
+      <Orb state={orbState} size={resting ? RESTING_STAGE : CONVERSATION_STAGE} social={p.social} {...(p.micLevel ? { micLevel: p.micLevel } : {})} />
       {/* Quiet, as the prototype draws it: a still ring close around the orb. */}
       {p.quiet ? <View pointerEvents="none" style={[s.quietRing, { width: orb + 12, height: orb + 12, borderRadius: (orb + 12) / 2 }]} testID="one-breath-quiet-ring" /> : null}
     </View>
@@ -81,7 +94,7 @@ export function OneBreathConversation(p: OneBreathConversationProps) {
       <View style={s.top}>
         <View style={s.mark}>
           <AFMark size={15} decorative />
-          <View style={[s.statusDot, p.status !== "Standby" && { backgroundColor: p.social ? T.blue : T.red }]} />
+          <View style={[s.statusDot, p.status !== "Standby" && (p.social ? { backgroundColor: T.blue, opacity: 1 } : s.statusDotLive)]} />
           <Text accessibilityLiveRegion="polite" style={s.status}>{p.status}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={p.onClose} style={s.round}>
@@ -290,7 +303,9 @@ const s = StyleSheet.create({
   root: { flex: 1 },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   mark: { flexDirection: "row", alignItems: "center", gap: 10 },
-  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: T.muted },
+  // Bone, never red: faint at rest, solid while something is happening. The orb carries the colour.
+  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: T.bone, opacity: 0.45 },
+  statusDotLive: { opacity: 1 },
   status: { fontFamily: MONO, fontSize: 10, letterSpacing: 2, color: T.bone, textTransform: "uppercase" },
   round: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: T.rule, backgroundColor: T.panel, alignItems: "center", justifyContent: "center" },
   stage: { height: CONVERSATION_STAGE, alignItems: "center", justifyContent: "center" },
