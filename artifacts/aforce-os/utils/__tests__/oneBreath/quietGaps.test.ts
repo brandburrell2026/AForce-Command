@@ -20,7 +20,7 @@ import { REPLAY_LINES, replayItems, replayTyping } from '@/utils/oneBreath/repla
 vi.mock('@/components/Icon', () => ({ Icon: 'Icon' }));
 vi.mock('react-native', () => ({ StyleSheet: { create: (s: unknown) => s }, Text: 'Text', View: 'View', Pressable: 'Pressable', TextInput: 'TextInput', ScrollView: 'ScrollView', Animated: { Value: class {}, View: 'View', timing: () => ({ start: () => {} }) }, AccessibilityInfo: { isReduceMotionEnabled: async () => false } }));
 vi.mock('@/components/ui/AFMark', () => ({ AFMark: 'AFMark' }));
-vi.mock('@/components/oneBreath/PreparationOrb', () => ({ PreparationOrb: 'PreparationOrb' }));
+vi.mock('@/components/oneBreath/Orb', () => ({ Orb: 'Orb' }));
 
 const NOW = new Date(2026, 10, 19, 10, 0, 0).getTime();
 const START = new Date(2026, 10, 20, 18, 30, 0);

@@ -23,6 +23,7 @@
  * Internal builds only (`app/one-breath.tsx`).
  */
 import React from "react";
+import { useSharedValue } from "react-native-reanimated";
 import { AppState, KeyboardAvoidingView, Linking, Platform, StyleSheet, type TextInput, View } from "react-native";
 import { useFocusEffect, usePathname, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -355,9 +356,11 @@ export function OneBreathConversationScreen() {
     }
     controller.send({ kind: "say", words: said, via });
   };
+  // The microphone's own level while the member speaks; the orb moves with it and with nothing else.
+  const micLevel = useSharedValue(0);
   const voice = useOneBreathVoice((text, info) => {
     if (info.final && text.trim()) hear(text.trim(), "spoken");
-  });
+  }, micLevel);
   const send = () => {
     const said = words.trim();
     if (!said) return;
@@ -403,7 +406,13 @@ export function OneBreathConversationScreen() {
     ...(cancelled && !openPlan ? [{ kind: "ai" as const, key: "op-cancelled", text: OPEN_PLAN_LINES.cancelled }] : []),
   ];
   const baseStatus = conversationStatus(snapshot.entries, results, voice.listening);
-  const status = working ? "Operating" : baseStatus === "Standby" && phase === "quiet" ? "Quiet" : baseStatus;
+  const status = working ? "Operating"
+    : baseStatus !== "Standby" ? baseStatus
+    : phase === "quiet" ? "Quiet"
+    : view.awaitingSeal ? "Awaiting seal"
+    // Sealed only once the Moments store holds the sealed plan.
+    : phase === "sealed" ? "Sealed"
+    : "Standby";
   const drinkUndo = snapshot.session.loggedUndo
     ? view.items.find((item) => item.kind === "undo")
     : undefined;
@@ -417,6 +426,8 @@ export function OneBreathConversationScreen() {
           items={items}
           onAction={(id) => (id.startsWith("replay") || id.startsWith("obstacle:") || id === "remembers" || id === "open_moments" ? replayAct(id) : void act(id))}
           quiet={phase === "quiet"}
+          sealed={phase === "sealed"}
+          micLevel={micLevel}
           {...(barHint ? { placeholder: barHint } : {})}
           awaitingSeal={view.awaitingSeal}
           onSeal={() => controller.send({ kind: "tap", control: "seal" })}

@@ -106,3 +106,36 @@ it('marks the final result and passes a reported confidence, never an unavailabl
   act(() => h.events.result!({ isFinal: false, results: [{ transcript: 'seal', confidence: 0 }] }));
   expect(transcript).toHaveBeenLastCalledWith('seal', { final: false });
 });
+
+describe('One Breath microphone level', () => {
+  const level = { value: 0 };
+  function WithLevel() { voice = useOneBreathVoice(transcript, level); return null; }
+  beforeEach(() => { level.value = 0; act(() => root.render(React.createElement(WithLevel))); });
+
+  it('asks for level events only when a caller wants the level', async () => {
+    await act(async () => voice.start());
+    expect(h.start).toHaveBeenCalledWith(expect.objectContaining({ volumeChangeEventOptions: { enabled: true, intervalMillis: 60 }, recordingOptions: { persist: false } }));
+    act(() => h.events.end!());
+    act(() => root.render(React.createElement(Harness)));
+    await act(async () => voice.start());
+    expect(h.start.mock.calls.at(-1)![0]).not.toHaveProperty('volumeChangeEventOptions');
+  });
+
+  it('reports what the microphone reports, and nothing once the capture is over', async () => {
+    await act(async () => voice.start());
+    act(() => h.events.start!());
+    act(() => h.events.volumechange!({ value: 5 })); expect(level.value).toBeCloseTo(0.5);
+    act(() => h.events.volumechange!({ value: -2 })); expect(level.value).toBe(0);
+    act(() => h.events.volumechange!({ value: 8 })); expect(level.value).toBeCloseTo(0.8);
+    act(() => h.events.end!()); expect(level.value).toBe(0);
+    // A late event after the capture ended moves nothing.
+    act(() => h.events.volumechange!({ value: 9 })); expect(level.value).toBe(0);
+  });
+
+  it('cancelling silences the level', async () => {
+    await act(async () => voice.start());
+    act(() => h.events.start!());
+    act(() => h.events.volumechange!({ value: 6 })); expect(level.value).toBeGreaterThan(0);
+    act(() => voice.cancel()); expect(level.value).toBe(0);
+  });
+});
