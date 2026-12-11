@@ -86,6 +86,7 @@
     "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
     "@kingstinct/react-native-healthkit": "14.0.2",
     "@react-navigation/bottom-tabs": "^7.4.0",
+    "@shopify/react-native-skia": "2.2.12",
     "@workspace/activation-core": "workspace:*",
     "@workspace/api-zod": "workspace:*",
     "@workspace/health-core": "workspace:*",
