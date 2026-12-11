@@ -53,6 +53,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { preparationTokens as T } from "@/theme/DESIGN-TOKENS";
 import { countsAsWater, RECORDED_DRINK_DETAIL, RECORDED_DRINK_TITLE } from "@/utils/hydration/drinkRoute";
 import { conversationStatus, conversationView } from "@/utils/oneBreath/conversation";
+import { ORB_STATUS_WORD, orbStateFrom } from "@/utils/oneBreath/orbMotion";
 import { momentInLockInWindow, ONE_BREATH_ROUTES, upcomingForOneBreath } from "@/utils/oneBreath/screenAnswer";
 import type { OneBreathContext } from "@/utils/oneBreath/session";
 import { oneBreathTripRoute } from "@/utils/oneBreath/tripHandoff";
@@ -406,13 +407,15 @@ export function OneBreathConversationScreen() {
     ...(cancelled && !openPlan ? [{ kind: "ai" as const, key: "op-cancelled", text: OPEN_PLAN_LINES.cancelled }] : []),
   ];
   const baseStatus = conversationStatus(snapshot.entries, results, voice.listening);
-  const status = working ? "Operating"
-    : baseStatus !== "Standby" ? baseStatus
-    : phase === "quiet" ? "Quiet"
-    : view.awaitingSeal ? "Awaiting seal"
+  // One order decides both the status word and the orb: what the member is doing now, then a save, then the plan.
+  const status = ORB_STATUS_WORD[orbStateFrom({
+    listening: baseStatus === "Listening",
+    operating: !!working || baseStatus === "Operating",
+    awaitingSeal: view.awaitingSeal,
+    quiet: phase === "quiet" || baseStatus === "Quiet",
     // Sealed only once the Moments store holds the sealed plan.
-    : phase === "sealed" ? "Sealed"
-    : "Standby";
+    sealed: phase === "sealed",
+  })];
   const drinkUndo = snapshot.session.loggedUndo
     ? view.items.find((item) => item.kind === "undo")
     : undefined;

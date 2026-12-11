@@ -17,7 +17,7 @@ import { preparationTokens as T } from "@/theme/DESIGN-TOKENS";
 import type { ConversationItem } from "@/utils/oneBreath/conversation";
 import { OperationsLog, ResultCard, TalkTypeBar, UndoStrip } from "./kit";
 import type { SharedValue } from "react-native-reanimated";
-import { orbStateFrom } from "@/utils/oneBreath/orbMotion";
+import { orbStateFrom, orbStateFromStatus } from "@/utils/oneBreath/orbMotion";
 import { Orb } from "./Orb";
 
 /**
@@ -74,9 +74,10 @@ export function OneBreathConversation(p: OneBreathConversationProps) {
   const resting = p.items.length === 0;
   const orb = resting ? RESTING_ORB : CONVERSATION_ORB;
   // The orb shows what is really happening: the member speaking, a write under way, a plan waiting.
-  const orbState = orbStateFrom({
+  // It follows the status word shown beside it, so the two never say different things.
+  const orbState = orbStateFromStatus(p.status) ?? orbStateFrom({
     listening: p.voiceListening,
-    operating: p.status === "Operating",
+    operating: false,
     awaitingSeal: p.awaitingSeal,
     sealed: p.sealed === true,
     quiet: p.quiet === true,
