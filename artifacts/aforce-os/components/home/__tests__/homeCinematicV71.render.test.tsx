@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 /**
- * Home in the Founder demo v7.1 layout (slice S1, docs/visual-parity/v7-1),
- * rendered: the hero's one button, the next-move card, "Why this?", the tip
- * slot, and the one-time tip's storage.
+ * Home, rendered: the date, greeting and weather at the top, the hero as one
+ * button, the next-move card with its one log button, "Why this?", the tip
+ * slot, the opening reveal, and the one-time tip's storage. (v7.1 slice S1,
+ * then the "Every tab, one system." app prototype, approved 2026-12-13.)
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -23,7 +24,14 @@ vi.mock('@/services/scopedStorage', () => ({
   },
 }));
 
-import { HomeCinematic, type HomeCinematicProps } from '../cinematic/HomeCinematic';
+import { HomeCinematic, HOME_HERO_PHOTO_HEIGHT, HOME_RING_SIZE_CARD, type HomeCinematicProps } from '../cinematic/HomeCinematic';
+import {
+  HomeDayReveal,
+  HOME_REVEAL_HOLD_MS,
+  HOME_REVEAL_HOLD_REDUCED_MS,
+  __resetHomeReveal,
+  homeRevealPending,
+} from '../cinematic/HomeDayReveal';
 import { HOME_PROFILE_TIP_KEY, markHomeProfileTipSeen, readHomeProfileTipSeen } from '@/services/homeProfileTip';
 import { scopedStorage } from '@/services/scopedStorage';
 
@@ -43,6 +51,7 @@ afterEach(() => {
 const by = (id: string) => host.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 
 const base = (over: Partial<HomeCinematicProps> = {}): HomeCinematicProps => ({
+  dateClock: 'Sat · Dec 13 · 6:45 AM',
   greeting: 'Good morning, Ana.',
   momentEyebrow: 'Today · 2:00 PM · 8 min',
   momentTitle: 'Team review',
@@ -55,24 +64,43 @@ const base = (over: Partial<HomeCinematicProps> = {}): HomeCinematicProps => ({
   intakeNote: '18 of 36 oz · updated 9:05 AM',
   logLabel: 'Log water',
   onLog: vi.fn(),
-  scanLabel: 'Scan a drink',
-  onScan: vi.fn(),
   ...over,
 });
 
 describe('Home v7.1', () => {
-  it('the hero has one button that names what it opens and calls through once', () => {
+  it('the whole hero is one button that names what it opens and calls through once', () => {
     const p = base();
     act(() => root.render(<HomeCinematic {...p} />));
     const btn = by('home-moment-action')!;
-    expect(btn.textContent).toBe('Prepare it');
+    expect(btn.textContent).toContain('Team review');
+    expect(btn.textContent).toContain('Not prepared yet →');
     expect(btn.getAttribute('aria-label')).toBe('Prepare it. Team review');
     act(() => btn.click());
     expect(p.onPressMoment).toHaveBeenCalledTimes(1);
     expect(by('home-next-moment')!.textContent).toContain('TODAY · 2:00 PM · 8 MIN');
   });
 
-  it('the next-move card: label, ring, move, intake, two small pills', () => {
+  it('the top shows the date and clock, then the greeting', () => {
+    act(() => root.render(<HomeCinematic {...base()} />));
+    expect(by('home-date-clock')!.textContent).toBe('SAT · DEC 13 · 6:45 AM');
+    expect(host.querySelector('[role="heading"]')!.textContent).toBe('Good morning, Ana.');
+    expect(HOME_HERO_PHOTO_HEIGHT).toBe(600);
+    expect(HOME_RING_SIZE_CARD).toBe(104);
+  });
+
+  it('the weather pill shows only with a reading, switches units, and marks a sample', () => {
+    act(() => root.render(<HomeCinematic {...base()} />));
+    expect(by('home-weather')).toBeNull();
+    const onToggleUnit = vi.fn();
+    act(() => root.render(<HomeCinematic {...base({ weather: { temp: '74°F', rest: 'Austin · Clear', sample: false, onToggleUnit } })} />));
+    expect(by('home-weather')!.textContent).toBe('74°F· Austin · Clear');
+    act(() => by('home-weather-unit')!.click());
+    expect(onToggleUnit).toHaveBeenCalledTimes(1);
+    act(() => root.render(<HomeCinematic {...base({ weather: { temp: '74°F', rest: 'Austin · Clear', sample: true, onToggleUnit } })} />));
+    expect(by('home-weather')!.textContent).toContain('SAMPLE');
+  });
+
+  it('the next-move card: label, ring, move, intake, one log button and no scan pill', () => {
     const p = base();
     act(() => root.render(<HomeCinematic {...p} />));
     const card = by('home-next-move')!;
@@ -81,9 +109,9 @@ describe('Home v7.1', () => {
     expect(card.textContent).toContain('Hydrate: 16 oz now.');
     expect(card.querySelector('[role="progressbar"]')!.getAttribute('aria-label')).toBe("Today's water, 50% of your target");
     act(() => by('home-log')!.click());
-    act(() => by('home-scan')!.click());
     expect(p.onLog).toHaveBeenCalledTimes(1);
-    expect(p.onScan).toHaveBeenCalledTimes(1);
+    expect(by('home-log')!.textContent).toBe('Log water');
+    expect(by('home-scan')).toBeNull();
   });
 
   it('"Why this?" opens the reason, and is absent with no reason', () => {
@@ -96,7 +124,7 @@ describe('Home v7.1', () => {
     expect(by('home-why')).toBeNull();
   });
 
-  it('a busy log pill is disabled and does not fire', () => {
+  it('a busy log button is disabled and does not fire', () => {
     const p = base({ logBusy: true });
     act(() => root.render(<HomeCinematic {...p} />));
     act(() => by('home-log')!.click());
@@ -113,6 +141,51 @@ describe('Home v7.1', () => {
   it('children (Travel, Before/Return) sit below the card', () => {
     act(() => root.render(<HomeCinematic {...base()}><span data-testid="below-child" /></HomeCinematic>));
     expect(by('below-child')).not.toBeNull();
+  });
+});
+
+describe('the opening reveal', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    __resetHomeReveal();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('shows its lines over the hero, hidden from screen readers', () => {
+    act(() =>
+      root.render(
+        <HomeCinematic
+          {...base()}
+          reveal={<HomeDayReveal lines={['Austin · Clear · 74°F', '2 Moments today']} closing="Your day is ready" reduced onDone={vi.fn()} />}
+        />,
+      ),
+    );
+    const cover = by('home-day-reveal')!;
+    expect(cover.textContent).toContain('AUSTIN · CLEAR · 74°F');
+    expect(cover.textContent).toContain('2 MOMENTS TODAY');
+    expect(cover.textContent).toContain('YOUR DAY IS READY');
+    expect(cover.querySelector('[role="button"]')).toBeNull();
+  });
+
+  it('under Reduce Motion it leaves after a short beat, once, and is not pending again', () => {
+    const onDone = vi.fn();
+    expect(homeRevealPending()).toBe(true);
+    act(() => root.render(<HomeDayReveal lines={[]} closing="Ready when you are" reduced onDone={onDone} />));
+    act(() => void vi.advanceTimersByTime(HOME_REVEAL_HOLD_REDUCED_MS - 1));
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(1));
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(homeRevealPending()).toBe(false);
+    act(() => by('home-day-reveal-skip')?.click());
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('a tap ends it early and it holds longer with motion on', () => {
+    const onDone = vi.fn();
+    act(() => root.render(<HomeDayReveal lines={[]} closing="Ready when you are" reduced onDone={onDone} />));
+    act(() => by('home-day-reveal-skip')!.click());
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(HOME_REVEAL_HOLD_MS).toBeGreaterThan(HOME_REVEAL_HOLD_REDUCED_MS);
   });
 });
 

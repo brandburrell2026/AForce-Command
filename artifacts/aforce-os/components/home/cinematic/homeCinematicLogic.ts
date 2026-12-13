@@ -215,3 +215,77 @@ export function homeTravelClock(hhmm: string): string {
   const h = Number(m[1]);
   return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
 }
+
+/** "Sat · Dec 13 · 6:45 AM" — the date and clock line above the greeting. */
+export function homeDateClockLine(now: Date): string {
+  return `${homeDateLine(now)} · ${homeClock(now)}`;
+}
+
+export type HomeTempUnit = 'F' | 'C';
+
+/** The reading Home needs from the city climate service; nothing else is shown. */
+export interface HomeWeatherReading {
+  city: string;
+  tempF: number;
+  condition: 'clear' | 'cloudy' | 'rain' | 'humid' | 'dry' | 'storm';
+  source: 'live' | 'mock';
+}
+
+export interface HomeWeatherModel {
+  /** "74°F" or "23°C". */
+  temp: string;
+  /** "Fort Lauderdale · Clear", or just "Clear" when the city is not known. */
+  rest: string;
+  /** True only when the reading is the demo-build sample, never a live one. */
+  sample: boolean;
+}
+
+const CONDITION_WORD: Record<HomeWeatherReading['condition'], string> = {
+  clear: 'Clear',
+  cloudy: 'Cloudy',
+  rain: 'Rain',
+  humid: 'Humid',
+  dry: 'Dry',
+  storm: 'Storms',
+};
+
+/** The service's stand-in when the place has no name; not a city, so it is not shown. */
+const UNNAMED_PLACE = 'Your area';
+
+/**
+ * The weather pill. Null when there is no reading (location not allowed, no
+ * network): Home then shows no weather at all rather than a guess.
+ */
+export function homeWeather(reading: HomeWeatherReading | null | undefined, unit: HomeTempUnit): HomeWeatherModel | null {
+  if (!reading || !Number.isFinite(reading.tempF)) return null;
+  const temp = unit === 'C' ? `${Math.round(((reading.tempF - 32) * 5) / 9)}°C` : `${Math.round(reading.tempF)}°F`;
+  const city = reading.city && reading.city !== UNNAMED_PLACE ? reading.city : '';
+  const word = CONDITION_WORD[reading.condition] ?? '';
+  return { temp, rest: [city, word].filter(Boolean).join(' · '), sample: reading.source === 'mock' };
+}
+
+/** How many of the member's Moments start on the member's calendar today. */
+export function homeMomentsToday(moments: readonly Pick<Moment, 'startAtIso'>[], now: Date): number {
+  return moments.filter((m) => {
+    const start = new Date(m.startAtIso);
+    return !Number.isNaN(start.getTime()) && sameDay(start, now);
+  }).length;
+}
+
+export interface HomeRevealModel {
+  /** Quiet lines, in order. Each is a fact the app holds; a missing fact has no line. */
+  lines: string[];
+  /** The closing line. */
+  closing: string;
+}
+
+/**
+ * The opening reveal: the weather where it is known, how many Moments start
+ * today, and one closing line. With nothing planned today it says so plainly.
+ */
+export function homeReveal(weather: HomeWeatherModel | null, momentsToday: number): HomeRevealModel {
+  const lines: string[] = [];
+  if (weather) lines.push([weather.rest, weather.temp].filter(Boolean).join(' · '));
+  if (momentsToday > 0) lines.push(momentsToday === 1 ? '1 Moment today' : `${momentsToday} Moments today`);
+  return { lines, closing: momentsToday > 0 ? 'Your day is ready' : 'Ready when you are' };
+}

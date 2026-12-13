@@ -25,6 +25,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'components/oneBreath/OneBreathScreen.tsx': { count: 5, why: 'orb, hold-to-seal fill, progress line, completion mark and rule' },
   'components/oneBreath/MomentPreparationScreen.tsx': { count: 1, why: 'safety line' },
   'components/onboarding/OnboardingV71.tsx': { count: 1, why: 'the "Turning on." orb (v7.1 S7), the same red orb as One Breath' },
+  'components/home/cinematic/HomeDayReveal.tsx': { count: 1, why: 'the orb in the Home opening reveal (app prototype, approved 2026-12-13), the same red orb as One Breath' },
   // Thin rules, progress fills and dots — not buttons
   'components/home/HomeBaselineHero.tsx': { count: 1, why: '2pt rule' },
   'components/hydration/cinematic/HydrationHistory.tsx': { count: 1, why: '5pt Moment mark above a History bar (prototype)' },

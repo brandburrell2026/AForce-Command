@@ -24,10 +24,18 @@ import { readFirstMomentChoice } from '@/services/firstMomentChoice';
 import { firstMomentCard, type FirstMomentChoice } from '@/utils/firstMoment';
 import { homeBeforeCard, homeReturnCard } from './homeMomentCardsLogic';
 import { HomeTravelCard } from './HomeTravelCard';
+import { HomeDayReveal, homeRevealPending } from './HomeDayReveal';
+import { useHomeWeather } from '@/hooks/useHomeWeather';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import {
   HOME_RING_SOURCE,
   homeClock,
+  homeDateClockLine,
   homeGreeting,
+  homeMomentsToday,
+  homeReveal,
+  homeWeather,
+  type HomeTempUnit,
   homeIntakeNote,
   homeIntakeRing,
   homeMomentHero,
@@ -106,6 +114,15 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
     firstMomentAvailable && !props.fixtureMoments
       ? firstMomentCard(firstChoice, { hydrated: store.hydrated, count: store.moments.length })
       : null;
+  // Weather: a reading the member's own location permission already allows,
+  // or nothing. The gallery fixture stays deterministic, so it reads none.
+  const climate = useHomeWeather(!props.fixtureMoments);
+  const [unit, setUnit] = React.useState<HomeTempUnit>('F');
+  const weather = homeWeather(climate, unit);
+  // The opening plays once per app session, over the hero only.
+  const reduced = useReducedMotion();
+  const [revealOpen, setRevealOpen] = React.useState(() => !props.fixtureMoments && homeRevealPending());
+  const reveal = homeReveal(weather, homeMomentsToday(allMoments, props.now));
   const source =
     props.sourceLabel && props.sourceFetchedAtMs
       ? `${props.sourceLabel} · ${homeClock(new Date(props.sourceFetchedAtMs))}`
@@ -113,7 +130,14 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
 
   return (
     <HomeCinematic
+      dateClock={homeDateClockLine(props.now)}
       greeting={homeGreeting(props.now, props.firstName)}
+      weather={weather ? { ...weather, onToggleUnit: () => setUnit((u) => (u === 'F' ? 'C' : 'F')) } : undefined}
+      reveal={
+        revealOpen ? (
+          <HomeDayReveal lines={reveal.lines} closing={reveal.closing} reduced={reduced} onDone={() => setRevealOpen(false)} />
+        ) : undefined
+      }
       profileEntry={props.profileEntry}
       profileTip={props.profileTip}
       // The Moment's World photograph: internal builds only, else no photo.
@@ -132,8 +156,6 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
       logLabel={props.logLabel}
       onLog={props.onLog}
       logBusy={props.logBusy}
-      scanLabel={t('hydration.v2.scan_a_drink')}
-      onScan={() => router.push('/scan')}
       why={props.why}
       sourceLine={source}
       notice={props.notice}

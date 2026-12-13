@@ -2,14 +2,17 @@
  * HomeCinematic — Home, in the Founder demo v7.1 layout (docs/visual-parity/v7-1,
  * slice S1; earlier: App Spec v1.8.2 Part 2 · Home and "Every tab, one system.").
  *
- *   Top row     the N–И mark and the greeting on one line; the Profile chip
- *               on the right, with its one-time tip under it.
+ *   Top         the date and clock, the greeting, and the weather where a
+ *               reading exists; the Profile chip on the right, with its
+ *               one-time tip under it. (Layout from the "Every tab, one
+ *               system." app prototype, Dec 2026; founder approval 2026-12-13.)
  *   Hero        the next Moment over its World photograph: a mono "when ·
- *               how long" line, the Moment's name, its status, and one pill
- *               button that names what it opens.
+ *               how long" line, the Moment's name and its status. The whole
+ *               block is one button.
  *   Next move   one panel card: "Your next move", the ring, the engine's next
- *               move, today's intake, two small pills (log, scan), "Why this?"
+ *               move, today's intake, one full-width log button, "Why this?"
  *               and the data source.
+ *   Reveal      an optional once-per-session opening over the hero.
  *   Below       cards the container passes (Travel, Before/Return, offline).
  *
  * Presentation only. Every string and number arrives as a prop from the
@@ -28,15 +31,19 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { WorldPhotoImage } from '@/components/world/WorldPhoto';
-import { AFMark } from '@/components/ui/AFMark';
 import { af, afLayout, withAlpha, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
 import { HomeHydroRing } from './HomeHydroRing';
 
-export const HOME_HERO_PHOTO_HEIGHT = 500;
+export const HOME_HERO_PHOTO_HEIGHT = 600;
+export const HOME_RING_SIZE_CARD = 104;
 export const HOME_PANEL_OVERLAP = 28;
 
 export interface HomeCinematicProps {
+  /** "Sat · Dec 13 · 6:45 AM". */
+  dateClock: string;
   greeting: string;
+  /** The weather pill; absent when there is no reading. `sample` marks a demo-build reading. */
+  weather?: { temp: string; rest: string; sample: boolean; onToggleUnit: () => void };
   /** The Profile chip that opens Profile. */
   profileEntry?: React.ReactNode;
   /** The one-time note under the chip ("Your profile lives here."). */
@@ -45,6 +52,7 @@ export interface HomeCinematicProps {
   momentEyebrow: string;
   momentTitle: string;
   momentStatus: string;
+  /** What the hero opens, for screen readers ("Prepare it"). */
   momentActionLabel: string;
   onPressMoment: () => void;
   photo?: ImageSourcePropType;
@@ -59,8 +67,6 @@ export interface HomeCinematicProps {
   logLabel: string;
   onLog: () => void;
   logBusy?: boolean;
-  scanLabel: string;
-  onScan: () => void;
 
   /** The reason for the next move; the "Why this?" link shows and hides it. */
   why?: string;
@@ -68,6 +74,9 @@ export interface HomeCinematicProps {
   sourceLine?: string;
   /** e.g. the last-known-delivery notice. */
   notice?: string;
+
+  /** The once-per-session opening, drawn over the hero. */
+  reveal?: React.ReactNode;
 
   /** Cards and banners the container keeps below the panel. */
   children?: React.ReactNode;
@@ -80,11 +89,28 @@ export function HomeCinematic(props: HomeCinematicProps) {
   const heroContent = (
     <>
       <View style={styles.topRow}>
-        <View style={styles.greetRow}>
-          <AFMark size={16} decorative />
-          <Text accessibilityRole="header" style={styles.greeting} numberOfLines={1}>
+        <View style={styles.topText}>
+          <Text style={styles.dateClock} numberOfLines={1} testID="home-date-clock">
+            {props.dateClock.toUpperCase()}
+          </Text>
+          <Text accessibilityRole="header" style={styles.greeting} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
             {props.greeting}
           </Text>
+          {props.weather ? (
+            <View style={styles.weather} testID="home-weather">
+              <Pressable
+                onPress={props.weather.onToggleUnit}
+                accessibilityRole="button"
+                accessibilityLabel={`${props.weather.temp}. Switch units`}
+                hitSlop={12}
+                testID="home-weather-unit"
+              >
+                <Text style={styles.weatherTemp}>{props.weather.temp}</Text>
+              </Pressable>
+              {props.weather.rest ? <Text style={styles.weatherRest} numberOfLines={1}>{`· ${props.weather.rest}`}</Text> : null}
+              {props.weather.sample ? <Text style={styles.weatherSample}>SAMPLE</Text> : null}
+            </View>
+          ) : null}
         </View>
         {props.profileEntry}
         {props.profileTip ? (
@@ -94,22 +120,21 @@ export function HomeCinematic(props: HomeCinematicProps) {
         ) : null}
       </View>
 
-      <View style={[styles.moment, hasPhoto && styles.momentOnPhoto]} testID="home-next-moment">
-        <Text style={styles.eyebrowBright}>{props.momentEyebrow.toUpperCase()}</Text>
-        <Text style={styles.momentTitle} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
-          {props.momentTitle}
-        </Text>
-        <Text style={styles.momentStatus}>{props.momentStatus}</Text>
-        <Pressable
-          onPress={props.onPressMoment}
-          accessibilityRole="button"
-          accessibilityLabel={`${props.momentActionLabel}. ${props.momentTitle}`}
-          style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
-          testID="home-moment-action"
-        >
-          <Text style={styles.primaryLabel}>{props.momentActionLabel}</Text>
-        </Pressable>
-      </View>
+      <Pressable
+        onPress={props.onPressMoment}
+        accessibilityRole="button"
+        accessibilityLabel={`${props.momentActionLabel}. ${props.momentTitle}`}
+        style={({ pressed }) => [styles.moment, hasPhoto && styles.momentOnPhoto, pressed && styles.pressed]}
+        testID="home-moment-action"
+      >
+        <View testID="home-next-moment">
+          <Text style={styles.eyebrowBright}>{props.momentEyebrow.toUpperCase()}</Text>
+          <Text style={styles.momentTitle} numberOfLines={3} maxFontSizeMultiplier={AF_MAX_DISPLAY_FONT_SCALE}>
+            {props.momentTitle}
+          </Text>
+          <Text style={styles.momentStatus}>{`${props.momentStatus} →`}</Text>
+        </View>
+      </Pressable>
     </>
   );
 
@@ -127,9 +152,13 @@ export function HomeCinematic(props: HomeCinematicProps) {
             style={StyleSheet.absoluteFill}
           />
           {heroContent}
+          {props.reveal}
         </View>
       ) : (
-        <View style={styles.heroPlain}>{heroContent}</View>
+        <View style={styles.heroPlain}>
+          {heroContent}
+          {props.reveal}
+        </View>
       )}
 
       <View
@@ -144,7 +173,7 @@ export function HomeCinematic(props: HomeCinematicProps) {
 
         <View style={styles.moveRow}>
           <HomeHydroRing
-            compact
+            size={HOME_RING_SIZE_CARD}
             progress={props.ring.progress}
             value={props.ring.value}
             label={props.ring.label}
@@ -156,30 +185,17 @@ export function HomeCinematic(props: HomeCinematicProps) {
           </View>
         </View>
 
-        <View style={styles.actions}>
-          <Pressable
-            onPress={props.onLog}
-            disabled={props.logBusy}
-            accessibilityRole="button"
-            accessibilityLabel={props.logLabel}
-            accessibilityState={{ disabled: Boolean(props.logBusy), busy: Boolean(props.logBusy) }}
-            hitSlop={{ top: 4, bottom: 4 }}
-            style={({ pressed }) => [styles.small, (pressed || props.logBusy) && styles.pressed]}
-            testID="home-log"
-          >
-            <Text style={styles.smallLabel}>{props.logLabel}</Text>
-          </Pressable>
-          <Pressable
-            onPress={props.onScan}
-            accessibilityRole="button"
-            accessibilityLabel={props.scanLabel}
-            hitSlop={{ top: 4, bottom: 4 }}
-            style={({ pressed }) => [styles.small, pressed && styles.pressed]}
-            testID="home-scan"
-          >
-            <Text style={styles.smallLabel}>Scan</Text>
-          </Pressable>
-        </View>
+        <Pressable
+          onPress={props.onLog}
+          disabled={props.logBusy}
+          accessibilityRole="button"
+          accessibilityLabel={props.logLabel}
+          accessibilityState={{ disabled: Boolean(props.logBusy), busy: Boolean(props.logBusy) }}
+          style={({ pressed }) => [styles.log, (pressed || props.logBusy) && styles.pressed]}
+          testID="home-log"
+        >
+          <Text style={styles.logLabel}>{props.logLabel}</Text>
+        </Pressable>
 
         {props.why || props.sourceLine ? (
           <View style={styles.footRow}>
@@ -226,9 +242,28 @@ const styles = StyleSheet.create({
   },
   heroPlain: { paddingTop: 8, gap: 44, paddingBottom: 24 },
   // The tip hangs under the chip, over the photograph, without moving the hero.
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, zIndex: 2 },
-  greetRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
-  greeting: { fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 17, color: withAlpha(af.textPrimary, 0.8), flexShrink: 1 },
+  topRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, zIndex: 2 },
+  topText: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  dateClock: { fontFamily: MONO, fontSize: 11, lineHeight: 14, letterSpacing: 1.3, color: withAlpha(af.textPrimary, 0.9) },
+  greeting: { fontFamily: 'Inter_600SemiBold', fontSize: 23, lineHeight: 26, letterSpacing: -0.46, color: af.textPrimary, marginTop: 6 },
+  // The weather pill: dark glass with a hairline, as in the prototype.
+  weather: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: '100%',
+    marginTop: 10,
+    paddingVertical: 7,
+    paddingLeft: 12,
+    paddingRight: 12,
+    borderRadius: 999,
+    backgroundColor: withAlpha(af.canvas, 0.42),
+    borderWidth: 1,
+    borderColor: withAlpha(af.textPrimary, 0.12),
+  },
+  weatherTemp: { fontFamily: 'Inter_600SemiBold', fontSize: 13, lineHeight: 17, color: af.textPrimary },
+  weatherRest: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 17, color: withAlpha(af.textPrimary, 0.94), flexShrink: 1 },
+  weatherSample: { fontFamily: 'IBMPlexMono_600SemiBold', fontSize: 9.5, letterSpacing: 1.1, color: af.textSecondary },
   tip: { position: 'absolute', top: 56, right: 0 },
   eyebrow: { fontFamily: MONO, fontSize: 10.5, letterSpacing: 1.5, color: af.textTertiary },
   // The prototype sets hero eyebrows a shade brighter than muted so they hold on a photo.
@@ -237,24 +272,13 @@ const styles = StyleSheet.create({
   momentOnPhoto: { paddingBottom: HOME_PANEL_OVERLAP + 20 },
   momentTitle: {
     fontFamily: 'Inter_600SemiBold',
-    fontSize: 33,
-    lineHeight: 36,
-    letterSpacing: -1.3,
+    fontSize: 44,
+    lineHeight: 45,
+    letterSpacing: -1.1,
     color: af.textPrimary,
-    marginTop: 12,
+    marginTop: 10,
   },
-  momentStatus: { fontFamily: 'Inter_400Regular', fontSize: 16, lineHeight: 22, color: withAlpha(af.textPrimary, 0.84), marginTop: 8 },
-  primary: {
-    alignSelf: 'flex-start',
-    minHeight: 52,
-    borderRadius: afLayout.radiusButton,
-    backgroundColor: af.primaryFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    marginTop: 22,
-  },
-  primaryLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 16, letterSpacing: -0.16, color: af.onPrimaryFill },
+  momentStatus: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, color: withAlpha(af.textPrimary, 0.9), marginTop: 8 },
   pressed: { opacity: 0.72 },
 
   panel: {
@@ -262,28 +286,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: af.border,
     borderRadius: afLayout.radiusPanel,
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    gap: 14,
+    paddingVertical: 22,
+    paddingHorizontal: 20,
+    gap: 18,
     marginBottom: 12,
   },
   panelHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  moveRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  moveText: { flex: 1, gap: 4 },
-  moveTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 21, lineHeight: 24, letterSpacing: -0.5, color: af.textPrimary },
-  note: { fontFamily: 'Inter_400Regular', fontSize: 12.5, lineHeight: 18, color: af.textSecondary },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  // v7.1 small ghost pill: 40pt + 4pt slop each side = a 48pt target.
-  small: {
-    minHeight: 40,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: af.border,
+  moveRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  moveText: { flex: 1, gap: 6 },
+  moveTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 23, lineHeight: 26, letterSpacing: -0.46, color: af.textPrimary },
+  note: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, color: af.textSecondary },
+  // The one action: full width, warm white with black text.
+  log: {
+    minHeight: 52,
+    borderRadius: 999,
+    backgroundColor: af.primaryFill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 24,
   },
-  smallLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14, letterSpacing: -0.14, color: af.textPrimary },
+  logLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 15, letterSpacing: -0.15, color: af.onPrimaryFill },
   footRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   whyHit: { minHeight: 28, justifyContent: 'center' },
   why: { fontFamily: 'Inter_500Medium', fontSize: 14, color: af.textSecondary, textDecorationLine: 'underline' },
