@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { TWIN, twinBuildAt, twinFlashAt, twinProfile, twinRows } from '../hydroscan/twin';
 import { DROP, dropCloseAt, dropFallAt, dropLevelAt, dropLevelOf, dropScoreAt } from '../hydroscan/dropTimeline';
 import { applyInternalTestflightOverlay, HYDROSCAN_FILM_BUILD_FLAGS } from '../../featureFlags/internalTestflightOverlay';
 import { DEFAULT_FLAGS, hydroscanLabelReaderAvailable, smartCaptureAvailable } from '../../featureFlags/flags';
@@ -98,5 +99,39 @@ describe('Scan in the beta build', () => {
   it('the variable is read literally and does not follow the internal switch', () => {
     const caps = read('featureFlags/buildCapabilities.ts');
     expect(caps).toContain("return process.env['EXPO_PUBLIC_CAP_HYDROSCAN_FILM'] === 'true';");
+  });
+});
+
+describe('The twin on the camera (second slice, 2026-12-13)', () => {
+  const twin = read('components/scan/hydroscan/HydroScanTwin.tsx');
+  const logic = read('utils/hydroscan/twin.ts').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  const reader = read('components/scan/hydroscan/HydroScanLabelReader.tsx');
+  it('builds over 0.7 s, whole at once under Reduce Motion', () => {
+    expect(twinBuildAt(0, false)).toBe(0);
+    expect(twinBuildAt(TWIN.build / 2, false)).toBeCloseTo(0.5, 5);
+    expect(twinBuildAt(5, false)).toBe(1);
+    expect(twinBuildAt(0, true)).toBe(1);
+  });
+  it('pulses once at lock and never before it', () => {
+    expect(twinFlashAt(1, -1, false)).toBe(0);
+    expect(twinFlashAt(0.5, 1, false)).toBe(0);
+    expect(twinFlashAt(1, 1, false)).toBe(1);
+    expect(twinFlashAt(1 + TWIN.flash, 1, false)).toBe(0);
+    expect(twinFlashAt(1, 1, true)).toBe(0);
+  });
+  it('the point count is bounded for slow phones', () => {
+    expect(twinRows(40)).toBe(TWIN.minRows);
+    expect(twinRows(2000)).toBe(TWIN.maxRows);
+    expect((TWIN.maxRows + 1) * TWIN.meridians).toBeLessThanOrEqual(1000);
+    for (const t of [0, 0.5, 1]) expect(twinProfile(t)).toBeLessThanOrEqual(1);
+  });
+  it('it is drawn only where the reader found the drink, in Drink mode', () => {
+    expect(reader).toContain("<HydroScanTwin box={mode === 'drink' && seen ? seen.box : null} area={area} locked={locked} reduced={reducedMotion} />");
+    expect(twin).toContain('if (!seen || area.width <= 0 || area.height <= 0) return null;');
+  });
+  it('it claims no liquid, level, container shape or score, and has no red', () => {
+    for (const s of [twin.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), logic]) {
+      expect(s).not.toMatch(/liquid|level|meniscus|bottle|mug|shaker|score|HydroState|af\.red|#[0-9a-fA-F]{6}/i);
+    }
   });
 });
