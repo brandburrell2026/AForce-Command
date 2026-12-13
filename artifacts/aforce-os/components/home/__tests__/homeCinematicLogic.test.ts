@@ -292,3 +292,56 @@ describe('the top of Home, from the app prototype (2026-12-13)', () => {
     expect(service).not.toContain('requestForegroundPermissionsAsync');
   });
 });
+
+describe('the second Home slice (app prototype, 2026-12-13)', () => {
+  const at = (h: number) => new Date(2026, 11, 12, h, 0);
+  it('the sky follows the clock and a real reading only', async () => {
+    const { homeSkyMode, HOME_SKY_TINT } = await import('../cinematic/homeCinematicLogic');
+    expect(homeSkyMode(at(7))).toBe('sun');
+    expect(homeSkyMode(at(13))).toBe('sun');
+    expect(homeSkyMode(at(18))).toBe('dusk');
+    expect(homeSkyMode(at(22))).toBe('night');
+    expect(homeSkyMode(at(3))).toBe('night');
+    expect(homeSkyMode(at(13), { condition: 'clear', tempF: 95 })).toBe('heat');
+    expect(homeSkyMode(at(8), { condition: 'clear', tempF: 95 })).toBe('sun');
+    expect(homeSkyMode(at(13), { condition: 'cloudy', tempF: 60 })).toBe('cloud');
+    expect(homeSkyMode(at(22), { condition: 'storm', tempF: 60 })).toBe('rain');
+    expect(homeSkyMode(at(13), { condition: 'rain', tempF: 95 })).toBe('rain');
+    expect(Object.keys(HOME_SKY_TINT).sort()).toEqual(['cloud', 'dusk', 'heat', 'night', 'rain', 'sun']);
+  });
+  it('the body card lists only readings that exist, and none means no rows', async () => {
+    const { homeBodyRows, homeBodySource } = await import('../cinematic/homeCinematicLogic');
+    expect(homeBodyRows({})).toEqual([]);
+    expect(homeBodyRows({ sleepHours: null, restingHeartRate: 0, hrvMs: Number.NaN, stepsToday: -4 })).toEqual([]);
+    expect(homeBodyRows({ sleepHours: 5.7, restingHeartRate: 58.4, hrvMs: 47.6, stepsToday: 9410 })).toEqual([
+      { key: 'sleep', name: 'Sleep last night', value: '5h 42m' },
+      { key: 'heart', name: 'Resting heart rate', value: '58 bpm' },
+      { key: 'hrv', name: 'Heart rate variability', value: '48 ms' },
+      { key: 'steps', name: 'Steps today', value: '9,410' },
+    ]);
+    expect(homeBodySource(undefined, 1)).toBe('');
+    expect(homeBodySource('Apple Health', null)).toBe('Apple Health');
+    expect(homeBodySource('Apple Health', new Date(2026, 11, 12, 6, 42).getTime())).toBe('Apple Health · synced 6:42 AM');
+  });
+  it('the Scan row offers only scans the build has', async () => {
+    const { homeScanTiles, HOME_WEEK_CARD } = await import('../cinematic/homeCinematicLogic');
+    expect(homeScanTiles({ skin: false }).map((t) => [t.key, t.route])).toEqual([['scan', '/scan']]);
+    expect(homeScanTiles({ skin: true }).map((t) => [t.key, t.route])).toEqual([['skin', '/skinia'], ['scan', '/scan']]);
+    expect(JSON.stringify(HOME_WEEK_CARD)).not.toMatch(/Replay|one minute|Eye|Lab/);
+  });
+  it('the new cards carry no sample data, no baseline claims and no status colour', () => {
+    const { readFileSync } = require('node:fs') as typeof import('node:fs');
+    const { join } = require('node:path') as typeof import('node:path');
+    const dir = join(__dirname, '..', 'cinematic');
+    const cards = readFileSync(join(dir, 'HomeBelowCards.tsx'), 'utf8');
+    const logic = readFileSync(join(dir, 'homeCinematicLogic.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    expect(cards + logic).not.toMatch(/SAMPLE DATA|Short night|steady heart|your usual|Eye Check|Lab history/i);
+    expect(cards).not.toMatch(/af\.(red|green|amber|cyan)\b/);
+    const container = readFileSync(join(dir, 'HomeCinematicContainer.tsx'), 'utf8');
+    expect(container).toContain("router.push('/weekly-report')");
+    expect(container).toContain('props.weekAvailable ?');
+    expect(container).toContain('hasHeroPhoto && !props.fixtureMoments ? <HomeSky');
+    // The weekly card borrows no other screen's photograph (Brandon, 2026-11-19).
+    expect(container).not.toContain('REPLAY_SCENE');
+  });
+});

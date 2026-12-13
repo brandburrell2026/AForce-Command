@@ -8,6 +8,7 @@
  * either prototype's sample data.
  */
 import type { Moment } from '@/types/moments';
+import { afSky } from '@/theme/afTokens';
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEKDAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -289,3 +290,87 @@ export function homeReveal(weather: HomeWeatherModel | null, momentsToday: numbe
   if (momentsToday > 0) lines.push(momentsToday === 1 ? '1 Moment today' : `${momentsToday} Moments today`);
   return { lines, closing: momentsToday > 0 ? 'Your day is ready' : 'Ready when you are' };
 }
+
+// ── The second Home slice (app prototype, approved 2026-12-13) ──────────────
+
+/** What the sky over the hero photograph is doing. */
+export type HomeSkyMode = 'sun' | 'heat' | 'rain' | 'dusk' | 'night' | 'cloud';
+
+/**
+ * The sky follows facts only: a real rain or cloud reading, a real hot
+ * reading at midday, and otherwise the member's own clock. With no weather
+ * reading it is the time of day alone.
+ */
+export function homeSkyMode(now: Date, reading?: Pick<HomeWeatherReading, 'condition' | 'tempF'> | null): HomeSkyMode {
+  const h = now.getHours();
+  if (reading && (reading.condition === 'rain' || reading.condition === 'storm')) return 'rain';
+  if (h >= 20 || h < 5) return 'night';
+  if (h >= 17) return 'dusk';
+  if (reading?.condition === 'cloudy') return 'cloud';
+  if (reading && Number.isFinite(reading.tempF) && reading.tempF >= 90 && h >= 10) return 'heat';
+  return 'sun';
+}
+
+/** The colour wash over the photograph, from the sky tokens: [top colour, clear colour, where it clears (0–1)]. */
+export const HOME_SKY_TINT: Record<HomeSkyMode, readonly [string, string, number]> = afSky.tint;
+
+export interface HomeBodyInput {
+  /** Hours asleep last night, from the connected source. */
+  sleepHours?: number | null;
+  restingHeartRate?: number | null;
+  hrvMs?: number | null;
+  stepsToday?: number | null;
+}
+
+export interface HomeBodyRow {
+  key: 'sleep' | 'heart' | 'hrv' | 'steps';
+  name: string;
+  value: string;
+}
+
+const positive = (n: number | null | undefined): n is number => n != null && Number.isFinite(n) && n > 0;
+
+/**
+ * The readings on "Your body · now": only the ones the connected source
+ * really reported. No reading, no row; no rows, no card. Nothing is compared
+ * with a "usual", because the app holds no personal baseline.
+ */
+export function homeBodyRows(input: HomeBodyInput): HomeBodyRow[] {
+  const rows: HomeBodyRow[] = [];
+  if (positive(input.sleepHours)) {
+    const total = Math.round(input.sleepHours * 60);
+    rows.push({ key: 'sleep', name: 'Sleep last night', value: `${Math.floor(total / 60)}h ${String(total % 60).padStart(2, '0')}m` });
+  }
+  if (positive(input.restingHeartRate)) rows.push({ key: 'heart', name: 'Resting heart rate', value: `${Math.round(input.restingHeartRate)} bpm` });
+  if (positive(input.hrvMs)) rows.push({ key: 'hrv', name: 'Heart rate variability', value: `${Math.round(input.hrvMs)} ms` });
+  if (positive(input.stepsToday)) rows.push({ key: 'steps', name: 'Steps today', value: Math.round(input.stepsToday).toLocaleString('en-US') });
+  return rows;
+}
+
+/** "Apple Health · synced 6:42 AM", or just the source, or nothing. */
+export function homeBodySource(label: string | undefined, fetchedAtMs: number | null | undefined): string {
+  if (!label) return '';
+  return fetchedAtMs ? `${label} · synced ${homeClock(new Date(fetchedAtMs))}` : label;
+}
+
+export interface HomeScanTile {
+  key: 'scan' | 'skin';
+  title: string;
+  detail: string;
+  icon: string;
+  route: '/scan' | '/skinia';
+}
+
+/** The Scan row: only scans this build really has. */
+export function homeScanTiles(opts: { skin: boolean }): HomeScanTile[] {
+  const tiles: HomeScanTile[] = [{ key: 'scan', title: 'HydroScan', detail: 'Scan a drink', icon: 'camera', route: '/scan' }];
+  if (opts.skin) tiles.unshift({ key: 'skin', title: 'Skin check', detail: 'Skin Intelligence', icon: 'smile', route: '/skinia' });
+  return tiles;
+}
+
+/** The weekly card. It opens the weekly report; it is not a slideshow and does not say it is. */
+export const HOME_WEEK_CARD = {
+  eyebrow: 'Your week',
+  title: 'Your week, in one report.',
+  detail: 'What improved, what needs attention, next week',
+} as const;

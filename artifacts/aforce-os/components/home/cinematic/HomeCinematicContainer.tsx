@@ -8,6 +8,7 @@
  * Home screen's existing open-only picker.
  */
 import React from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useMomentsData } from '@/components/moments/useMomentsData';
@@ -25,6 +26,8 @@ import { firstMomentCard, type FirstMomentChoice } from '@/utils/firstMoment';
 import { homeBeforeCard, homeReturnCard } from './homeMomentCardsLogic';
 import { HomeTravelCard } from './HomeTravelCard';
 import { HomeDayReveal, homeRevealPending } from './HomeDayReveal';
+import { HomeSky } from './HomeSky';
+import { HomeBodyCard, HomeScanRow, HomeWeekCard } from './HomeBelowCards';
 import { useHomeWeather } from '@/hooks/useHomeWeather';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import {
@@ -35,6 +38,12 @@ import {
   homeMomentsToday,
   homeReveal,
   homeWeather,
+  homeBodyRows,
+  homeBodySource,
+  homeScanTiles,
+  homeSkyMode,
+  HOME_WEEK_CARD,
+  type HomeBodyInput,
   type HomeTempUnit,
   homeIntakeNote,
   homeIntakeRing,
@@ -65,6 +74,12 @@ export interface HomeCinematicContainerProps {
   logLabel: string;
   onLog: () => void;
   logBusy?: boolean;
+  /** Readings a connected health source reported; absent ones draw no row. */
+  body?: HomeBodyInput;
+  /** Whether this build opens Skin Intelligence. */
+  skinAvailable?: boolean;
+  /** Whether this build has the weekly report. */
+  weekAvailable?: boolean;
   fixtureMoments?: Moment[];
   fixtureNowIso?: string;
   children?: React.ReactNode;
@@ -123,6 +138,8 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
   const reduced = useReducedMotion();
   const [revealOpen, setRevealOpen] = React.useState(() => !props.fixtureMoments && homeRevealPending());
   const reveal = homeReveal(weather, homeMomentsToday(allMoments, props.now));
+  const hasHeroPhoto = worldPhotoForMoment(next) != null;
+  const bodyRows = homeBodyRows(props.body ?? {});
   const source =
     props.sourceLabel && props.sourceFetchedAtMs
       ? `${props.sourceLabel} · ${homeClock(new Date(props.sourceFetchedAtMs))}`
@@ -142,6 +159,7 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
       profileTip={props.profileTip}
       // The Moment's World photograph: internal builds only, else no photo.
       photo={worldPhotoForMoment(next)}
+      sky={hasHeroPhoto && !props.fixtureMoments ? <HomeSky mode={homeSkyMode(props.now, climate)} reduced={reduced} /> : undefined}
       momentEyebrow={hero.eyebrow}
       momentTitle={hero.title}
       momentStatus={hero.status}
@@ -175,6 +193,15 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
         beforePhoto={cardPhoto(beforeCard?.momentId)}
         backPhoto={cardPhoto(returnCard?.momentId)}
       />
+      <HomeBodyCard rows={bodyRows} source={homeBodySource(props.sourceLabel, props.sourceFetchedAtMs)} />
+      <View style={{ marginTop: 18 }}>
+        <HomeScanRow tiles={homeScanTiles({ skin: props.skinAvailable === true })} onOpen={(tile) => router.push(tile.route)} />
+      </View>
+      {props.weekAvailable ? (
+        <View style={{ marginTop: 18 }}>
+          <HomeWeekCard {...HOME_WEEK_CARD} onOpen={() => router.push('/weekly-report')} />
+        </View>
+      ) : null}
       {props.children}
     </HomeCinematic>
   );

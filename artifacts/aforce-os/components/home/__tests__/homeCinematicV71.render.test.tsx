@@ -16,6 +16,8 @@ vi.mock('react-native-svg', () => ({
   Circle: () => <circle />,
   Line: () => <line />,
 }));
+vi.mock('@/components/world/WorldPhoto', () => ({ WorldPhotoImage: () => <i data-testid="photo" /> }));
+vi.mock('@/components/Icon', () => ({ Icon: () => <i data-testid="icon" /> }));
 const store = new Map<string, string>();
 vi.mock('@/services/scopedStorage', () => ({
   scopedStorage: {
@@ -32,6 +34,7 @@ import {
   __resetHomeReveal,
   homeRevealPending,
 } from '../cinematic/HomeDayReveal';
+import { HomeBodyCard, HomeScanRow, HomeWeekCard } from '../cinematic/HomeBelowCards';
 import { HOME_PROFILE_TIP_KEY, markHomeProfileTipSeen, readHomeProfileTipSeen } from '@/services/homeProfileTip';
 import { scopedStorage } from '@/services/scopedStorage';
 
@@ -141,6 +144,52 @@ describe('Home v7.1', () => {
   it('children (Travel, Before/Return) sit below the card', () => {
     act(() => root.render(<HomeCinematic {...base()}><span data-testid="below-child" /></HomeCinematic>));
     expect(by('below-child')).not.toBeNull();
+  });
+});
+
+describe('the cards under the panel', () => {
+  it('the body card shows each reading and its source, and nothing with no readings', () => {
+    act(() => root.render(<HomeBodyCard rows={[]} source="Apple Health" />));
+    expect(by('home-body-card')).toBeNull();
+    act(() =>
+      root.render(
+        <HomeBodyCard
+          rows={[{ key: 'sleep', name: 'Sleep last night', value: '5h 42m' }, { key: 'heart', name: 'Resting heart rate', value: '58 bpm' }]}
+          source="Apple Health · synced 6:42 AM"
+        />,
+      ),
+    );
+    expect(by('home-body-card')!.textContent).toContain('YOUR BODY · NOW');
+    expect(by('home-body-sleep')!.textContent).toBe('Sleep last night5h 42m');
+    expect(by('home-body-heart')!.getAttribute('aria-label')).toBe('Resting heart rate, 58 bpm');
+    expect(by('home-body-source')!.textContent).toBe('Apple Health · synced 6:42 AM');
+  });
+
+  it('a Scan tile opens its own scan, once', () => {
+    const onOpen = vi.fn();
+    const tiles = [{ key: 'scan' as const, title: 'HydroScan', detail: 'Scan a drink', icon: 'camera', route: '/scan' as const }];
+    act(() => root.render(<HomeScanRow tiles={tiles} onOpen={onOpen} />));
+    expect(by('home-scan-skin')).toBeNull();
+    act(() => by('home-scan-scan')!.click());
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledWith(tiles[0]);
+    act(() => root.render(<HomeScanRow tiles={[]} onOpen={onOpen} />));
+    expect(by('home-scan-row')).toBeNull();
+  });
+
+  it('the weekly card names the report and opens it', () => {
+    const onOpen = vi.fn();
+    act(() => root.render(<HomeWeekCard eyebrow="Your week" title="Your week, in one report." detail="What improved" onOpen={onOpen} />));
+    expect(by('home-week-card')!.textContent).toBe('YOUR WEEKYour week, in one report.What improved →');
+    act(() => by('home-week-card')!.click());
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('the sky sits in the hero only when a photograph is there', () => {
+    act(() => root.render(<HomeCinematic {...base({ sky: <span data-testid="sky" /> })} />));
+    expect(by('sky')).toBeNull();
+    act(() => root.render(<HomeCinematic {...base({ sky: <span data-testid="sky" />, photo: 1 })} />));
+    expect(by('home-hero-photo')!.querySelector('[data-testid="sky"]')).not.toBeNull();
   });
 });
 

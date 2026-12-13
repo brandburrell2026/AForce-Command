@@ -75,6 +75,8 @@ export interface HomeCinematicProps {
   /** e.g. the last-known-delivery notice. */
   notice?: string;
 
+  /** The sky over the photograph (tint and moving layer). Drawn only with a photograph. */
+  sky?: React.ReactNode;
   /** The once-per-session opening, drawn over the hero. */
   reveal?: React.ReactNode;
 
@@ -143,6 +145,7 @@ export function HomeCinematic(props: HomeCinematicProps) {
       {hasPhoto ? (
         <View style={styles.heroPhoto} testID="home-hero-photo">
           <WorldPhotoImage source={props.photo!} style={StyleSheet.absoluteFill} />
+          {props.sky}
           <LinearGradient
             pointerEvents="none"
             // v7.1: the photograph stays visible down to the button; the

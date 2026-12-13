@@ -244,8 +244,17 @@ export function EditorialHomeScreen({
       freshestFetchedAtMs: freshestBiometricsFetchedAt(userState.appleHealth, userState.biometrics),
       now,
     });
+    const rhr = explainFieldArbitration(userState.biometrics, 'restingHeartRate', now).winner;
+    const steps = explainFieldArbitration(userState.biometrics, 'stepsToday', now).winner;
     return {
       chip,
+      // The raw readings for Home's "Your body · now" card; null when no source reported one.
+      body: {
+        sleepHours: sleep ? (sleep.value as number) : null,
+        restingHeartRate: rhr ? (rhr.value as number) : null,
+        hrvMs: hrv ? (hrv.value as number) : null,
+        stepsToday: steps ? (steps.value as number) : null,
+      },
       sleepText: formatSleepHours(sleep ? (sleep.value as number) : null),
       hrvText: formatHrvMs(hrv ? (hrv.value as number) : null),
       hydrationText: formatHydrationPct(userState.unitsConsumedToday, userState.dailyTarget),
@@ -342,6 +351,9 @@ export function EditorialHomeScreen({
                   lastLoggedAt={intakeEventCount > 0 ? new Date(userState.lastIntakeTime) : null}
                   sourceLabel={signalData.chip?.label}
                   sourceFetchedAtMs={freshestFetchedAtMs}
+                  body={signalData.body}
+                  skinAvailable={flags.advanced_visual_intelligence_enabled}
+                  weekAvailable={flags.spec_weekly_report}
                   notice={lastRefreshStale ? t('home.v2.stale_notice') : undefined}
                   logLabel={t('home.v2.log_water')}
                   onLog={openWaterPicker}
