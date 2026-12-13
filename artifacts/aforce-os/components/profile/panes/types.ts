@@ -45,6 +45,8 @@ export interface ProfilePaneCtx {
   t: T;
   router: Router;
   flags: FeatureFlags;
+  /** Internal builds only: achievements, referral tier and leaderboard. */
+  internalSurfaces: boolean;
   userState: UserState;
   // ── performance ─────────────────────────────────────────────────────
   profileIdentity: ReturnType<typeof useProfileIdentitySlice>;
