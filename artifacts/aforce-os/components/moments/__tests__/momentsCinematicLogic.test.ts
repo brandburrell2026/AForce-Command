@@ -180,7 +180,7 @@ describe('where a tapped Moment opens (2026-12-13)', () => {
     expect(tab).toContain('onPressRow={(id) => router.push(momentHref(id, listed.find((m) => m.id === id), remembersOn) as never)}');
     expect(home).toContain('onOpen={(id) => router.push(openMoment(id) as never)}');
     expect(home).toContain('momentHref(id, allMoments.find((m) => m.id === id) ?? data.momentById(id), oneBreathPlanning)');
-    expect(calendar).toContain('momentHref(r.id, moments.find((m) => m.id === r.id), preparationPreviewEnabled())');
+    expect(calendar).toContain('momentHref(r.id, listed.find((m) => m.id === r.id), preparationPreviewEnabled())');
   });
   it('One Breath opens a Moment by id on the screen it is at: Replay, Quiet or Lock In', () => {
     const screen = readFileSync(join(__dirname, '..', '..', 'oneBreath', 'MomentPreparationScreen.tsx'), 'utf8').replace(/\s+/g, ' ');
