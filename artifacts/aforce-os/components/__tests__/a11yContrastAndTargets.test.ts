@@ -168,10 +168,15 @@ describe('state is never left to colour or a glyph alone', () => {
 
   it('the Hydration history bars say each day in words, not by bar height alone', () => {
     // The week strip of dots was replaced by the prototype's History bars.
-    // Each bar carries its date and its ounces, or "nothing recorded".
+    // Each column carries its day and its ounces, or "nothing recorded" / "no
+    // data yet", in full words (2026-12-13: the columns became tappable, so
+    // the words moved to `historySpoken`).
     const history = read('components/hydration/cinematic/HydrationHistory.tsx');
-    expect(history).toContain('`${b.date}, nothing recorded`');
-    expect(history).toContain('`${b.date}, ${b.oz} ounces`');
+    const logic = read('components/hydration/cinematic/hydrationHistoryLogic.ts');
+    expect(history).toContain('accessibilityLabel={spoken[b.date] ?? b.date}');
+    expect(history).toContain('spoken[b.date] = historySpoken(b, now)');
+    expect(logic).toContain("'no data yet' : 'nothing recorded'");
+    expect(logic).toContain('`${bar.oz} ounces`');
     expect(history).toContain("accessibilityRole=\"tab\"");
     expect(history).toContain('accessibilityState={{ selected: on }}');
   });

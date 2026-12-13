@@ -86,3 +86,49 @@ export function historyTargetLine(bars: readonly HistoryBar[], targetOz: number)
   const top = Math.max(targetOz * 1.15, ...bars.map((b) => b.oz ?? 0), 1);
   return targetOz > 0 ? Math.min(1, targetOz / top) : 0;
 }
+
+/** Cells in one History column (prototype: 16). */
+export const HISTORY_SEGMENTS = 16;
+
+/** How many of a column's cells are lit. A day with anything recorded lights at least one. */
+export function historyLitCells(bar: HistoryBar): number {
+  if (bar.oz == null) return 0;
+  return Math.max(1, Math.min(HISTORY_SEGMENTS, Math.round(bar.height * HISTORY_SEGMENTS)));
+}
+
+const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const pad3 = (n: number): string => String(n).padStart(3, '0');
+
+function parseDayKey(key: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+/**
+ * The one line above the chart for the day the member tapped (prototype:
+ * "WED · 042 OZ · 044% · MOMENT"). A day still to come reads "NO DATA YET"; a
+ * past day with nothing on the books says so plainly and is not called missed.
+ */
+export function historyReadout(bar: HistoryBar, targetOz: number, today: Date, range: HistoryRange): string {
+  const d = parseDayKey(bar.date);
+  const day = d == null ? bar.date : range === 'Week' ? WEEKDAYS[d.getDay()]! : `${MONTHS[d.getMonth()]!} ${d.getDate()}`;
+  const parts = [day];
+  if (bar.oz == null) {
+    parts.push(bar.date > dayKey(today) ? 'NO DATA YET' : 'NOTHING RECORDED');
+  } else {
+    parts.push(`${pad3(bar.oz)} OZ`);
+    if (Number.isFinite(targetOz) && targetOz > 0) parts.push(`${pad3(Math.round((bar.oz / targetOz) * 100))}%`);
+  }
+  if (bar.hasMoment) parts.push('MOMENT');
+  return parts.join(' \u00b7 ');
+}
+
+/** The same day in full words, for a screen reader. */
+export function historySpoken(bar: HistoryBar, today: Date): string {
+  const d = parseDayKey(bar.date);
+  const day = d == null ? bar.date : `${WEEKDAYS[d.getDay()]!.charAt(0)}${WEEKDAYS[d.getDay()]!.slice(1).toLowerCase()}, ${MONTHS[d.getMonth()]!.charAt(0)}${MONTHS[d.getMonth()]!.slice(1).toLowerCase()} ${d.getDate()}`;
+  const amount = bar.oz == null ? (bar.date > dayKey(today) ? 'no data yet' : 'nothing recorded') : `${bar.oz} ounces`;
+  return `${day}, ${amount}${bar.hasMoment ? ', a Moment' : ''}`;
+}
