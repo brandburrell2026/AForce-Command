@@ -8,7 +8,7 @@
  */
 
 import type { FeatureFlags, SpecFlagName } from '../types';
-import { buildCapabilityEnabled } from './buildCapabilities';
+import { buildCapabilityEnabled, hydroscanFilmBuild } from './buildCapabilities';
 
 export const DEFAULT_FLAGS: FeatureFlags = {
   travel_mode_enabled: false,
@@ -770,6 +770,8 @@ export interface UnlockContext {
    * follows `internalTestflight` as it always has.
    */
   travel?: boolean;
+  /** A build that sets the HydroScan film layout on its own (`hydroscanFilmBuild`). */
+  hydroscanFilm?: boolean;
 }
 
 declare const __DEV__: boolean | undefined;
@@ -779,6 +781,7 @@ export function currentUnlockContext(): UnlockContext {
     dev: typeof __DEV__ !== 'undefined' && __DEV__ === true,
     internalTestflight,
     travel: buildCapabilityEnabled('travel', internalTestflight),
+    hydroscanFilm: hydroscanFilmBuild(),
   };
 }
 
@@ -793,12 +796,25 @@ export function travelPilotAvailable(
   return flags.travel_mode_enabled && (ctx.dev || (ctx.travel ?? ctx.internalTestflight));
 }
 
-/** The label-reading HydroScan reader: internal and local builds only, and only when the flag is on. */
+/**
+ * The label-reading HydroScan reader: local and internal builds, or a build
+ * that sets the film layout on its own, and only when the flag is on.
+ */
 export function hydroscanLabelReaderAvailable(
   flags: Pick<FeatureFlags, 'hydroscan_label_reader_enabled'>,
   ctx: UnlockContext = currentUnlockContext(),
 ): boolean {
-  return flags.hydroscan_label_reader_enabled === true && (ctx.dev || ctx.internalTestflight);
+  return flags.hydroscan_label_reader_enabled === true && (ctx.dev || ctx.internalTestflight || ctx.hydroscanFilm === true);
+}
+
+/**
+ * Smart Capture sends a photograph to the server, which sends it to a vision
+ * model. Stop-ship SS-10 is open: there is no consent step and no retention
+ * rule. Until both exist it shows only in local and internal builds (founder
+ * approval 2026-12-13: hide it in the beta build).
+ */
+export function smartCaptureAvailable(ctx: UnlockContext = currentUnlockContext()): boolean {
+  return ctx.dev || ctx.internalTestflight;
 }
 
 /** A stored flag or generic demo must not expose the real-membership pilot

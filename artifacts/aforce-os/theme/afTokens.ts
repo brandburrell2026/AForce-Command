@@ -456,6 +456,15 @@ export const afSky = {
   cloud: ['#DCE4F0', 0.1],
 } as const;
 
+/**
+ * HydroScan "The Drop" (app prototype, approved 2026-12-13): the dark glass
+ * core the logged drink falls into. Values are the prototype's own.
+ */
+export const afDrop = {
+  glassTop: '#17171A',
+  glassBottom: '#070708',
+} as const;
+
 export const afOrb = {
   oneBreath: ['#FFC9C4', '#F0525A', '#E51E2A', '#5C0A0E'],
   oneBreathGlow: 'rgba(229,30,42,0.45)',
