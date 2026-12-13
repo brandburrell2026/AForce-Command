@@ -40,6 +40,7 @@ import { AFMasthead, AFScreen } from '@/components/ui';
 import { ProfileEntryButton } from '@/components/profile/ProfileEntryButton';
 import { MomentsCinematic } from '@/components/moments/cinematic/MomentsCinematic';
 import { momentsModel, MOMENTS_EMPTY_HERO } from '@/components/moments/cinematic/momentsCinematicLogic';
+import { momentHref } from '@/utils/oneBreath/momentRoute';
 import { preparationPreviewEnabled } from '@/services/preparationAccess';
 import { hydrateMomentLessons, useMomentLessons } from '@/services/momentLessons';
 import { remembersSummary } from '@/utils/lessonPresentation';
@@ -124,7 +125,9 @@ export function EditorialMomentsScreen({
   // Internal Moments tab: laid out as the approved prototype's Moments tab.
   // Same store, same rows, same destinations; only the layout changes.
   if (tabRoot && momentsFirst) {
-    const model = momentsModel(data.hydrated ? data.surfaced : [], now, t('moments.private_event'));
+    // 2026-12-13 (Brandon): everything ahead is listed, not only the next 24 hours.
+    const listed = data.hydrated ? data.listed : [];
+    const model = momentsModel(listed, now, t('moments.private_event'));
     return (
       <EdSurface stock="black" style={styles.fill}>
         <AFScreen
@@ -137,9 +140,12 @@ export function EditorialMomentsScreen({
           ) : (
             <MomentsCinematic
               profileEntry={<ProfileEntryButton testID="moments-cinematic-profile-entry" />}
+              live={model.live}
               upcoming={model.upcoming}
               done={model.done}
-              onPressRow={(id) => router.push(`/moment/${id}`)}
+              // A sealed Moment opens in One Breath, where its plan, Lock In,
+              // "Made it back" and Replay are. An unsealed one keeps its own screen.
+              onPressRow={(id) => router.push(momentHref(id, listed.find((m) => m.id === id), remembersOn) as never)}
               // v7.1 S5 (Brandon, 2026-11-29): no hero and no Plan button; the
               // Breath orb plans. Only the empty card keeps a way to plan.
               empty={{

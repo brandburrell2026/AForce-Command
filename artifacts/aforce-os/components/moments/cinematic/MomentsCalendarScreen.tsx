@@ -24,6 +24,8 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/Icon';
 import { AFScreen } from '@/components/ui';
 import { useMomentsData } from '@/components/moments/useMomentsData';
+import { momentHref } from '@/utils/oneBreath/momentRoute';
+import { preparationPreviewEnabled } from '@/services/preparationAccess';
 import { useFeatureFlags } from '@/store/useAppStore';
 import { af, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
 import {
@@ -235,7 +237,7 @@ export function MomentsCalendarScreen() {
           rows.map((r) => (
             <Pressable
               key={r.id}
-              onPress={() => router.push(`/moment/${r.id}` as never)}
+              onPress={() => router.push(momentHref(r.id, moments.find((m) => m.id === r.id), preparationPreviewEnabled()) as never)}
               accessibilityRole="button"
               accessibilityLabel={`${r.title}. ${r.eyebrow}. ${r.sub}`}
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}

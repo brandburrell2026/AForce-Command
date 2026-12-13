@@ -27,6 +27,8 @@ import { homeBeforeCard, homeReturnCard } from './homeMomentCardsLogic';
 import { HomeTravelCard } from './HomeTravelCard';
 import { HomeDayReveal, homeRevealPending } from './HomeDayReveal';
 import { HomeSky } from './HomeSky';
+import { momentHref } from '@/utils/oneBreath/momentRoute';
+import { preparationPreviewEnabled } from '@/services/preparationAccess';
 import { HomeBodyCard, HomeScanRow, HomeWeekCard } from './HomeBelowCards';
 import { useHomeWeather } from '@/hooks/useHomeWeather';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -107,6 +109,11 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
   const store = useMomentsStore();
   const allMoments = props.fixtureMoments ?? (store.hydrated ? store.moments : []);
   const privateLabel = t('moments.private_event');
+  // A sealed Moment opens in One Breath, where its plan, Lock In, "Made it
+  // back" and Replay are; an unsealed one keeps its own screen.
+  const oneBreathPlanning = preparationPreviewEnabled();
+  const openMoment = (id: string) =>
+    momentHref(id, allMoments.find((m) => m.id === id) ?? data.momentById(id), oneBreathPlanning);
   const beforeCard = homeBeforeCard(allMoments, props.now, privateLabel);
   const returnCard = homeReturnCard(allMoments, props.now, privateLabel, skippedReturns);
   // Each card's small photograph is the one on the Moment screen it opens —
@@ -165,7 +172,7 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
       momentStatus={hero.status}
       momentActionLabel={hero.actionLabel}
       onPressMoment={() =>
-        router.push(hero.target === 'moment' && hero.momentId ? `/moment/${hero.momentId}` : '/one-breath')
+        router.push(hero.target === 'moment' && hero.momentId ? (openMoment(hero.momentId) as never) : '/one-breath')
       }
       ring={ring}
       ringAccessibilityLabel={homeRingA11yLabel(HOME_RING_SOURCE, ring)}
@@ -188,7 +195,7 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
       <HomeMomentCards
         before={beforeCard}
         back={returnCard}
-        onOpen={(id) => router.push(`/moment/${id}`)}
+        onOpen={(id) => router.push(openMoment(id) as never)}
         onSkipReturn={(id) => setSkippedReturns((prev) => new Set(prev).add(id))}
         beforePhoto={cardPhoto(beforeCard?.momentId)}
         backPhoto={cardPhoto(returnCard?.momentId)}

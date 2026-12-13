@@ -28,6 +28,7 @@ import {
   nextMoment,
   type MomentSignals,
 } from '@/services/momentRecommendation';
+import { listedMoments } from '@/components/moments/cinematic/momentsCinematicLogic';
 import { useEngineSlice, useUserSlice } from '@/store/slices';
 import { useFeatureFlags } from '@/store/useAppStore';
 import { useCalendarMoments, refreshCalendarMoments } from '@/services/calendarMoments';
@@ -44,6 +45,12 @@ export interface MomentsData {
   nowIso: string;
   /** Today + horizon, soonest first. */
   surfaced: Moment[];
+  /**
+   * The Moments tab's list: today onward with no far limit, soonest first,
+   * cancelled ones left out. Display only. Recommendations and reminders keep
+   * the 24-hour horizon of `surfaced`.
+   */
+  listed: Moment[];
   next: Moment | null;
   recFor: (moment: Moment) => MomentRecommendation;
   momentById: (id: string) => Moment | undefined;
@@ -174,6 +181,7 @@ export function useMomentsData(options?: {
       hydrated: fixture ? true : store.hydrated,
       nowIso,
       surfaced,
+      listed: listedMoments(moments, nowIso),
       next: nextMoment(moments, nowIso),
       recFor,
       momentById: (id: string) => moments.find((m) => m.id === id),

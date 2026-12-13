@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isMomentDone, isMomentLive, momentsModel, momentWhenShort, MOMENTS_EMPTY_HERO } from '../cinematic/momentsCinematicLogic';
+import { isMomentDone, isMomentLive, listedMoments, momentsModel, momentWhenShort, MOMENTS_EMPTY_HERO } from '../cinematic/momentsCinematicLogic';
+import { momentHref, momentOpensInOneBreath } from '@/utils/oneBreath/momentRoute';
 import type { Moment } from '@/types/moments';
 
 const at = (d: number, h = 0, mi = 0) => new Date(2026, 10, d, h, mi);
@@ -31,7 +32,7 @@ describe('moments model', () => {
   const cancelled = m('f', at(15, 7), { preparation: { ...sealed, cancelledAtIso: iso(at(15, 6)) } });
 
   it('with nothing planned there is no hero and both lists are empty', () => {
-    expect(momentsModel([], now, 'Private')).toEqual({ hero: null, upcoming: [], done: [] });
+    expect(momentsModel([], now, 'Private')).toEqual({ hero: null, live: [], upcoming: [], done: [] });
     expect(MOMENTS_EMPTY_HERO.title).toBe('Your first Moment');
   });
 
@@ -68,10 +69,24 @@ describe('moments model', () => {
     expect(done[0]!.pill).toBeNull();
   });
 
-  it('a live Moment is not listed as upcoming or done', () => {
+  it('a live Moment is listed under Now, and not as upcoming or done (2026-12-13)', () => {
     const model = momentsModel([live], now, 'P');
+    expect(model.live).toEqual([{ id: 'c', title: 'Moment c', sub: 'Started 6:00 PM · Sealed', pill: 'Sealed', sealed: true }]);
     expect(model.upcoming).toEqual([]);
     expect(model.done).toEqual([]);
+  });
+
+  it('a live Moment the member locked in says so', () => {
+    const locked = { ...live, preparation: { ...sealed, lockedInAtIso: iso(at(18, 18)) } };
+    expect(momentsModel([locked], now, 'P').live[0]!.sub).toBe('Started 6:00 PM · Locked in');
+  });
+
+  it('an unsealed Moment that has started is not called live', () => {
+    expect(momentsModel([m('u', at(18, 18))], now, 'P').live).toEqual([]);
+  });
+
+  it('a private live Moment keeps its title hidden', () => {
+    expect(momentsModel([{ ...live, masked: true }], now, 'Private event').live[0]!.title).toBe('Private event');
   });
 
   it('never shows the title of a private event', () => {
@@ -96,5 +111,79 @@ describe('the Moments layout is presentation only', () => {
   it('the primary action is warm white with black text', () => {
     expect(view).toContain('backgroundColor: af.primaryFill');
     expect(view).toContain('color: af.onPrimaryFill');
+  });
+});
+
+describe('the tab lists everything ahead, not only the next 24 hours (2026-12-13)', () => {
+  const cancelledPrep = { ...sealed, cancelledAtIso: iso(at(18, 10)) };
+  const all = [
+    m('sat', at(21, 15)),
+    m('yesterday', at(17, 19)),
+    m('this-morning', at(18, 8)),
+    m('next-month', new Date(2026, 11, 20, 9)),
+    m('gone', at(19, 10), { preparation: cancelledPrep }),
+    m('bad', at(19, 10), { startAtIso: 'not a date' }),
+  ];
+  it('today onward, soonest first, with no far limit', () => {
+    expect(listedMoments(all, iso(now)).map((x) => x.id)).toEqual(['this-morning', 'sat', 'next-month']);
+  });
+  it('leaves out cancelled Moments, earlier days and unreadable dates', () => {
+    const ids = listedMoments(all, iso(now)).map((x) => x.id);
+    for (const id of ['yesterday', 'gone', 'bad']) expect(ids).not.toContain(id);
+  });
+  it('does not reorder or change the list it was given', () => {
+    const before = all.map((x) => x.id);
+    listedMoments(all, iso(now));
+    expect(all.map((x) => x.id)).toEqual(before);
+    expect(listedMoments(all, 'not a date')).toEqual([]);
+  });
+  it('a Moment five days out is a Coming up row', () => {
+    const far = m('far', at(23, 10));
+    expect(momentsModel(listedMoments([far], iso(now)), now, 'P').upcoming.map((r) => r.id)).toEqual(['far']);
+  });
+  it('the recommendation and reminder horizon is not what the tab reads', () => {
+    const screen = readFileSync(join(__dirname, '..', '..', 'editorial', 'moments', 'EditorialMomentsScreen.tsx'), 'utf8');
+    const hook = readFileSync(join(__dirname, '..', 'useMomentsData.ts'), 'utf8');
+    expect(screen).toContain('const listed = data.hydrated ? data.listed : [];');
+    expect(screen).toContain("momentsModel(listed, now, t('moments.private_event'))");
+    expect(hook).toContain('const surfaced = surfaceableMoments(moments, nowIso);');
+    expect(hook).toContain('listed: listedMoments(moments, nowIso),');
+  });
+});
+
+describe('where a tapped Moment opens (2026-12-13)', () => {
+  const returned = { ...sealed, returnedAtIso: iso(at(18, 12)) };
+  it('sealed, live, locked in and returned Moments open in One Breath by id', () => {
+    for (const prep of [sealed, { ...sealed, lockedInAtIso: iso(at(18, 10)) }, returned]) {
+      expect(momentHref('x', { preparation: prep }, true)).toEqual({ pathname: '/one-breath', params: { momentId: 'x' } });
+    }
+  });
+  it('an unsealed Moment keeps its own screen', () => {
+    expect(momentHref('x', {}, true)).toBe('/moment/x');
+    expect(momentHref('x', { preparation: { ...sealed, sealedAtIso: '' } }, true)).toBe('/moment/x');
+    expect(momentHref('x', undefined, true)).toBe('/moment/x');
+  });
+  it('an unsealed Moment keeps its own screen however far out it is', () => {
+    expect(momentHref('x', { startAtIso: iso(at(23, 10)) } as never, true)).toBe('/moment/x');
+  });
+  it('a cancelled Moment is not opened in One Breath', () => {
+    expect(momentOpensInOneBreath({ preparation: { ...sealed, cancelledAtIso: iso(at(18, 10)) } }, true)).toBe(false);
+  });
+  it('a build without One Breath planning never sends a Moment there', () => {
+    expect(momentHref('x', { preparation: returned }, false)).toBe('/moment/x');
+  });
+  it('the tab, Home and the Calendar all use the one rule', () => {
+    const root = join(__dirname, '..', '..');
+    const tab = readFileSync(join(root, 'editorial', 'moments', 'EditorialMomentsScreen.tsx'), 'utf8');
+    const home = readFileSync(join(root, 'home', 'cinematic', 'HomeCinematicContainer.tsx'), 'utf8');
+    const calendar = readFileSync(join(root, 'moments', 'cinematic', 'MomentsCalendarScreen.tsx'), 'utf8');
+    expect(tab).toContain('onPressRow={(id) => router.push(momentHref(id, listed.find((m) => m.id === id), remembersOn) as never)}');
+    expect(home).toContain('onOpen={(id) => router.push(openMoment(id) as never)}');
+    expect(home).toContain('momentHref(id, allMoments.find((m) => m.id === id) ?? data.momentById(id), oneBreathPlanning)');
+    expect(calendar).toContain('momentHref(r.id, moments.find((m) => m.id === r.id), preparationPreviewEnabled())');
+  });
+  it('One Breath opens a Moment by id on the screen it is at: Replay, Quiet or Lock In', () => {
+    const screen = readFileSync(join(__dirname, '..', '..', 'oneBreath', 'MomentPreparationScreen.tsx'), 'utf8').replace(/\s+/g, ' ');
+    expect(screen).toContain('preparationClosed(existing.preparation) ? "next" : existing.preparation.lockedInAtIso ? "quiet" : "lock"');
   });
 });

@@ -235,7 +235,7 @@ describe('v7.1 Home layout laws (slice S1)', () => {
     expect(travel.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).not.toMatch(/On time|Delayed|source=/);
   });
   it('the hero button opens the Moment itself, or One Breath for a first plan', () => {
-    expect(container).toContain('`/moment/${hero.momentId}`');
+    expect(container).toContain("hero.target === 'moment' && hero.momentId ? (openMoment(hero.momentId) as never) : '/one-breath'");
     expect(container).toContain("'/one-breath'");
   });
   it('the internal Home carries the Profile chip and its one-time tip', () => {
