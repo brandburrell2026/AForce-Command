@@ -21,6 +21,14 @@ Approved by Brandon on 13 December 2026, after the audit of the app prototype
    reach it. An unsealed Moment keeps its own screen. One rule serves the
    Moments tab, the Home hero and cards, and the Calendar.
    Code: `utils/oneBreath/momentRoute.ts`.
+4. **The Calendar lists everything ahead.** The Calendar page's day strip
+   and rows now read the same full list as the tab, so a Moment planned for
+   next week has a dot on its day and a row. Before this the page read the
+   24-hour list, while its link said "All Moments" and its strip showed
+   fourteen days. Phone-calendar suggestions and "changed event" flags keep
+   the 24-hour list; that part is behind `moments_calendar_enabled`, which
+   stays off, and with it on a dot is drawn only for a day that also has a
+   row. Code: `MomentsCalendarScreen` (`listed`).
 
 Unchanged: the 29 November ruling (v7.1 S5) that the tab has no hero and no
 Plan button outside the empty card. The prototype has both; restoring them
