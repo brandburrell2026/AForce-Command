@@ -43,9 +43,11 @@ Known limits:
 - The first device line is not true in internal builds with the PHANTOM Band
   switched on: each band "sip" is logged as water with no confirmation. That
   is off in the beta.
-- Hiding the rows removes Profile's links only. Whether the Achievements,
-  leaderboard and PHANTOM screens can still be reached another way was not
-  checked.
+- The hidden screens are closed as well as unlinked. Outside internal builds
+  the Achievements and Leaderboard routes return to Profile, and the voice
+  command "open rewards" answers "Command not recognized." instead of
+  announcing a screen that will not open. The PHANTOM route was already
+  closed by its own flag.
 - "What AFORCE remembers" stays in Account with the privacy rows; the
   prototype shows it under Performance.
 - Not built from the prototype: the photo behind the header, Add a photo,
