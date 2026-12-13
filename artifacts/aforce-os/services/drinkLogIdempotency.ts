@@ -32,6 +32,23 @@ export function drinkFingerprint(input: DrinkLogIdentity): string {
   return JSON.stringify([input.categoryId, input.displayName, input.ozAmount, input.entrySource]);
 }
 
+/**
+ * The same rule for a water or AFORCE log (`POST /intake`). Two attempts are
+ * the same action when the drink, the amount, the flavour and the screen all
+ * match. `ozAmount` is the amount actually sent, after the default serving is
+ * applied, so "12 oz by default" and "12 oz chosen" are one action.
+ */
+export interface IntakeLogIdentity {
+  fluidType: string;
+  ozAmount: number;
+  flavor?: string | null;
+  entrySource?: string | null;
+}
+
+export function intakeFingerprint(input: IntakeLogIdentity): string {
+  return JSON.stringify([input.fluidType, input.ozAmount, input.flavor ?? null, input.entrySource ?? null]);
+}
+
 export interface DrinkEventIdRegistry {
   /** The id for this action: the pending one if its outcome is unknown, else a new one. */
   idFor(fingerprint: string): string;
@@ -46,11 +63,14 @@ export function createDrinkEventIdRegistry(
     now?: () => number;
     random?: () => number;
     reuseWindowMs?: number;
+    /** Leading word of each id. "drink" for the drink log, "cid" for water. */
+    prefix?: string;
   } = {},
 ): DrinkEventIdRegistry {
   const now = deps.now ?? Date.now;
   const random = deps.random ?? Math.random;
   const windowMs = deps.reuseWindowMs ?? DRINK_EVENT_ID_REUSE_WINDOW_MS;
+  const prefix = deps.prefix ?? 'drink';
   const pending = new Map<string, { id: string; at: number }>();
 
   const prune = (): void => {
@@ -63,7 +83,7 @@ export function createDrinkEventIdRegistry(
       prune();
       const held = pending.get(fingerprint);
       if (held) return held.id;
-      const id = `drink-${now()}-${random().toString(36).slice(2, 10)}`;
+      const id = `${prefix}-${now()}-${random().toString(36).slice(2, 10)}`;
       pending.set(fingerprint, { id, at: now() });
       return id;
     },
