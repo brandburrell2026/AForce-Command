@@ -26,7 +26,7 @@ const cancelMock = vi.mocked(cancelConciergeReminder);
 
 function deps() {
   const ledger = new ActionLedger();
-  const logIntake = vi.fn(async (): Promise<unknown> => ({}));
+  const logIntake = vi.fn(async (_fluid?: unknown, _opts?: { onQueued?: () => void }): Promise<unknown> => 'intake-41');
   const router = { push: vi.fn() };
   return { ledger, logIntake, router };
 }
@@ -82,8 +82,8 @@ describe('executeAction', () => {
   it('logs water through the store intake path with entrySource concierge', async () => {
     const d = deps();
     const out = await executeAction('a1', { type: 'log_hydration', fluidType: 'water', oz: 16, label: 'Log' }, d);
-    expect(out).toEqual({ ok: true, kind: 'logged', oz: 16 });
-    expect(d.logIntake).toHaveBeenCalledWith('water', { ozOverride: 16, source: 'concierge' });
+    expect(out).toEqual({ ok: true, kind: 'logged', oz: 16, logId: 'intake-41', canUndo: true });
+    expect(d.logIntake).toHaveBeenCalledWith('water', { ozOverride: 16, source: 'concierge', onQueued: expect.any(Function) });
     expect(d.ledger.get('a1')).toBe('done');
   });
 
@@ -99,7 +99,7 @@ describe('executeAction', () => {
   it('refuses to run while a first run is still in flight', async () => {
     const d = deps();
     let release: () => void = () => {};
-    d.logIntake.mockImplementationOnce(() => new Promise<unknown>((r) => { release = () => r({}); }));
+    d.logIntake.mockImplementationOnce(() => new Promise<unknown>((r) => { release = () => r('intake-41'); }));
     const action = { type: 'log_hydration' as const, fluidType: 'water' as const, oz: 16, label: 'Log' };
     const first = executeAction('a1', action, d);
     const second = await executeAction('a1', action, d);
@@ -158,9 +158,70 @@ describe('executeAction', () => {
     expect(out).toEqual({ ok: false, kind: 'reminder_failed', reason: 'permission' });
   });
 
-  it('undo is not offered for intake (the audited correction path owns that)', async () => {
+  const WATER = { type: 'log_hydration' as const, fluidType: 'water' as const, oz: 16, label: 'Log' };
+
+  it('never reports "logged" when the store returned no log id (the write did not land)', async () => {
     const d = deps();
-    expect(await undoAction('a1', { type: 'log_hydration', fluidType: 'water', oz: 16, label: 'Log' }, d.ledger)).toBe(false);
+    d.logIntake.mockResolvedValueOnce(null);
+    const out = await executeAction('a1', WATER, d);
+    expect(out).toEqual({ ok: false, kind: 'failed', detail: 'the log did not land' });
+    expect(d.ledger.get('a1')).toBe('failed');
+    expect(d.ledger.logIdFor('a1')).toBeNull();
+    // and the member can try again
+    expect((await executeAction('a1', WATER, d)).ok).toBe(true);
+  });
+
+  it('treats anything that is not a server log id as not landed', async () => {
+    for (const returned of [undefined, {}, '', 'cid-abc', 'intake-', 41]) {
+      const d = deps();
+      d.logIntake.mockResolvedValueOnce(returned);
+      expect((await executeAction('a1', WATER, d)).ok).toBe(false);
+    }
+  });
+
+  it('reports an offline-queued log as queued, not logged, and will not queue it twice', async () => {
+    const d = deps();
+    d.logIntake.mockImplementationOnce(async (_f, opts) => { opts?.onQueued?.(); return null; });
+    const out = await executeAction('a1', WATER, d);
+    expect(out).toEqual({ ok: true, kind: 'queued', oz: 16 });
+    expect(d.ledger.logIdFor('a1')).toBeNull();
+    expect(await executeAction('a1', WATER, d)).toEqual({ ok: false, kind: 'duplicate' });
+    expect(d.logIntake).toHaveBeenCalledTimes(1);
+    // nothing on the server to take back yet
+    const undoIntake = vi.fn(async () => true);
+    expect(await undoAction('a1', WATER, d.ledger, undoIntake)).toBe(false);
+    expect(undoIntake).not.toHaveBeenCalled();
+  });
+
+  it('undo takes back exactly the log this action landed, once', async () => {
+    const d = deps();
+    await executeAction('a1', WATER, d);
+    const undoIntake = vi.fn(async () => true);
+    expect(await undoAction('a1', WATER, d.ledger, undoIntake)).toBe(true);
+    expect(undoIntake).toHaveBeenCalledTimes(1);
+    expect(undoIntake).toHaveBeenCalledWith('intake-41');
+    expect(d.ledger.get('a1')).toBe('undone');
+    expect(await undoAction('a1', WATER, d.ledger, undoIntake)).toBe(false);
+    expect(undoIntake).toHaveBeenCalledTimes(1);
+  });
+
+  it('a refused undo leaves the log standing and can be tried again', async () => {
+    const d = deps();
+    await executeAction('a1', WATER, d);
+    const undoIntake = vi.fn(async () => false);
+    expect(await undoAction('a1', WATER, d.ledger, undoIntake)).toBe(false);
+    expect(d.ledger.get('a1')).toBe('done');
+    undoIntake.mockResolvedValueOnce(true);
+    expect(await undoAction('a1', WATER, d.ledger, undoIntake)).toBe(true);
+  });
+
+  it('undo is refused for a water action that never landed a log, or with no undo path', async () => {
+    const d = deps();
+    const undoIntake = vi.fn(async () => true);
+    expect(await undoAction('a1', WATER, d.ledger, undoIntake)).toBe(false);
+    await executeAction('a2', WATER, d);
+    expect(await undoAction('a2', WATER, d.ledger)).toBe(false);
+    expect(undoIntake).not.toHaveBeenCalled();
   });
 
   it('actionIdFor is stable per assistant message', () => {
