@@ -82,6 +82,12 @@ const SKIP_IN_TEST = (): boolean => process.env["NODE_ENV"] === "test";
  * two apart in logs. Nothing is stored for it.
  */
 export class AiDisabledError extends Error {
+  /**
+   * The provider was never contacted. Anything that accounts for provider
+   * calls (the AI usage ledger) reads this and records nothing: a refused
+   * call is not a failed call and costs nothing.
+   */
+  readonly providerNotCalled = true;
   constructor() {
     super("concierge: model calls are switched off (kill.ai_router)");
     this.name = "AiDisabledError";

@@ -234,6 +234,13 @@ describe("kill.ai_router on the Concierge", () => {
     expect(turnOf(r)["answer"]).toBe("");
   });
 
+  it("the refusal marks itself as never having reached the provider", async () => {
+    // Usage accounting keys off this marker, so a refused call is not
+    // counted as a failed provider call.
+    const { AiDisabledError } = await import("../concierge");
+    expect(new AiDisabledError().providerNotCalled).toBe(true);
+  });
+
   it("/status says ai_disabled without probing the provider", async () => {
     asUser("user_K5");
     flags("kill.ai_router=true");
