@@ -34,7 +34,7 @@ import { useAFGutter } from '@/hooks/useAFGutter';
 import { useActionsSlice, useEngineSlice, useUserSlice, useVoiceSettingsSlice } from '@/store/slices';
 import { useCoachMode } from '@/services/coachMode';
 import { speak } from '@/services/textToSpeech';
-import { ActionLedger, type LogIntakeFn } from '@/services/concierge/conciergeActions';
+import { ActionLedger, type LogIntakeFn, type UndoIntakeFn } from '@/services/concierge/conciergeActions';
 import { conciergeApi, type ConciergeStatus } from '@/services/concierge/conciergeApi';
 import type { ConciergeAssistantTurn, ConciergeChatItem } from '@/services/concierge/conciergeTypes';
 import { useConciergeContext, useConciergeDemoMode } from '@/hooks/useConciergeContext';
@@ -50,6 +50,7 @@ import { pickSuggestedQuestion, SUGGESTED_KEYS } from './openingLogic';
 
 interface ConciergeActions {
   logIntake: LogIntakeFn;
+  undoIntake: UndoIntakeFn;
 }
 
 export function ConciergeScreen() {
@@ -59,7 +60,7 @@ export function ConciergeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ seed?: string }>();
-  const { logIntake } = useActionsSlice<ConciergeActions>();
+  const { logIntake, undoIntake } = useActionsSlice<ConciergeActions>();
   const coachMode = useCoachMode();
   const { voiceCoachEnabled } = useVoiceSettingsSlice();
   const demoMode = useConciergeDemoMode();
@@ -95,7 +96,7 @@ export function ConciergeScreen() {
   const listRef = React.useRef<FlatList<ConciergeChatItem>>(null);
 
   const canSpeak = coachMode === 'spoken' && voiceCoachEnabled;
-  const actionDeps = React.useMemo(() => ({ logIntake, router }), [logIntake, router]);
+  const actionDeps = React.useMemo(() => ({ logIntake, undoIntake, router }), [logIntake, undoIntake, router]);
 
   const onSend = React.useCallback(() => {
     const text = draft;

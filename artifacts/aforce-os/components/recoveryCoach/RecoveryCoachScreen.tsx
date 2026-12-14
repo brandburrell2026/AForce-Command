@@ -44,8 +44,12 @@ const SCREEN_VERSION = 'recovery_coach@1';
 interface Props {
   command: RecoveryCommand;
   onClose: () => void;
-  /** Fired when the primary action is confirmed (parent logs / advances the command). */
-  onPrimary?: (command: RecoveryCommand) => void;
+  /**
+   * Fired when the primary action is confirmed (parent logs / advances the
+   * command). A parent that writes returns whether the write was accepted;
+   * `false` means nothing was saved, and the screen then claims nothing.
+   */
+  onPrimary?: (command: RecoveryCommand) => void | Promise<boolean>;
   /** Fired when the user asks to adjust the command. */
   onAdjust?: (command: RecoveryCommand) => void;
   /** Whether the device is offline (surfaces an 'Updated X min ago' label). */
@@ -60,6 +64,7 @@ export function RecoveryCoachScreen({ command, onClose, onPrimary, onAdjust, off
   const reduceMotion = useReducedMotion();
   const [now, setNow] = useState<number>(() => nowOverride ?? Date.now());
   const [ackAt, setAckAt] = useState<number | null>(null);
+  const primaryInFlightRef = React.useRef(false);
   const [whyOpen, setWhyOpen] = useState(false);
 
   // 1s countdown tick (spec §6: update once per second, no layout shift). Skipped
@@ -128,12 +133,28 @@ export function RecoveryCoachScreen({ command, onClose, onPrimary, onAdjust, off
       onPrimary?.(command);
       return;
     }
-    if (ackAt !== null) return; // prevent duplicate logging (spec §8 rechecking)
+    // prevent duplicate logging (spec §8 rechecking), including a second tap
+    // while the first write is still on its way
+    if (ackAt !== null || primaryInFlightRef.current) return;
     if (Platform.OS !== 'web') hapticImpact('medium');
-    setAckAt(nowOverride ?? Date.now());
     void emit('recovery_coach_primary_tapped', { commandId: command.id, commandState: command.state, screenVersion: SCREEN_VERSION });
-    void emit('recovery_coach_completed', { commandId: command.id, screenVersion: SCREEN_VERSION });
-    onPrimary?.(command);
+    const acknowledge = () => {
+      setAckAt(nowOverride ?? Date.now());
+      void emit('recovery_coach_completed', { commandId: command.id, screenVersion: SCREEN_VERSION });
+    };
+    const outcome = onPrimary?.(command);
+    if (!outcome) {
+      acknowledge();
+      return;
+    }
+    // The parent is writing. "Water logged" is shown only once it says the
+    // write was accepted; a refused write leaves the button as it was (the
+    // store has already told the member why) so it can be tried again.
+    primaryInFlightRef.current = true;
+    void outcome
+      .then((accepted) => { if (accepted) acknowledge(); })
+      .catch(() => {})
+      .finally(() => { primaryInFlightRef.current = false; });
   };
 
   const onAdjustTap = () => {
