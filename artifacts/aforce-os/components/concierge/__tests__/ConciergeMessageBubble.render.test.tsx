@@ -104,9 +104,18 @@ const turn = (over: Partial<ConciergeAssistantTurn> = {}): ConciergeAssistantTur
   ...over,
 });
 
-function render(item: ConciergeChatItem, opts: { logIntake?: () => Promise<unknown>; onRetry?: (id: string) => void } = {}) {
+function render(
+  item: ConciergeChatItem,
+  opts: {
+    logIntake?: (fluid?: unknown, o?: { onQueued?: () => void }) => Promise<unknown>;
+    undoIntake?: (id: string) => Promise<boolean>;
+    onRetry?: (id: string) => void;
+  } = {},
+) {
   const ledger = new ActionLedger();
-  const logIntake = vi.fn(opts.logIntake ?? (async () => ({})));
+  // The store returns the server's log id for a landed write.
+  const logIntake = vi.fn(opts.logIntake ?? (async () => 'intake-41'));
+  const undoIntake = vi.fn(opts.undoIntake ?? (async () => true));
   const router = { push: vi.fn() };
   act(() => {
     root.render(
@@ -114,14 +123,14 @@ function render(item: ConciergeChatItem, opts: { logIntake?: () => Promise<unkno
         <ConciergeMessageBubble
           item={item}
           ledger={ledger}
-          actionDeps={{ logIntake, router }}
+          actionDeps={{ logIntake, undoIntake, router }}
           onRetry={opts.onRetry}
           canSpeak={false}
         />
       </I18nextProvider>,
     );
   });
-  return { ledger, logIntake, router };
+  return { ledger, logIntake, undoIntake, router };
 }
 
 const byTestId = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
@@ -156,7 +165,7 @@ describe('action card', () => {
     click(byTestId('concierge-action-m1-confirm'));
     await flush();
     expect(logIntake).toHaveBeenCalledTimes(1);
-    expect(logIntake).toHaveBeenCalledWith('water', { ozOverride: 16, source: 'concierge' });
+    expect(logIntake).toHaveBeenCalledWith('water', { ozOverride: 16, source: 'concierge', onQueued: expect.any(Function) });
     expect(byTestId('concierge-action-m1-note')?.textContent).toMatch(/^Logged 16 oz · /);
     // The confirm control is gone once done; nothing left to double-tap.
     expect(byTestId('concierge-action-m1-confirm')).toBeNull();
@@ -166,7 +175,7 @@ describe('action card', () => {
     let release: () => void = () => {};
     const { logIntake } = render(
       { id: 'm1', role: 'assistant', turn: turn(), createdAt: '2026-10-05T14:00:00Z' },
-      { logIntake: () => new Promise((r) => { release = () => r({}); }) },
+      { logIntake: () => new Promise((r) => { release = () => r('intake-41'); }) },
     );
     click(byTestId('concierge-action-m1-confirm'));
     await flush();
@@ -177,6 +186,58 @@ describe('action card', () => {
     release();
     await flush();
     expect(logIntake).toHaveBeenCalledTimes(1);
+  });
+
+  it('never prints a "Logged" receipt when the store returned no log (the write failed)', async () => {
+    render(
+      { id: 'm1', role: 'assistant', turn: turn(), createdAt: '2026-10-05T14:00:00Z' },
+      { logIntake: async () => null },
+    );
+    click(byTestId('concierge-action-m1-confirm'));
+    await flush();
+    expect(byTestId('concierge-action-m1-note')?.textContent).toBe(EN.concierge.action.failed);
+    expect(byTestId('concierge-action-m1-note')?.textContent).not.toMatch(/Logged/);
+    expect(byTestId('concierge-action-m1-undo')).toBeNull();
+    expect(byTestId('concierge-action-m1-confirm')?.textContent).toContain(EN.common.retry);
+  });
+
+  it('says a log held offline is queued, not logged, and offers no Undo', async () => {
+    render(
+      { id: 'm1', role: 'assistant', turn: turn(), createdAt: '2026-10-05T14:00:00Z' },
+      { logIntake: async (_f, o) => { o?.onQueued?.(); return null; } },
+    );
+    click(byTestId('concierge-action-m1-confirm'));
+    await flush();
+    const note = byTestId('concierge-action-m1-note')?.textContent ?? '';
+    expect(note).toBe(EN.common.offline_banner.queued_one);
+    expect(note).not.toMatch(/^Logged/);
+    expect(byTestId('concierge-action-m1-undo')).toBeNull();
+  });
+
+  it('offers Undo for a landed water log and takes back exactly that log, once', async () => {
+    const { undoIntake } = render({ id: 'm1', role: 'assistant', turn: turn(), createdAt: '2026-10-05T14:00:00Z' });
+    click(byTestId('concierge-action-m1-confirm'));
+    await flush();
+    click(byTestId('concierge-action-m1-undo'));
+    await flush();
+    expect(undoIntake).toHaveBeenCalledTimes(1);
+    expect(undoIntake).toHaveBeenCalledWith('intake-41');
+    expect(byTestId('concierge-action-m1-note')?.textContent).toBe(EN.concierge.action.undone);
+    expect(byTestId('concierge-action-m1-undo')).toBeNull();
+  });
+
+  it('keeps the log and the Undo control when the undo is refused', async () => {
+    const { undoIntake } = render(
+      { id: 'm1', role: 'assistant', turn: turn(), createdAt: '2026-10-05T14:00:00Z' },
+      { undoIntake: async () => false },
+    );
+    click(byTestId('concierge-action-m1-confirm'));
+    await flush();
+    click(byTestId('concierge-action-m1-undo'));
+    await flush();
+    expect(undoIntake).toHaveBeenCalledTimes(1);
+    expect(byTestId('concierge-action-m1-note')?.textContent).toMatch(/^Logged 16 oz · /);
+    expect(byTestId('concierge-action-m1-undo')).not.toBeNull();
   });
 
   it('reports a failed action and offers Retry', async () => {
@@ -204,7 +265,7 @@ describe('action card', () => {
     expect(byTestId('concierge-action-m1-detail')?.textContent).toBe('24 oz water, logged now');
     click(byTestId('concierge-action-m1-confirm'));
     await flush();
-    expect(logIntake).toHaveBeenCalledWith('water', { ozOverride: 24, source: 'concierge' });
+    expect(logIntake).toHaveBeenCalledWith('water', { ozOverride: 24, source: 'concierge', onQueued: expect.any(Function) });
   });
 });
 

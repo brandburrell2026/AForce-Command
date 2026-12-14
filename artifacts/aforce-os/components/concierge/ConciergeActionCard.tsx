@@ -50,6 +50,7 @@ export function ConciergeActionCard({ actionId, action: initial, ledger, deps, t
   });
   const [note, setNote] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState<Record<string, string>>({});
+  const undoRef = React.useRef(false);
 
   const run = React.useCallback(async () => {
     if (phase === 'running' || phase === 'done') return; // duplicate-tap guard (UI layer)
@@ -77,6 +78,9 @@ export function ConciergeActionCard({ actionId, action: initial, ledger, deps, t
     if (outcome.kind === 'logged') {
       fireMoment('hydration_logged');
       setNote(t('concierge.action.receipt_logged', { oz: outcome.oz, time: at }));
+    } else if (outcome.kind === 'queued') {
+      // Saved on this phone, not on the server yet: say that, never "Logged".
+      setNote(t('common.offline_banner.queued', { count: 1 }));
     } else if (outcome.kind === 'reminder_set') {
       setNote(
         outcome.shifted
@@ -89,12 +93,19 @@ export function ConciergeActionCard({ actionId, action: initial, ledger, deps, t
   }, [action, actionId, deps, ledger, phase, t]);
 
   const undo = React.useCallback(async () => {
-    const ok = await undoAction(actionId, action, ledger);
+    if (undoRef.current) return;
+    undoRef.current = true;
+    let ok = false;
+    try {
+      ok = await undoAction(actionId, action, ledger, deps.undoIntake);
+    } finally {
+      undoRef.current = false;
+    }
     if (ok) {
       setPhase('undone');
       setNote(t('concierge.action.undone'));
     }
-  }, [action, actionId, ledger, t]);
+  }, [action, actionId, deps.undoIntake, ledger, t]);
 
   const startEdit = () => {
     if (action.type === 'log_hydration') setDraft({ oz: String(action.oz) });
@@ -126,7 +137,12 @@ export function ConciergeActionCard({ actionId, action: initial, ledger, deps, t
   };
 
   const editable = action.type === 'log_hydration' || action.type === 'set_reminder';
-  const canUndo = action.type === 'set_reminder' && phase === 'done';
+  // A reminder can be cancelled. A water log can be taken back only when this
+  // card landed one (the ledger holds its server id) and the store can undo.
+  const canUndo =
+    phase === 'done' &&
+    (action.type === 'set_reminder' ||
+      (action.type === 'log_hydration' && !!deps.undoIntake && ledger.logIdFor(actionId) != null));
   const title = actionTitle(action, t);
   const detail = actionDetail(action, t);
 
