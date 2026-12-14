@@ -23,8 +23,8 @@ import type { IntakeSource } from '@/services/intakeSource';
 interface CoachActions {
   logIntake: (
     fluidType: FluidType,
-    opts?: { silent?: boolean; ozOverride?: number; flavorLabel?: string; source?: IntakeSource },
-  ) => Promise<void>;
+    opts?: { silent?: boolean; ozOverride?: number; flavorLabel?: string; source?: IntakeSource; onQueued?: () => void },
+  ) => Promise<string | null>;
   snooze: () => void;
 }
 
@@ -82,12 +82,18 @@ export default function RecoveryCoachRoute() {
         // parsed from the command's own copy (e.g. "Drink 20 oz" → 20) so the log
         // matches what was prescribed; parseDoseOz returns undefined when no dose
         // is stated, so logIntake falls back to the product default.
-        onPrimary={() => {
-          void logIntake('water', {
+        // The screen says "water logged" only when this resolves true: the
+        // server returned the log, or the offline queue durably holds it.
+        // `logIntake` resolves null for anything else and alerts the cause.
+        onPrimary={async () => {
+          let queued = false;
+          const id = await logIntake('water', {
             silent: true,
             ozOverride: parseDoseOz(engineCommand.action),
             source: 'recovery',
+            onQueued: () => { queued = true; },
           });
+          return id != null || queued;
         }}
         // "Adjust command" — opens the adjust sheet (snooze / change dose / dismiss).
         onAdjust={() => setAdjustOpen(true)}
