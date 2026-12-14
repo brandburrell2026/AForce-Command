@@ -232,6 +232,7 @@ import { useIntakeOutboxStore, selectPendingCount, selectHasFailedItem } from '@
 // was dead code (its only mount, `LogIntakeRow`, is imported by nothing); the
 // overlay's only mount was the unreachable legacy Home.
 import { WaterAmountModal } from '@/components/WaterAmountModal';
+import { useWaterUndo, WaterUndoRow } from '@/components/home/waterUndo';
 import { CycleSuccessOverlay } from '@/components/CycleSuccessOverlay';
 import { HomeSkeleton } from './HomeSkeleton';
 import { HomeBaselineHero } from './HomeBaselineHero';
@@ -389,6 +390,9 @@ export function HomeScreenV2() {
   // This ref is what stands between a fast double-tap and a duplicate durable
   // event; `primaryLoading` and the picker guard cover the slower cases.
   const confirmInFlightRef = React.useRef(false);
+  // Undo for the log this screen makes: one line, kept until the next log.
+  const waterUndo = useWaterUndo();
+  const noteWaterSaved = waterUndo.note;
 
   // Opening the logger is NOT logging: no intake, no score, no haptic moment.
   // Refused while a cycle is in flight because `logIntake` would drop the
@@ -436,7 +440,8 @@ export function HomeScreenV2() {
     confirmInFlightRef.current = false;
     if (!lastCycleResult) return; // CYCLE_FAILURE: there is no success to claim
     fireMoment('command_completed');
-  }, [isCompletingCycle, lastCycleResult]);
+    noteWaterSaved(lastCycleResult);
+  }, [isCompletingCycle, lastCycleResult, noteWaterSaved]);
 
   // RC-1 Wave-2B (item 1) — offline intake outbox visibility. Flag-gated:
   // while `offline_intake_outbox_enabled` is off the outbox is never
@@ -704,6 +709,7 @@ export function HomeScreenV2() {
 
         {/* RC-1 Wave-2B (item 1) — offline intake outbox visibility. */}
         <AFOfflineBanner pendingCount={outboxPendingCount} hasFailedItem={outboxHasFailedItem} />
+        <WaterUndoRow undo={waterUndo} />
 
         {!isHydrated ? (
           /* The skeleton has to stand in for the signal block this screen is
