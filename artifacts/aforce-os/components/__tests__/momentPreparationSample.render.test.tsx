@@ -14,7 +14,7 @@ vi.mock('expo-router',()=>({useRouter:()=>({push:h.push,back:h.back,replace:h.re
 vi.mock('react-native-safe-area-context',()=>({useSafeAreaInsets:()=>({top:0,bottom:0})}));
 vi.mock('@/services/haptics',()=>({hapticImpact:vi.fn(),hapticSelection:vi.fn()}));
 vi.mock('@/services/textToSpeech',()=>({stopSpeaking:vi.fn(),speak:vi.fn()}));
-vi.mock('@/components/oneBreath/PreparationOrb',()=>({PreparationOrb:({day,moon}:{day:boolean;moon?:boolean})=> <div aria-label={day?'Sun orb':moon?'Moon orb':'Orb'}/>}));
+vi.mock('@/components/oneBreath/Orb',()=>({Orb:({state}:{state:string})=> <div aria-label={state==='sealed'?'Sealed orb':state==='quiet'?'Quiet orb':'Orb'}/>}));
 vi.mock('@/hooks/useOneBreathVoice',()=>{const voice={get available(){return h.voiceAvailable;},get busy(){return h.voiceBusy;},listening:false,error:'',start:async()=>{},stop:()=>{},cancel:()=>{h.voiceCancel();h.voiceBusy=false;}};return{useOneBreathVoice:()=>voice};});
 vi.mock('@/components/moments/useMomentsData',async()=>{const {mergeReviewedCalendarMoments}=await import('@/services/momentRecommendation');return{useMomentsData:()=>{h.sharedReads();return{surfaced:mergeReviewedCalendarMoments(h.moments,h.calendar),nowIso:new Date().toISOString()};}};});
 vi.mock('@/components/Icon',()=>({Icon:()=>null}));

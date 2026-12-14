@@ -16,6 +16,7 @@ export interface TalkTypeBarProps {
   value: string;
   onChangeText: (value: string) => void;
   onFocus?: () => void;
+  onBlur?: () => void;
   inputRef?: React.Ref<TextInput>;
   /** What the text box is called to a screen reader. */
   inputLabel: string;
@@ -38,6 +39,7 @@ export function TalkTypeBar(p: TalkTypeBarProps) {
         accessibilityLabel={p.inputLabel}
         value={p.value}
         onFocus={p.onFocus}
+        onBlur={p.onBlur}
         onChangeText={p.onChangeText}
         maxLength={160}
         placeholder={p.placeholder}
@@ -53,9 +55,10 @@ export function TalkTypeBar(p: TalkTypeBarProps) {
           onPress={p.onTalk}
           // 40pt as drawn in the prototype; the touch area is 44pt.
           hitSlop={2}
-          style={[s.round40, s.mic]}
+          // Listening fills the button warm white. Never red: the orb carries the colour.
+          style={[s.round40, s.mic, p.voiceListening && s.micLive]}
         >
-          <Icon name="mic" size={18} color={T.bone} />
+          <Icon name="mic" size={18} color={p.voiceListening ? T.ink : T.bone} />
         </Pressable>
       ) : null}
       <Pressable
@@ -98,4 +101,5 @@ const s = StyleSheet.create({
   input: { flex: 1, minWidth: 0, minHeight: 40, fontFamily: "Inter_400Regular", fontSize: 16, color: T.bone },
   round40: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   mic: { borderWidth: 1, borderColor: T.rule },
+  micLive: { backgroundColor: T.bone, borderColor: T.bone },
 });

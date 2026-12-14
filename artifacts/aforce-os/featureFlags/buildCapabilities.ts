@@ -80,6 +80,18 @@ export function buildCapabilityOverride(capability: BuildCapability): boolean | 
  * otherwise the internal switch. `internal` is injectable for callers that
  * already hold the internal state (and for tests).
  */
+/**
+ * The HydroScan film layout (the label-reading scanner) in a build that is not
+ * internal. Founder approval 2026-12-13: show it in the beta build.
+ *
+ * Unlike the capabilities above it does NOT follow the internal switch when
+ * unset: an internal build keeps its Developer toggle exactly as before. Only
+ * a build that sets `EXPO_PUBLIC_CAP_HYDROSCAN_FILM=true` gets it.
+ */
+export function hydroscanFilmBuild(): boolean {
+  return process.env['EXPO_PUBLIC_CAP_HYDROSCAN_FILM'] === 'true';
+}
+
 export function buildCapabilityEnabled(
   capability: BuildCapability,
   internal: boolean = internalBuild(),

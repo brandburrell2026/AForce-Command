@@ -10,14 +10,14 @@
  * every effect and tells this view what happened.
  */
 import React from "react";
-import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Keyboard, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { AFMark } from "@/components/ui/AFMark";
 import { preparationTokens as T } from "@/theme/DESIGN-TOKENS";
-import type { ConversationItem } from "@/utils/oneBreath/conversation";
+import { conversationHint, type ConversationItem } from "@/utils/oneBreath/conversation";
 import { OperationsLog, ResultCard, TalkTypeBar, UndoStrip } from "./kit";
 import type { SharedValue } from "react-native-reanimated";
-import { orbStateFrom } from "@/utils/oneBreath/orbMotion";
+import { orbStateFrom, orbStateFromStatus } from "@/utils/oneBreath/orbMotion";
 import { Orb } from "./Orb";
 
 /**
@@ -32,6 +32,13 @@ export const CONVERSATION_DIAL = Math.round((234 * CONVERSATION_STAGE) / 290);
 export const RESTING_STAGE = 290;
 export const RESTING_ORB = 149;
 export const RESTING_DIAL = 234;
+/** With the keyboard open the orb is a small live status and the exchange takes the screen (prototype: 64pt, 0.32 s). */
+export const TYPING_STAGE = 64;
+export const TYPING_RESIZE_MS = 320;
+/** The seal bar fills over 1.0 s (prototype). The ring on the step screens keeps its own 1.2 s. */
+export const SEAL_BAR_HOLD_MS = 1000;
+/** A new step rises into the log (prototype: 0.4 s, 4pt). */
+export const STEP_ENTER_MS = 400;
 
 export interface OneBreathConversationProps {
   social: boolean;
@@ -57,6 +64,8 @@ export interface OneBreathConversationProps {
   onTalk: () => void;
   voiceAvailable: boolean;
   voiceListening: boolean;
+  /** The microphone is starting: a tap on the orb cancels. */
+  voiceBusy?: boolean;
   words: string;
   onChangeWords: (value: string) => void;
   onSend: () => void;
@@ -73,17 +82,50 @@ export function OneBreathConversation(p: OneBreathConversationProps) {
 
   const resting = p.items.length === 0;
   const orb = resting ? RESTING_ORB : CONVERSATION_ORB;
+  const stage = resting ? RESTING_STAGE : CONVERSATION_STAGE;
+  const reduced = useReducedMotionNow();
+
+  // Text mode: while the member is typing, the orb steps back to a small live status.
+  const [typing, setTyping] = React.useState(false);
+  const wordsNow = React.useRef(p.words);
+  wordsNow.current = p.words;
+  const leaveTyping = React.useCallback(() => {
+    if (!wordsNow.current.trim()) setTyping(false);
+  }, []);
+  React.useEffect(() => {
+    // Android can close the keyboard without the field losing focus.
+    const sub = Keyboard.addListener("keyboardDidHide", leaveTyping);
+    return () => sub.remove();
+  }, [leaveTyping]);
+  React.useEffect(() => {
+    // Sent or cleared with the keyboard already closed.
+    if (!p.words.trim() && !Keyboard.isVisible?.()) setTyping(false);
+  }, [p.words]);
+  const compact = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    Animated.timing(compact, { toValue: typing ? 1 : 0, duration: reduced ? 0 : TYPING_RESIZE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [typing, reduced, compact]);
+  const stageHeight = compact.interpolate({ inputRange: [0, 1], outputRange: [stage, TYPING_STAGE] });
+  const stageScale = compact.interpolate({ inputRange: [0, 1], outputRange: [1, TYPING_STAGE / stage] });
+  const hint = resting && !typing ? conversationHint(p.voiceAvailable, p.voiceListening, p.voiceBusy === true) : "";
+
+  // Steps already on screen when it opens are simply there; a step added afterwards rises in.
+  const opened = React.useRef(false);
+  React.useEffect(() => {
+    opened.current = true;
+  }, []);
   // The orb shows what is really happening: the member speaking, a write under way, a plan waiting.
-  const orbState = orbStateFrom({
+  // It follows the status word shown beside it, so the two never say different things.
+  const orbState = orbStateFromStatus(p.status) ?? orbStateFrom({
     listening: p.voiceListening,
-    operating: p.status === "Operating",
+    operating: false,
     awaitingSeal: p.awaitingSeal,
     sealed: p.sealed === true,
     quiet: p.quiet === true,
   });
   const orbView = (
     <View style={s.orbWrap}>
-      <Orb state={orbState} size={resting ? RESTING_STAGE : CONVERSATION_STAGE} social={p.social} {...(p.micLevel ? { micLevel: p.micLevel } : {})} />
+      <Orb state={orbState} size={stage} social={p.social} {...(p.micLevel ? { micLevel: p.micLevel } : {})} />
       {/* Quiet, as the prototype draws it: a still ring close around the orb. */}
       {p.quiet ? <View pointerEvents="none" style={[s.quietRing, { width: orb + 12, height: orb + 12, borderRadius: (orb + 12) / 2 }]} testID="one-breath-quiet-ring" /> : null}
     </View>
@@ -102,15 +144,19 @@ export function OneBreathConversation(p: OneBreathConversationProps) {
         </Pressable>
       </View>
 
-      <View style={[s.stage, resting && { height: RESTING_STAGE }]}>
-        {p.voiceAvailable ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={p.voiceListening ? "Stop listening" : "Speak to AFORCE"} onPress={p.onTalk}>
-            {orbView}
-          </Pressable>
-        ) : (
-          orbView
-        )}
-      </View>
+      <Animated.View style={[s.stage, { height: stageHeight }]} testID="one-breath-stage">
+        {/* Small while typing: the orb is only a status then, and the microphone button stays in the bar. */}
+        <Animated.View pointerEvents={typing ? "none" : "auto"} style={{ transform: [{ scale: stageScale }] }}>
+          {p.voiceAvailable ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={p.voiceListening ? "Stop listening" : "Speak to AFORCE"} onPress={p.onTalk}>
+              {orbView}
+            </Pressable>
+          ) : (
+            orbView
+          )}
+        </Animated.View>
+        {hint ? <Text style={s.hint}>{hint}</Text> : null}
+      </Animated.View>
 
       <ScrollView
         ref={scroll}
@@ -159,7 +205,13 @@ export function OneBreathConversation(p: OneBreathConversationProps) {
               </View>
             );
           }
-          if (item.kind === "step") return <OperationsLog key={item.key} lines={[item.line]} social={p.social} />;
+          if (item.kind === "step") {
+            return (
+              <Rise key={item.key} still={reduced || !opened.current}>
+                <OperationsLog lines={[item.line]} social={p.social} />
+              </Rise>
+            );
+          }
           if (item.kind === "result") {
             return (
               <View key={item.key} style={s.block}>
@@ -236,6 +288,8 @@ export function OneBreathConversation(p: OneBreathConversationProps) {
         value={p.words}
         onChangeText={p.onChangeWords}
         inputRef={p.inputRef}
+        onFocus={() => setTyping(true)}
+        onBlur={leaveTyping}
         inputLabel="Talk or type to AFORCE"
         placeholder={p.placeholder ?? (p.voiceAvailable ? "Talk or type to AFORCE" : "Type to AFORCE")}
         voiceAvailable={p.voiceAvailable}
@@ -246,6 +300,30 @@ export function OneBreathConversation(p: OneBreathConversationProps) {
       />
     </View>
   );
+}
+
+/** Reduce Motion, followed while the screen is open. */
+function useReducedMotionNow(): boolean {
+  const [reduced, setReduced] = React.useState(false);
+  React.useEffect(() => {
+    let live = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (live) setReduced(v); });
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced);
+    return () => { live = false; sub.remove(); };
+  }, []);
+  return reduced;
+}
+
+/** A step entering the log: it fades in and rises 4pt, once. Still with Reduce Motion. */
+function Rise({ still, children }: { still: boolean; children: React.ReactNode }) {
+  const at = React.useRef(new Animated.Value(still ? 1 : 0)).current;
+  React.useEffect(() => {
+    if (still) return;
+    Animated.timing(at, { toValue: 1, duration: STEP_ENTER_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    // Runs once, when the step first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <Animated.View style={{ opacity: at, transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }}>{children}</Animated.View>;
 }
 
 /**
@@ -270,8 +348,8 @@ function SealBar({ social, onSeal }: { social: boolean; onSeal: () => void }) {
   };
   const start = () => {
     cancel();
-    Animated.timing(fill, { toValue: 1, duration: reduced ? 0 : T.holdMs, useNativeDriver: false }).start();
-    timer.current = setTimeout(() => { timer.current = null; onSeal(); }, T.holdMs);
+    Animated.timing(fill, { toValue: 1, duration: reduced ? 0 : SEAL_BAR_HOLD_MS, useNativeDriver: false }).start();
+    timer.current = setTimeout(() => { timer.current = null; onSeal(); }, SEAL_BAR_HOLD_MS);
   };
   return (
     <View style={s.seal}>
@@ -308,7 +386,9 @@ const s = StyleSheet.create({
   statusDotLive: { opacity: 1 },
   status: { fontFamily: MONO, fontSize: 10, letterSpacing: 2, color: T.bone, textTransform: "uppercase" },
   round: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: T.rule, backgroundColor: T.panel, alignItems: "center", justifyContent: "center" },
-  stage: { height: CONVERSATION_STAGE, alignItems: "center", justifyContent: "center" },
+  stage: { alignItems: "center", justifyContent: "center" },
+  // "Tap to talk", as the opening screen writes it.
+  hint: { position: "absolute", bottom: 4, left: 0, right: 0, textAlign: "center", fontFamily: MONO, fontSize: 9.5, letterSpacing: 2.1, color: T.dim, textTransform: "uppercase" },
   flow: { flex: 1 },
   flowContent: { paddingTop: 6, paddingBottom: 18 },
   prompt: { fontFamily: "Inter_400Regular", fontSize: 15, lineHeight: 21, color: T.bone, opacity: 0.8, textAlign: "center", paddingHorizontal: 6 },

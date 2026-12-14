@@ -17,7 +17,7 @@ import { Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from "r
 import { Icon } from "@/components/Icon";
 import { AFMark } from "@/components/ui/AFMark";
 import { preparationTokens as T } from "@/theme/DESIGN-TOKENS";
-import { PreparationOrb } from "./PreparationOrb";
+import { Orb } from "./Orb";
 import { TalkTypeBar } from "./kit/TalkTypeBar";
 
 // The prototype's stage: a 290pt square holding a 149pt orb inside a 234pt
@@ -73,9 +73,8 @@ export function oneBreathHint(available: boolean, listening: boolean, busy: bool
 export function OneBreathCapture(p: OneBreathCaptureProps) {
   const press = p.press ?? ((a: () => void) => a);
   const examples = p.examples ?? ONE_BREATH_EXAMPLES;
-  const orb = (
-    <PreparationOrb social={p.social} day={false} size={ONE_BREATH_ORB_SIZE} dial={ONE_BREATH_DIAL_SIZE} />
-  );
+  // The one One Breath orb, in its 290pt stage (a 149pt orb inside a 234pt dial). It shows only what is happening.
+  const orb = <Orb state={p.voiceListening ? "listening" : "standby"} size={STAGE_HEIGHT} social={p.social} />;
   return (
     <View style={s.root}>
       <View style={s.top}>

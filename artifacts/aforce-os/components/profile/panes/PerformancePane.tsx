@@ -130,6 +130,7 @@ export const PERFORMANCE_SECTION_ORDER = ['performanceProfileBlock', 'protocolTo
 export function renderPerformanceSections(ctx: ProfilePaneCtx): React.ReactNode[] {
   const {
     flags,
+    internalSurfaces,
     profileIdentity,
     router,
     t,
@@ -331,23 +332,29 @@ export function renderPerformanceSections(ctx: ProfilePaneCtx): React.ReactNode[
         {/* NO-b: the "Social V2" discoverability link was removed —
             Night Out is reached only through its authorized Protocol
             entry (restricted flag + internal-preview context). */}
-        <Divider />
-        <Pressable
-          onPress={() => router.push('/achievements')}
-          testID="profile-achievements-link"
-          style={styles.settingRow}
-          accessibilityRole="button"
-          accessibilityLabel={t('profile.v2.achievements')}
-        >
-          <View style={styles.settingLeft}>
-            <Icon name="award" size={16} color={af.textSecondary} />
-            <View>
-              <Text style={styles.settingLabel}>{t('profile.v2.achievements')}</Text>
-              <Text style={styles.settingSubLabel}>{t('profile.v2.achievements_sub')}</Text>
-            </View>
-          </View>
-          <Icon name="chevron-right" size={16} color={af.textTertiary} />
-        </Pressable>
+        {/* Internal builds only (Brandon, 2026-12-13): the approved design
+            has no streaks or badges. The screen itself is unchanged. */}
+        {internalSurfaces ? (
+          <>
+            <Divider />
+            <Pressable
+              onPress={() => router.push('/achievements')}
+              testID="profile-achievements-link"
+              style={styles.settingRow}
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.v2.achievements')}
+            >
+              <View style={styles.settingLeft}>
+                <Icon name="award" size={16} color={af.textSecondary} />
+                <View>
+                  <Text style={styles.settingLabel}>{t('profile.v2.achievements')}</Text>
+                  <Text style={styles.settingSubLabel}>{t('profile.v2.achievements_sub')}</Text>
+                </View>
+              </View>
+              <Icon name="chevron-right" size={16} color={af.textTertiary} />
+            </Pressable>
+          </>
+        ) : null}
         <Divider />
         <Pressable
           onPress={() => router.push('/science')}

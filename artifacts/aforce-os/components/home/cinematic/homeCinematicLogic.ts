@@ -8,6 +8,7 @@
  * either prototype's sample data.
  */
 import type { Moment } from '@/types/moments';
+import { afSky } from '@/theme/afTokens';
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEKDAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -215,3 +216,161 @@ export function homeTravelClock(hhmm: string): string {
   const h = Number(m[1]);
   return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
 }
+
+/** "Sat · Dec 13 · 6:45 AM" — the date and clock line above the greeting. */
+export function homeDateClockLine(now: Date): string {
+  return `${homeDateLine(now)} · ${homeClock(now)}`;
+}
+
+export type HomeTempUnit = 'F' | 'C';
+
+/** The reading Home needs from the city climate service; nothing else is shown. */
+export interface HomeWeatherReading {
+  city: string;
+  tempF: number;
+  condition: 'clear' | 'cloudy' | 'rain' | 'humid' | 'dry' | 'storm';
+  source: 'live' | 'mock';
+}
+
+export interface HomeWeatherModel {
+  /** "74°F" or "23°C". */
+  temp: string;
+  /** "Fort Lauderdale · Clear", or just "Clear" when the city is not known. */
+  rest: string;
+  /** True only when the reading is the demo-build sample, never a live one. */
+  sample: boolean;
+}
+
+const CONDITION_WORD: Record<HomeWeatherReading['condition'], string> = {
+  clear: 'Clear',
+  cloudy: 'Cloudy',
+  rain: 'Rain',
+  humid: 'Humid',
+  dry: 'Dry',
+  storm: 'Storms',
+};
+
+/** The service's stand-in when the place has no name; not a city, so it is not shown. */
+const UNNAMED_PLACE = 'Your area';
+
+/**
+ * The weather pill. Null when there is no reading (location not allowed, no
+ * network): Home then shows no weather at all rather than a guess.
+ */
+export function homeWeather(reading: HomeWeatherReading | null | undefined, unit: HomeTempUnit): HomeWeatherModel | null {
+  if (!reading || !Number.isFinite(reading.tempF)) return null;
+  const temp = unit === 'C' ? `${Math.round(((reading.tempF - 32) * 5) / 9)}°C` : `${Math.round(reading.tempF)}°F`;
+  const city = reading.city && reading.city !== UNNAMED_PLACE ? reading.city : '';
+  const word = CONDITION_WORD[reading.condition] ?? '';
+  return { temp, rest: [city, word].filter(Boolean).join(' · '), sample: reading.source === 'mock' };
+}
+
+/** How many of the member's Moments start on the member's calendar today. */
+export function homeMomentsToday(moments: readonly Pick<Moment, 'startAtIso'>[], now: Date): number {
+  return moments.filter((m) => {
+    const start = new Date(m.startAtIso);
+    return !Number.isNaN(start.getTime()) && sameDay(start, now);
+  }).length;
+}
+
+export interface HomeRevealModel {
+  /** Quiet lines, in order. Each is a fact the app holds; a missing fact has no line. */
+  lines: string[];
+  /** The closing line. */
+  closing: string;
+}
+
+/**
+ * The opening reveal: the weather where it is known, how many Moments start
+ * today, and one closing line. With nothing planned today it says so plainly.
+ */
+export function homeReveal(weather: HomeWeatherModel | null, momentsToday: number): HomeRevealModel {
+  const lines: string[] = [];
+  if (weather) lines.push([weather.rest, weather.temp].filter(Boolean).join(' · '));
+  if (momentsToday > 0) lines.push(momentsToday === 1 ? '1 Moment today' : `${momentsToday} Moments today`);
+  return { lines, closing: momentsToday > 0 ? 'Your day is ready' : 'Ready when you are' };
+}
+
+// ── The second Home slice (app prototype, approved 2026-12-13) ──────────────
+
+/** What the sky over the hero photograph is doing. */
+export type HomeSkyMode = 'sun' | 'heat' | 'rain' | 'dusk' | 'night' | 'cloud';
+
+/**
+ * The sky follows facts only: a real rain or cloud reading, a real hot
+ * reading at midday, and otherwise the member's own clock. With no weather
+ * reading it is the time of day alone.
+ */
+export function homeSkyMode(now: Date, reading?: Pick<HomeWeatherReading, 'condition' | 'tempF'> | null): HomeSkyMode {
+  const h = now.getHours();
+  if (reading && (reading.condition === 'rain' || reading.condition === 'storm')) return 'rain';
+  if (h >= 20 || h < 5) return 'night';
+  if (h >= 17) return 'dusk';
+  if (reading?.condition === 'cloudy') return 'cloud';
+  if (reading && Number.isFinite(reading.tempF) && reading.tempF >= 90 && h >= 10) return 'heat';
+  return 'sun';
+}
+
+/** The colour wash over the photograph, from the sky tokens: [top colour, clear colour, where it clears (0–1)]. */
+export const HOME_SKY_TINT: Record<HomeSkyMode, readonly [string, string, number]> = afSky.tint;
+
+export interface HomeBodyInput {
+  /** Hours asleep last night, from the connected source. */
+  sleepHours?: number | null;
+  restingHeartRate?: number | null;
+  hrvMs?: number | null;
+  stepsToday?: number | null;
+}
+
+export interface HomeBodyRow {
+  key: 'sleep' | 'heart' | 'hrv' | 'steps';
+  name: string;
+  value: string;
+}
+
+const positive = (n: number | null | undefined): n is number => n != null && Number.isFinite(n) && n > 0;
+
+/**
+ * The readings on "Your body · now": only the ones the connected source
+ * really reported. No reading, no row; no rows, no card. Nothing is compared
+ * with a "usual", because the app holds no personal baseline.
+ */
+export function homeBodyRows(input: HomeBodyInput): HomeBodyRow[] {
+  const rows: HomeBodyRow[] = [];
+  if (positive(input.sleepHours)) {
+    const total = Math.round(input.sleepHours * 60);
+    rows.push({ key: 'sleep', name: 'Sleep last night', value: `${Math.floor(total / 60)}h ${String(total % 60).padStart(2, '0')}m` });
+  }
+  if (positive(input.restingHeartRate)) rows.push({ key: 'heart', name: 'Resting heart rate', value: `${Math.round(input.restingHeartRate)} bpm` });
+  if (positive(input.hrvMs)) rows.push({ key: 'hrv', name: 'Heart rate variability', value: `${Math.round(input.hrvMs)} ms` });
+  if (positive(input.stepsToday)) rows.push({ key: 'steps', name: 'Steps today', value: Math.round(input.stepsToday).toLocaleString('en-US') });
+  return rows;
+}
+
+/** "Apple Health · synced 6:42 AM", or just the source, or nothing. */
+export function homeBodySource(label: string | undefined, fetchedAtMs: number | null | undefined): string {
+  if (!label) return '';
+  return fetchedAtMs ? `${label} · synced ${homeClock(new Date(fetchedAtMs))}` : label;
+}
+
+export interface HomeScanTile {
+  key: 'scan' | 'skin';
+  title: string;
+  detail: string;
+  icon: string;
+  route: '/scan' | '/skinia';
+}
+
+/** The Scan row: only scans this build really has. */
+export function homeScanTiles(opts: { skin: boolean }): HomeScanTile[] {
+  const tiles: HomeScanTile[] = [{ key: 'scan', title: 'HydroScan', detail: 'Scan a drink', icon: 'camera', route: '/scan' }];
+  if (opts.skin) tiles.unshift({ key: 'skin', title: 'Skin check', detail: 'Skin Intelligence', icon: 'smile', route: '/skinia' });
+  return tiles;
+}
+
+/** The weekly card. It opens the weekly report; it is not a slideshow and does not say it is. */
+export const HOME_WEEK_CARD = {
+  eyebrow: 'Your week',
+  title: 'Your week, in one report.',
+  detail: 'What improved, what needs attention, next week',
+} as const;

@@ -45,6 +45,7 @@ import { AForceReplacementCard } from '@/components/AForceReplacementCard';
 import { CameraScanModal } from '@/components/CameraScanModal';
 import { AddDrinkModal } from '@/components/AddDrinkModal';
 import { SmartCaptureModal } from '@/components/SmartCaptureModal';
+import { smartCaptureAvailable } from '@/featureFlags/flags';
 import { WhyThisForYouCard } from '@/components/WhyThisForYouCard';
 import { SuperfoodSignalsCard } from '@/components/SuperfoodSignalsCard';
 import { derivePersonalizationSignals } from '@/utils/personalizationSignals';
@@ -102,6 +103,7 @@ export function HydrationScanScreenV2() {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [addDrinkOpen, setAddDrinkOpen] = useState(false);
   const [smartCaptureOpen, setSmartCaptureOpen] = useState(false);
+  const smartCaptureOn = smartCaptureAvailable();
   // Preview Scan tray — split into "Other Brands" (competitor SKUs) and
   // "AForce Products" (the 9 flavor × format shelf SKUs). The AForce tab
   // also exposes a dropdown picker that lists every AForce product by
@@ -908,13 +910,18 @@ export function HydrationScanScreenV2() {
             onPress={() => { setOtherWaysOpen(false); setAddDrinkOpen(true); }}
             testID="hydroscan-log-any-drink"
           />
-          <AFListRow
-            icon="camera"
-            title={t('hydroScan2.v2.smart_capture_title')}
-            subtitle={t('hydroScan2.v2.smart_capture_hint')}
-            onPress={() => { setOtherWaysOpen(false); setSmartCaptureOpen(true); }}
-            testID="hydroscan-smart-capture"
-          />
+          {/* Smart Capture sends a photograph off the phone and has no consent
+              step yet (stop-ship SS-10), so it shows in local and internal
+              builds only. */}
+          {smartCaptureOn ? (
+            <AFListRow
+              icon="camera"
+              title={t('hydroScan2.v2.smart_capture_title')}
+              subtitle={t('hydroScan2.v2.smart_capture_hint')}
+              onPress={() => { setOtherWaysOpen(false); setSmartCaptureOpen(true); }}
+              testID="hydroscan-smart-capture"
+            />
+          ) : null}
           <AFListRow
             icon="droplet"
             title={t('hydroScan2.v2.urine_check_title')}
@@ -949,7 +956,7 @@ export function HydrationScanScreenV2() {
       />
 
       <SmartCaptureModal
-        visible={smartCaptureOpen}
+        visible={smartCaptureOn && smartCaptureOpen}
         accentColor={af.red}
         personalization={personalization}
         onCancel={() => setSmartCaptureOpen(false)}

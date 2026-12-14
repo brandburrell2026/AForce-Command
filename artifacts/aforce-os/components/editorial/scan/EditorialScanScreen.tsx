@@ -67,6 +67,10 @@ import { LiveBarcodeReader } from '@/components/CameraScanModal';
 import { HydroScanLabelReader, type LabelSaveResult } from '@/components/scan/hydroscan/HydroScanLabelReader';
 import { HydroScanFoot, HydroScanFrame, HydroScanModes, HydroScanSheet, HydroScanTopBar } from '@/components/scan/hydroscan/HydroScanChrome';
 import { CycleSuccessOverlay } from '@/components/CycleSuccessOverlay';
+import { HydroScanDrop, HYDROSCAN_DROP_CORE, HYDROSCAN_DROP_HEIGHT, HYDROSCAN_DROP_WIDTH } from '@/components/scan/hydroscan/HydroScanDrop';
+import { HydroScanDropOverlay } from '@/components/scan/hydroscan/HydroScanDropOverlay';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import type { CycleResult } from '@/types';
 import { DECISION_GUARD_MAX_DOSE_OZ } from '@/config/hydroStateModel';
 import { PRODUCTS } from '@/data/products';
 import { postRecordedDrink } from '@/services/realApi';
@@ -358,6 +362,21 @@ export function EditorialScanScreen() {
   // On: the reader confirms a drink with the member, then saves it HERE, through
   // the same confirmed-drink write and the same duplicate guards as above.
   const labelReaderOn = hydroscanLabelReaderAvailable(state.featureFlags);
+  const reducedMotion = useReducedMotion();
+  // The Drop keeps its own copy of the saved result, so it can finish after
+  // the store's shorter success window has closed. One per saved log.
+  const [dropResult, setDropResult] = useState<CycleResult | null>(null);
+  const droppedIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const r = state.lastCycleResult;
+    if (!labelReaderOn || !state.showCycleSuccess || !r || droppedIdRef.current === r.id) return;
+    droppedIdRef.current = r.id;
+    setDropResult(r);
+  }, [labelReaderOn, state.showCycleSuccess, state.lastCycleResult]);
+  const closeDrop = useCallback(() => {
+    setDropResult(null);
+    dismissSuccess();
+  }, [dismissSuccess]);
   const saveLabelDrink = useCallback(
     async (args: DrinkLogArgs): Promise<LabelSaveResult> => {
       if (confirmInFlightRef.current || state.isCompletingCycle || state.showCycleSuccess) return { status: 'busy' };
@@ -825,9 +844,24 @@ export function EditorialScanScreen() {
       {/* Durable success confirmation — the S21 contract: every reachable
           non-silent intake writer mounts the overlay locally, so a capped
           score can never make a landed write look like nothing happened. */}
-      {state.showCycleSuccess && state.lastCycleResult && (
+      {state.showCycleSuccess && state.lastCycleResult && !labelReaderOn && (
         <CycleSuccessOverlay result={state.lastCycleResult} onDismiss={dismissSuccess} />
       )}
+      {/* The film layout's Done screen for a log that moved HydroState: The
+          Drop. It is fed the same saved result as the overlay above and stays
+          until the member taps Done or the animation ends. */}
+      {dropResult ? (
+        <HydroScanDropOverlay
+          scoreBefore={dropResult.scoreBefore}
+          scoreAfter={dropResult.scoreAfter}
+          status={dropResult.state}
+          recordedLabel={dropResult.recordedLabel}
+          reduced={reducedMotion}
+          core={{ width: HYDROSCAN_DROP_WIDTH, height: HYDROSCAN_DROP_HEIGHT, ...HYDROSCAN_DROP_CORE }}
+          drop={<HydroScanDrop scoreBefore={dropResult.scoreBefore} scoreAfter={dropResult.scoreAfter} reduced={reducedMotion} />}
+          onDone={closeDrop}
+        />
+      ) : null}
     </EdSurface>
   );
 }

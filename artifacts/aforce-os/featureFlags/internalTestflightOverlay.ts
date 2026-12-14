@@ -32,7 +32,7 @@
  * defines what happens IF that env var is ever set to `'true'`.
  */
 import type { FeatureFlags } from '../types';
-import { buildCapabilityEnabled } from './buildCapabilities';
+import { buildCapabilityEnabled, hydroscanFilmBuild } from './buildCapabilities';
 
 /**
  * The exact five keys RC-2 Ruling A grants to the internal-TestFlight build.
@@ -184,6 +184,12 @@ export const INTERNAL_TESTFLIGHT_OVERLAY_FLAGS = [
   ...TRAVEL_INTERNAL_TESTFLIGHT_OVERLAY_FLAGS,
 ] as const satisfies readonly (keyof FeatureFlags)[];
 
+/** What a build that sets the HydroScan film layout turns on. */
+export const HYDROSCAN_FILM_BUILD_FLAGS = {
+  editorial_scan_enabled: true,
+  hydroscan_label_reader_enabled: true,
+} as const satisfies Partial<FeatureFlags>;
+
 export type InternalTestflightOverlayFlagKey = (typeof INTERNAL_TESTFLIGHT_OVERLAY_FLAGS)[number];
 
 /**
@@ -221,14 +227,19 @@ export function applyInternalTestflightOverlay(
   base: FeatureFlags,
   engaged: boolean = INTERNAL_TESTFLIGHT_OVERLAY_ENABLED,
   travel: boolean = buildCapabilityEnabled('travel', engaged),
+  film: boolean = hydroscanFilmBuild(),
 ): FeatureFlags {
-  if (!engaged && !travel) return base;
+  if (!engaged && !travel && !film) return base;
 
   const travelKeys: readonly string[] = TRAVEL_INTERNAL_TESTFLIGHT_OVERLAY_FLAGS;
   const keys = INTERNAL_TESTFLIGHT_OVERLAY_FLAGS.filter((key) =>
     travelKeys.includes(key) ? travel : engaged,
   );
   const patch = Object.fromEntries(keys.map((key) => [key, true])) as Partial<FeatureFlags>;
+  // A build that sets the HydroScan film layout gets the Scan screen that
+  // holds it and the reader itself, and nothing else (founder approval
+  // 2026-12-13). An internal build without the variable is unchanged.
+  if (film) Object.assign(patch, HYDROSCAN_FILM_BUILD_FLAGS);
   return { ...base, ...patch };
 }
 

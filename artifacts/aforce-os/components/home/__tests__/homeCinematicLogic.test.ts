@@ -223,9 +223,10 @@ describe('v7.1 Home layout laws (slice S1)', () => {
   const container = readFileSync(join(__dirname, '..', 'cinematic', 'HomeCinematicContainer.tsx'), 'utf8');
   const travel = readFileSync(join(__dirname, '..', 'cinematic', 'HomeTravelCard.tsx'), 'utf8');
   const screen = readFileSync(join(__dirname, '..', '..', 'editorial', 'home', 'EditorialHomeScreen.tsx'), 'utf8');
-  it('the status line and the date line are gone from Home (not in the demo)', () => {
+  it('the status line stays off Home; the date and clock line is back (app prototype, 2026-12-13)', () => {
     expect(view).not.toContain('statusLine');
-    expect(view).not.toContain('dateLine');
+    expect(view).toContain('props.dateClock');
+    expect(container).toContain('dateClock={homeDateClockLine(props.now)}');
   });
   it('the Travel card shows only for an active trip, opens Travel, and claims no live status', () => {
     expect(container).toContain('<HomeTravelCard now={props.now} />');
@@ -234,7 +235,7 @@ describe('v7.1 Home layout laws (slice S1)', () => {
     expect(travel.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).not.toMatch(/On time|Delayed|source=/);
   });
   it('the hero button opens the Moment itself, or One Breath for a first plan', () => {
-    expect(container).toContain('`/moment/${hero.momentId}`');
+    expect(container).toContain("hero.target === 'moment' && hero.momentId ? (openMoment(hero.momentId) as never) : '/one-breath'");
     expect(container).toContain("'/one-breath'");
   });
   it('the internal Home carries the Profile chip and its one-time tip', () => {
@@ -248,5 +249,99 @@ describe('v7.1 Home layout laws (slice S1)', () => {
   });
   it('no demo sample copy reaches the screen', () => {
     expect(view + container + travel).not.toMatch(/Ironwood|Northline|Julius|Try my opening|FLL|LGA|SAMPLE RULES/);
+  });
+});
+
+describe('the top of Home, from the app prototype (2026-12-13)', () => {
+  const now = new Date(2026, 11, 12, 6, 45);
+  it('the date and clock line', async () => {
+    const { homeDateClockLine } = await import('../cinematic/homeCinematicLogic');
+    expect(homeDateClockLine(now)).toBe('Sat · Dec 12 · 6:45 AM');
+  });
+  it('weather: nothing without a reading, both units, no made-up city, sample only for a demo reading', async () => {
+    const { homeWeather } = await import('../cinematic/homeCinematicLogic');
+    expect(homeWeather(null, 'F')).toBeNull();
+    expect(homeWeather({ city: 'Austin', tempF: Number.NaN, condition: 'clear', source: 'live' }, 'F')).toBeNull();
+    expect(homeWeather({ city: 'Austin', tempF: 74, condition: 'clear', source: 'live' }, 'F')).toEqual({ temp: '74°F', rest: 'Austin · Clear', sample: false });
+    expect(homeWeather({ city: 'Austin', tempF: 74, condition: 'storm', source: 'live' }, 'C')).toEqual({ temp: '23°C', rest: 'Austin · Storms', sample: false });
+    expect(homeWeather({ city: 'Your area', tempF: 50, condition: 'rain', source: 'live' }, 'F')!.rest).toBe('Rain');
+    expect(homeWeather({ city: 'Miami', tempF: 86, condition: 'humid', source: 'mock' }, 'F')!.sample).toBe(true);
+  });
+  it('counts only Moments that start today', async () => {
+    const { homeMomentsToday } = await import('../cinematic/homeCinematicLogic');
+    const at = (d: number, h: number) => ({ startAtIso: new Date(2026, 11, d, h).toISOString() });
+    expect(homeMomentsToday([at(12, 7), at(12, 19), at(13, 7), at(11, 23), { startAtIso: 'nope' }], now)).toBe(2);
+    expect(homeMomentsToday([], now)).toBe(0);
+  });
+  it('the reveal states only facts it has', async () => {
+    const { homeReveal } = await import('../cinematic/homeCinematicLogic');
+    expect(homeReveal(null, 0)).toEqual({ lines: [], closing: 'Ready when you are' });
+    expect(homeReveal(null, 1)).toEqual({ lines: ['1 Moment today'], closing: 'Your day is ready' });
+    expect(homeReveal({ temp: '74°F', rest: 'Austin · Clear', sample: false }, 4)).toEqual({
+      lines: ['Austin · Clear · 74°F', '4 Moments today'],
+      closing: 'Your day is ready',
+    });
+  });
+  it('Home asks for no location permission: it reads the service that only checks', () => {
+    const { readFileSync } = require('node:fs') as typeof import('node:fs');
+    const { join } = require('node:path') as typeof import('node:path');
+    const hook = readFileSync(join(__dirname, '..', '..', '..', 'hooks', 'useHomeWeather.ts'), 'utf8');
+    const service = readFileSync(join(__dirname, '..', '..', '..', 'services', 'cityClimateService.ts'), 'utf8');
+    expect(hook).toContain("from '@/services/cityClimateService'");
+    expect(hook).not.toMatch(/requestForegroundPermissionsAsync|expo-location/);
+    expect(service).not.toContain('requestForegroundPermissionsAsync');
+  });
+});
+
+describe('the second Home slice (app prototype, 2026-12-13)', () => {
+  const at = (h: number) => new Date(2026, 11, 12, h, 0);
+  it('the sky follows the clock and a real reading only', async () => {
+    const { homeSkyMode, HOME_SKY_TINT } = await import('../cinematic/homeCinematicLogic');
+    expect(homeSkyMode(at(7))).toBe('sun');
+    expect(homeSkyMode(at(13))).toBe('sun');
+    expect(homeSkyMode(at(18))).toBe('dusk');
+    expect(homeSkyMode(at(22))).toBe('night');
+    expect(homeSkyMode(at(3))).toBe('night');
+    expect(homeSkyMode(at(13), { condition: 'clear', tempF: 95 })).toBe('heat');
+    expect(homeSkyMode(at(8), { condition: 'clear', tempF: 95 })).toBe('sun');
+    expect(homeSkyMode(at(13), { condition: 'cloudy', tempF: 60 })).toBe('cloud');
+    expect(homeSkyMode(at(22), { condition: 'storm', tempF: 60 })).toBe('rain');
+    expect(homeSkyMode(at(13), { condition: 'rain', tempF: 95 })).toBe('rain');
+    expect(Object.keys(HOME_SKY_TINT).sort()).toEqual(['cloud', 'dusk', 'heat', 'night', 'rain', 'sun']);
+  });
+  it('the body card lists only readings that exist, and none means no rows', async () => {
+    const { homeBodyRows, homeBodySource } = await import('../cinematic/homeCinematicLogic');
+    expect(homeBodyRows({})).toEqual([]);
+    expect(homeBodyRows({ sleepHours: null, restingHeartRate: 0, hrvMs: Number.NaN, stepsToday: -4 })).toEqual([]);
+    expect(homeBodyRows({ sleepHours: 5.7, restingHeartRate: 58.4, hrvMs: 47.6, stepsToday: 9410 })).toEqual([
+      { key: 'sleep', name: 'Sleep last night', value: '5h 42m' },
+      { key: 'heart', name: 'Resting heart rate', value: '58 bpm' },
+      { key: 'hrv', name: 'Heart rate variability', value: '48 ms' },
+      { key: 'steps', name: 'Steps today', value: '9,410' },
+    ]);
+    expect(homeBodySource(undefined, 1)).toBe('');
+    expect(homeBodySource('Apple Health', null)).toBe('Apple Health');
+    expect(homeBodySource('Apple Health', new Date(2026, 11, 12, 6, 42).getTime())).toBe('Apple Health · synced 6:42 AM');
+  });
+  it('the Scan row offers only scans the build has', async () => {
+    const { homeScanTiles, HOME_WEEK_CARD } = await import('../cinematic/homeCinematicLogic');
+    expect(homeScanTiles({ skin: false }).map((t) => [t.key, t.route])).toEqual([['scan', '/scan']]);
+    expect(homeScanTiles({ skin: true }).map((t) => [t.key, t.route])).toEqual([['skin', '/skinia'], ['scan', '/scan']]);
+    expect(JSON.stringify(HOME_WEEK_CARD)).not.toMatch(/Replay|one minute|Eye|Lab/);
+  });
+  it('the new cards carry no sample data, no baseline claims and no status colour', () => {
+    const { readFileSync } = require('node:fs') as typeof import('node:fs');
+    const { join } = require('node:path') as typeof import('node:path');
+    const dir = join(__dirname, '..', 'cinematic');
+    const cards = readFileSync(join(dir, 'HomeBelowCards.tsx'), 'utf8');
+    const logic = readFileSync(join(dir, 'homeCinematicLogic.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    expect(cards + logic).not.toMatch(/SAMPLE DATA|Short night|steady heart|your usual|Eye Check|Lab history/i);
+    expect(cards).not.toMatch(/af\.(red|green|amber|cyan)\b/);
+    const container = readFileSync(join(dir, 'HomeCinematicContainer.tsx'), 'utf8');
+    expect(container).toContain("router.push('/weekly-report')");
+    expect(container).toContain('props.weekAvailable ?');
+    expect(container).toContain('hasHeroPhoto && !props.fixtureMoments ? <HomeSky');
+    // The weekly card borrows no other screen's photograph (Brandon, 2026-11-19).
+    expect(container).not.toContain('REPLAY_SCENE');
   });
 });

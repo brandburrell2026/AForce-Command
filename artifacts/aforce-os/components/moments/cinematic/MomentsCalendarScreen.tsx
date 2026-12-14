@@ -24,6 +24,8 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/Icon';
 import { AFScreen } from '@/components/ui';
 import { useMomentsData } from '@/components/moments/useMomentsData';
+import { momentHref } from '@/utils/oneBreath/momentRoute';
+import { preparationPreviewEnabled } from '@/services/preparationAccess';
 import { useFeatureFlags } from '@/store/useAppStore';
 import { af, AF_MAX_DISPLAY_FONT_SCALE } from '@/theme';
 import {
@@ -58,6 +60,11 @@ export function MomentsCalendarScreen() {
   const [picked, setPicked] = React.useState<string | null>(null);
   const calendarOn = flags.moments_calendar_enabled;
   const moments = data.hydrated ? data.surfaced : [];
+  // The strip and the rows cover every Moment from today on, not only the
+  // next 24 hours, so "All Moments" is true across the fourteen days
+  // (Brandon, 2026-12-13). Phone-calendar suggestions and change flags keep
+  // the 24-hour list: that part is behind its own flag and is unchanged.
+  const listed = data.hydrated ? data.listed : [];
   const readStatus = useCalendarReadStatus();
   const snapshot = useCalendarSnapshot();
   const [refreshing, setRefreshing] = React.useState(false);
@@ -89,10 +96,15 @@ export function MomentsCalendarScreen() {
   );
   // Calendar events are listed once, as suggestions, not again as rows.
   const ownMoments = React.useMemo(
-    () => (calendarOn ? moments.filter((m) => m.source !== 'calendar') : moments),
-    [calendarOn, moments],
+    () => (calendarOn ? listed.filter((m) => m.source !== 'calendar') : listed),
+    [calendarOn, listed],
   );
-  const strip = React.useMemo(() => calendarStrip(moments, now), [moments, now]);
+  // Dots: every AFORCE Moment ahead, plus (with calendars on) only the phone
+  // events that can also be listed as suggestions, so no dot lacks a row.
+  const strip = React.useMemo(
+    () => calendarStrip(calendarOn ? [...ownMoments, ...moments.filter((m) => m.source === 'calendar')] : listed, now),
+    [calendarOn, ownMoments, moments, listed, now],
+  );
   // A day chosen yesterday may have left the strip; fall back to today.
   const selected = picked && strip.some((d) => d.key === picked) ? picked : todayKey;
   const rows = React.useMemo(
@@ -235,7 +247,7 @@ export function MomentsCalendarScreen() {
           rows.map((r) => (
             <Pressable
               key={r.id}
-              onPress={() => router.push(`/moment/${r.id}` as never)}
+              onPress={() => router.push(momentHref(r.id, listed.find((m) => m.id === r.id), preparationPreviewEnabled()) as never)}
               accessibilityRole="button"
               accessibilityLabel={`${r.title}. ${r.eyebrow}. ${r.sub}`}
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}

@@ -31,6 +31,8 @@ export interface MomentsLink {
 
 export interface MomentsCinematicProps {
   profileEntry?: React.ReactNode;
+  /** Sealed Moments under way. Drawn first, under "NOW"; absent when there are none. */
+  live?: MomentRowModel[];
   upcoming: MomentRowModel[];
   done: MomentRowModel[];
   onPressRow: (id: string) => void;
@@ -80,14 +82,26 @@ export function MomentsCinematic(p: MomentsCinematicProps) {
 
       {p.children}
 
-      <Text style={styles.eyebrow}>COMING UP</Text>
+      {p.live && p.live.length > 0 ? (
+        <>
+          <Text style={styles.eyebrow}>NOW</Text>
+          <View style={styles.list} testID="moments-now">
+            {p.live.map((r) => (
+              <Card key={r.id} row={r} onPress={() => p.onPressRow(r.id)} />
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {/* With a Moment under way and nothing after it, "Your first Moment" would be untrue. */}
+      {p.upcoming.length === 0 && p.live && p.live.length > 0 ? null : <Text style={styles.eyebrow}>COMING UP</Text>}
       {p.upcoming.length > 0 ? (
         <View style={styles.list}>
           {p.upcoming.map((r) => (
             <Card key={r.id} row={r} onPress={() => p.onPressRow(r.id)} />
           ))}
         </View>
-      ) : (
+      ) : p.live && p.live.length > 0 ? null : (
         <View style={styles.empty} testID="moments-empty">
           <Text style={styles.emptyTitle}>{p.empty.title}</Text>
           <Text style={styles.emptySub}>{p.empty.sub}</Text>

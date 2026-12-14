@@ -123,3 +123,28 @@ describe('the calendar page never reaches the device itself', () => {
     expect(tab).toContain("{ title: 'Calendar', sub: 'All Moments', onPress: () => router.push('/moments-calendar' as never), testID: 'moments-link-calendar' },");
   });
 });
+
+// Brandon, 2026-12-13: the Calendar covers every Moment ahead, not only the
+// next 24 hours, so "All Moments" and the fourteen-day strip are true.
+describe('the calendar lists every Moment ahead', () => {
+  const screen = code(read('components/moments/cinematic/MomentsCalendarScreen.tsx'));
+
+  it('gives a Moment six days out a dot and a row', () => {
+    const far = moment('far', 'Race day', at(24, 8));
+    expect(calendarStrip([far], NOW).filter((d) => d.hasMoment).map((d) => d.key)).toEqual(['2026-11-24']);
+    expect(calendarRows([far], '2026-11-18', 'Private').map((r) => r.id)).toEqual(['far']);
+  });
+
+  it('draws the strip and the rows from the full list, and opens a row from it', () => {
+    expect(screen).toContain('const listed = data.hydrated ? data.listed : [];');
+    expect(screen).toMatch(/calendarOn \? listed\.filter\(\(m\) => m\.source !== 'calendar'\) : listed/);
+    expect(screen).toMatch(/calendarStrip\(calendarOn \? \[\.\.\.ownMoments, [^\]]+\] : listed, now\)/);
+    expect(screen).toContain('listed.find((m) => m.id === r.id)');
+  });
+
+  it('leaves phone-calendar suggestions and change flags on the 24-hour list', () => {
+    expect(screen).toContain('calendarPrepareSuggestions(moments, data.nowIso');
+    expect(screen).toContain('detectSealedCalendarChanges(moments, snapshot)');
+    expect(screen).toContain('const moments = data.hydrated ? data.surfaced : [];');
+  });
+});

@@ -13,6 +13,12 @@ import { join } from 'node:path';
 
 vi.mock('@/components/Icon', () => ({ Icon: ({ name }: { name: string }) => <span data-icon={name} /> }));
 vi.mock('expo-linear-gradient', () => ({ LinearGradient: () => <div data-testid="fade" /> }));
+vi.mock('react-native-svg', () => ({
+  __esModule: true,
+  default: ({ children }: { children?: React.ReactNode }) => <svg>{children}</svg>,
+  Circle: () => <circle />,
+  Line: () => <line />,
+}));
 vi.mock('expo-haptics', () => ({
   selectionAsync: vi.fn(() => Promise.resolve()),
   impactAsync: vi.fn(() => Promise.resolve()),
@@ -233,6 +239,76 @@ describe('HydrationV71 view', () => {
     expect(by('hydration-history-link')!.getAttribute('aria-label')).toBe('Performance Signal. Your last 7 days');
     act(() => root.render(<HydrationV71 {...base({ skin: { onPress: () => {} } })} />));
     expect(by('hydration-skin')).not.toBeNull();
+  });
+  const target = (over: Partial<NonNullable<HydrationV71Props['target']>> = {}) => ({
+    amount: '42',
+    line: 'of 96 oz starting target · logged',
+    meter: { lit: 21, percent: '044%', ratio: '042 / 096 OZ', toGo: '054 TO GO', accessibilityLabel: '44% of starting target. 42 of 96 ounces, 54 to go.' },
+    ring: { progress: 0.4375, value: '42 oz', label: 'of 96' },
+    percentLine: '44% of starting target',
+    sourceLine: 'Estimated from what you logged · 6:12 PM',
+    explanation: '96 oz is a starting point, the same for every member. It is not a personal recommendation.',
+    ...over,
+  });
+  it('with a target: the large number, the starting-target line, the meter and the ring card', () => {
+    const p = base({ confirmedOz: 42, target: target() });
+    act(() => root.render(<HydrationV71 {...p} />));
+    expect(by('hydration-confirmed-oz')!.textContent).toBe('42');
+    expect(by('hydration-target-line')!.textContent).toBe('of 96 oz starting target · logged');
+    expect(by('hydration-meter')!.getAttribute('aria-label')).toBe('44% of starting target. 42 of 96 ounces, 54 to go.');
+    expect(by('hydration-meter')!.textContent).toBe('044%042 / 096 OZ054 TO GO');
+    expect(by('hydration-ring-card')!.textContent).toContain('44% of starting target');
+    expect(by('hydration-ring-card')!.textContent).toContain('Estimated from what you logged · 6:12 PM');
+    // The two actions and the HydroState card are still there.
+    press(by('hydration-log-drink')!);
+    press(by('hydration-scan')!);
+    expect(p.onLog).toHaveBeenCalledTimes(1);
+    expect(p.onScan).toHaveBeenCalledTimes(1);
+    expect(by('hydration-hydrostate')).not.toBeNull();
+  });
+  it('"How the target works" opens the approved line; Got it, the scrim and Back all close it', () => {
+    act(() => root.render(<HydrationV71 {...base({ target: target() })} />));
+    expect(by('hydration-target-sheet')).toBeNull();
+    press(by('hydration-target-link')!);
+    expect(by('hydration-target-sheet')!.textContent).toContain('the same for every member. It is not a personal recommendation.');
+    expect(by('hydration-target-sheet-close')!.textContent).toBe('Got it');
+    // The web modal keeps its content mounted while it fades out, so closing
+    // is pinned at the source: three ways out, each sets the sheet closed.
+    const src = readFileSync(join(__dirname, '..', 'HydrationV71.tsx'), 'utf8');
+    expect(src.match(/setTargetSheet\(false\)/g) ?? []).toHaveLength(3);
+    expect(src).toContain('onRequestClose={() => setTargetSheet(false)}');
+  });
+  it('no explanation, no link (a personal target needs none)', () => {
+    act(() => root.render(<HydrationV71 {...base({ target: target({ explanation: null }) })} />));
+    expect(by('hydration-target-link')).toBeNull();
+  });
+  it('the first day shows a dash and an invitation, and draws no meter', () => {
+    const first = target({
+      amount: '—',
+      line: 'Log a drink or connect a device to start.',
+      meter: null,
+      ring: { progress: 0, value: '—', label: 'Collecting' },
+      percentLine: 'No data yet',
+      sourceLine: 'Log a drink or connect a device.',
+    });
+    act(() => root.render(<HydrationV71 {...base({ target: first })} />));
+    expect(by('hydration-confirmed-oz')!.textContent).toBe('—');
+    expect(by('hydration-meter')).toBeNull();
+    expect(by('hydration-ring-card')!.textContent).toContain('No data yet');
+  });
+  it('Undo still sits with the save it names when the hero is shown', () => {
+    const onUndo = vi.fn();
+    act(() => root.render(<HydrationV71 {...base({ target: target(), justSaved: { line: '12 oz water logged.', onUndo } })} />));
+    press(by('hydration-undo')!);
+    expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+  it('the chart is drawn above the row to the full history, which stays', () => {
+    act(() => root.render(<HydrationV71 {...base({ target: target(), history: <div data-testid="chart" /> })} />));
+    const today = by('hydration-today')!;
+    const chart = by('chart')!;
+    const link = by('hydration-history-link')!;
+    expect(today.contains(chart)).toBe(true);
+    expect(chart.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it('no status colour and no raw hex in the new files', () => {
     for (const f of ['HydrationV71.tsx', 'LogDrinkSheet.tsx', 'hydrationV71Logic.ts']) {

@@ -146,6 +146,7 @@ export function renderAccountSections(ctx: ProfilePaneCtx): React.ReactNode[] {
   const {
     coachMode,
     flags,
+    internalSurfaces,
     referralQ,
     router,
     selectedVoiceId,
@@ -193,7 +194,9 @@ export function renderAccountSections(ctx: ProfilePaneCtx): React.ReactNode[] {
     <>
       <SectionHeader label={t('profile.v2.invite_label')} hint={t('profile.v2.invite_hint')} />
       <View style={[styles.card, styles.inviteCard]}>
-        {inviteTier ? (
+        {/* Tier, tier progress and the leaderboard: internal builds only
+            (Brandon, 2026-12-13). The approved design has no ranks. */}
+        {internalSurfaces && inviteTier ? (
           <View style={styles.inviteTierBadge} testID="profile-invite-tier">
             <Text style={styles.inviteTierLabel}>{inviteTier.label.toUpperCase()}</Text>
           </View>
@@ -209,9 +212,11 @@ export function renderAccountSections(ctx: ProfilePaneCtx): React.ReactNode[] {
           {inviteCode ?? '— — — —'}
         </Text>
         <Text style={styles.inviteSubtitle}>{inviteSubtitle}</Text>
-        <Text style={styles.inviteProgress} testID="profile-invite-progress">
-          {inviteProgressLine}
-        </Text>
+        {internalSurfaces ? (
+          <Text style={styles.inviteProgress} testID="profile-invite-progress">
+            {inviteProgressLine}
+          </Text>
+        ) : null}
         <Pressable
           onPress={handleShareInvite}
           disabled={!inviteCode}
@@ -227,19 +232,21 @@ export function renderAccountSections(ctx: ProfilePaneCtx): React.ReactNode[] {
           <Icon name="send" size={14} color={af.onRed} />
           <Text style={styles.inviteShareLabel}>{t('profile.v2.share_invite')}</Text>
         </Pressable>
-        <Pressable
-          onPress={handleViewLeaderboard}
-          style={({ pressed }) => [
-            styles.inviteLeaderboardBtn,
-            pressed && styles.inviteLeaderboardBtnPressed,
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel={t('profile.v2.view_leaderboard_a11y')}
-          testID="profile-invite-leaderboard"
-        >
-          <Text style={styles.inviteLeaderboardLabel}>{t('profile.v2.view_leaderboard')}</Text>
-          <Icon name="chevron-right" size={14} color={af.textPrimary} />
-        </Pressable>
+        {internalSurfaces ? (
+          <Pressable
+            onPress={handleViewLeaderboard}
+            style={({ pressed }) => [
+              styles.inviteLeaderboardBtn,
+              pressed && styles.inviteLeaderboardBtnPressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={t('profile.v2.view_leaderboard_a11y')}
+            testID="profile-invite-leaderboard"
+          >
+            <Text style={styles.inviteLeaderboardLabel}>{t('profile.v2.view_leaderboard')}</Text>
+            <Icon name="chevron-right" size={14} color={af.textPrimary} />
+          </Pressable>
+        ) : null}
       </View>
     </>
   );

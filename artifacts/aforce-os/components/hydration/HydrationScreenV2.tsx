@@ -24,6 +24,13 @@
  * - No scoring change; the HydroState card only displays the level the
  *   engine already resolved. No status colour.
  *
+ * Founder ruling 2026-12-13 (Brandon; app prototype), reversing two points
+ * of 2026-11-29: the daily figure is back on the tab, always worded as a
+ * "starting target" with the approved line behind "How the target works"
+ * (RA-N8), and the Week / Month chart is back above the history row (D10).
+ * The figure is `userState.ozTarget`, displayed only; nothing here sets it.
+ * On the first day (nothing ever logged) the hero shows a dash, not a zero.
+ *
  * The history screen (`/performance-signal`) stays the pushed destination;
  * this screen reads the store plus the drink log, and a failed drink-log read
  * shows nothing extra rather than a guess.
@@ -47,7 +54,12 @@ import { isSkinIAAccessAllowed, useSkinIACohortAccess } from '@/services/skiniaC
 import { useRecordedDrinks } from '@/hooks/useRecordedDrinks';
 import type { FluidType } from '@/types';
 import type { IntakeSource } from '@/services/intakeSource';
-import { HydrationV71 } from './HydrationV71';
+import { DAILY_TARGET_IS_PERSONAL } from '@/config/hydroStateModel';
+import { useMomentsData } from '@/components/moments/useMomentsData';
+import { HydrationV71, type HydrationTargetModel } from './HydrationV71';
+import { HydrationHistory } from './cinematic/HydrationHistory';
+import { HYDRATION_NO_DATA, hydrationHero, hydrationMeter } from './cinematic/hydrationCinematicLogic';
+import { dayKey } from './cinematic/hydrationHistoryLogic';
 import { LogDrinkSheet } from './LogDrinkSheet';
 import { drinkTile, hydroStateCard, justSavedLine, sheetRoute, todayRows, type DrinkTileKey } from './hydrationV71Logic';
 
@@ -222,6 +234,47 @@ export function HydrationScreenV2() {
     hasConnectedSignals: userState.biometrics != null,
   });
 
+  // Today against the daily figure. Shown only while there is a figure, and
+  // always with the starting-target wording while it is the same for everyone.
+  const confirmedOz = Math.max(0, Math.round(userState.ozConsumedToday || 0));
+  const targetExplanation = DAILY_TARGET_IS_PERSONAL ? null : (t('hydration.v2.target_starting_point', { target: userState.ozTarget }));
+  let target: HydrationTargetModel | null = null;
+  if (Number.isFinite(userState.ozTarget) && userState.ozTarget > 0) {
+    if (evidence === 'building') {
+      // Nothing has ever been logged: a dash and an invitation, no meter.
+      target = { ...HYDRATION_NO_DATA, meter: null, explanation: targetExplanation };
+    } else {
+      const hero = hydrationHero(
+        confirmedOz,
+        userState.ozTarget,
+        intakeEvents.length > 0 ? new Date(userState.lastIntakeTime) : null,
+        DAILY_TARGET_IS_PERSONAL,
+      );
+      target = {
+        amount: hero.amount,
+        line: hero.line,
+        meter: hydrationMeter(confirmedOz, userState.ozTarget, DAILY_TARGET_IS_PERSONAL),
+        ring: hero.ring,
+        percentLine: hero.percentLine,
+        sourceLine: hero.sourceLine,
+        explanation: targetExplanation,
+      };
+    }
+  }
+
+  // Days that have a Moment the member can see, for the chart's small marks.
+  const momentsData = useMomentsData();
+  const momentDays = React.useMemo(() => {
+    const set = new Set<string>();
+    if (momentsData.hydrated) {
+      for (const m of momentsData.surfaced) {
+        const d = new Date(m.startAtIso);
+        if (!Number.isNaN(d.getTime())) set.add(dayKey(d));
+      }
+    }
+    return set;
+  }, [momentsData.hydrated, momentsData.surfaced]);
+
   const skinCohort = useSkinIACohortAccess(flags.advanced_visual_intelligence_enabled);
   const skinAllowed = isSkinIAAccessAllowed({
     featureEnabled: flags.advanced_visual_intelligence_enabled,
@@ -267,6 +320,13 @@ export function HydrationScreenV2() {
           hydroState={hydroState}
           skin={skinAllowed ? { onPress: () => router.push('/skinia') } : null}
           today={today}
+          target={target}
+          history={
+            // Not on the first day: with nothing ever logged there is no history to draw.
+            target && evidence !== 'building' ? (
+              <HydrationHistory targetOz={userState.ozTarget} todayOz={confirmedOz} momentDays={momentDays} />
+            ) : undefined
+          }
           onHistory={() => router.push('/performance-signal')}
           historyTitle={t('hydration.v2.history_title')}
           historySubtitle={t('hydration.v2.history_subtitle')}

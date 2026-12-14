@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hydrationHero, recentHydrationEvents } from '../cinematic/hydrationCinematicLogic';
+import { HYDRATION_METER_SEGMENTS, HYDRATION_NO_DATA, hydrationHero, hydrationMeter, recentHydrationEvents } from '../cinematic/hydrationCinematicLogic';
 
 const at = (h: number, m: number) => new Date(2026, 10, 18, h, m);
 
@@ -71,5 +71,38 @@ describe('recent hydration entries', () => {
     expect(recentHydrationEvents(history).map(e => e.id)).toEqual(['queued-water', 'evening', 'afternoon', 'midday']);
     expect(history.map(e => e.id)).toEqual(order);
     expect(recentHydrationEvents([])).toEqual([]);
+  });
+});
+
+describe('the segment meter', () => {
+  it('reads percent, ounces of the starting target, and ounces to go', () => {
+    expect(hydrationMeter(42, 96, false)).toEqual({
+      lit: 21,
+      percent: '044%',
+      ratio: '042 / 096 OZ',
+      toGo: '054 TO GO',
+      accessibilityLabel: '44% of starting target. 42 of 96 ounces, 54 to go.',
+    });
+  });
+  it('above the target every mark is lit, the numbers are true, and nothing is left to go', () => {
+    const m = hydrationMeter(262, 96, false)!;
+    expect(m.lit).toBe(HYDRATION_METER_SEGMENTS);
+    expect(m.percent).toBe('273%');
+    expect(m.ratio).toBe('262 / 096 OZ');
+    expect(m.toGo).toBe('000 TO GO');
+  });
+  it('nothing today lights nothing; no target draws no meter; bad input never shows NaN', () => {
+    expect(hydrationMeter(0, 96, false)!.lit).toBe(0);
+    expect(hydrationMeter(42, 0, false)).toBeNull();
+    expect(hydrationMeter(42, Number.NaN, false)).toBeNull();
+    expect(hydrationMeter(Number.NaN, 96, false)!.percent).toBe('000%');
+  });
+  it('says "target" only once the figure is personal', () => {
+    expect(hydrationMeter(42, 96, true)!.accessibilityLabel).toBe('44% of target. 42 of 96 ounces, 54 to go.');
+  });
+  it('the first day claims nothing: a dash, an invitation and no number', () => {
+    expect(HYDRATION_NO_DATA.amount).toBe('—');
+    expect(HYDRATION_NO_DATA.ring).toEqual({ progress: 0, value: '—', label: 'Collecting' });
+    expect(`${HYDRATION_NO_DATA.line} ${HYDRATION_NO_DATA.percentLine} ${HYDRATION_NO_DATA.sourceLine}`).not.toMatch(/\d/);
   });
 });

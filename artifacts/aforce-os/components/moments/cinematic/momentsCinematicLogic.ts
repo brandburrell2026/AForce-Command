@@ -45,6 +45,24 @@ export function isMomentLive(moment: Pick<Moment, 'preparation' | 'startAtIso'>,
   return isMomentSealed(moment) && !isMomentDone(moment) && Date.parse(moment.startAtIso) <= now.getTime();
 }
 
+/**
+ * The Moments tab's list: every Moment from the start of today onward, soonest
+ * first, cancelled ones left out. There is no far limit, so a Moment planned
+ * for Saturday is on the tab on Tuesday (founder ruling 2026-12-13, Brandon).
+ * Display only: recommendations and reminders keep their own 24-hour horizon.
+ */
+export function listedMoments(moments: readonly Moment[], nowIso: string): Moment[] {
+  const dayStart = new Date(nowIso);
+  if (Number.isNaN(dayStart.getTime())) return [];
+  dayStart.setHours(0, 0, 0, 0);
+  return [...moments]
+    .filter((m) => {
+      const t = Date.parse(m.startAtIso);
+      return !m.preparation?.cancelledAtIso && Number.isFinite(t) && t >= dayStart.getTime();
+    })
+    .sort((a, b) => Date.parse(a.startAtIso) - Date.parse(b.startAtIso));
+}
+
 export interface MomentRowModel {
   id: string;
   title: string;
@@ -56,6 +74,8 @@ export interface MomentRowModel {
 
 export interface MomentsModel {
   hero: { eyebrow: string; title: string; sub: string } | null;
+  /** Sealed Moments that have started and are not finished: shown first, as "Now". */
+  live: MomentRowModel[];
   upcoming: MomentRowModel[];
   done: MomentRowModel[];
 }
@@ -88,6 +108,14 @@ export function momentsModel(moments: readonly Moment[], now: Date, privateLabel
 
   return {
     hero,
+    live: live.map((m) => ({
+      id: m.id,
+      title: title(m, privateLabel),
+      // What the store holds, in the Quiet screen's own words: locked in, or sealed and waiting.
+      sub: `Started ${homeClock(new Date(m.startAtIso))} · ${m.preparation?.lockedInAtIso ? 'Locked in' : 'Sealed'}`,
+      pill: 'Sealed' as const,
+      sealed: true,
+    })),
     upcoming: upcoming.map((m) => {
       const sealed = isMomentSealed(m);
       return {

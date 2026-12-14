@@ -49,7 +49,7 @@ describe.each(PROFILES)('%s', (name) => {
     expect(chain(name)).toContain('production');
   });
 
-  it('opens exactly real One Breath with its plan screens, Travel and Apple Health', () => {
+  it('opens exactly real One Breath with its plan screens, Travel, Apple Health and the HydroScan film layout', () => {
     const e = env(name);
     const capabilities = Object.fromEntries(
       Object.entries(e).filter(([key]) => key.startsWith('EXPO_PUBLIC_CAP_')),
@@ -59,6 +59,8 @@ describe.each(PROFILES)('%s', (name) => {
       EXPO_PUBLIC_CAP_PREPARATION_PREVIEW: 'true',
       EXPO_PUBLIC_CAP_TRAVEL: 'true',
       EXPO_PUBLIC_CAP_APPLE_HEALTH: 'true',
+      // The HydroScan film layout (founder approval 2026-12-13).
+      EXPO_PUBLIC_CAP_HYDROSCAN_FILM: 'true',
     });
   });
 

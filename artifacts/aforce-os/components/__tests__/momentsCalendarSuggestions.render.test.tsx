@@ -35,7 +35,7 @@ vi.mock('@/components/ui', () => ({
 vi.mock('@/store/useAppStore', () => ({ useFeatureFlags: () => h.flags }));
 vi.mock('@/services/demoMode', () => ({ DEMO_MODE: false, CAPTURE_MODE: false }));
 vi.mock('@/components/moments/useMomentsData', () => ({
-  useMomentsData: () => ({ hydrated: true, nowIso: h.nowIso, surfaced: h.surfaced }),
+  useMomentsData: () => ({ hydrated: true, nowIso: h.nowIso, surfaced: h.surfaced, listed: h.surfaced }),
 }));
 vi.mock('@/services/calendarMoments', () => ({
   refreshCalendarMoments: (...a: unknown[]) => h.refresh(...(a as [])),

@@ -431,6 +431,40 @@ export type AfTypeToken = keyof typeof afType;
  * Orb ramps (Master Brief §2). Radial gradients with the light source at
  * 34% x / 28% y. The orb is the only glowing object on any screen.
  */
+/**
+ * The sky over the Home hero photograph (app prototype "Every tab, one
+ * system.", approved 2026-12-13). Values are the prototype's own, read from
+ * its source. `tint` is [top colour, clear colour, where it clears (0–1)].
+ */
+export const afSky = {
+  tint: {
+    sun: ['rgba(255,150,80,0.22)', 'rgba(255,120,60,0)', 0.45],
+    heat: ['rgba(255,190,90,0.2)', 'rgba(255,160,60,0)', 0.55],
+    rain: ['rgba(70,100,150,0.28)', 'rgba(40,60,100,0)', 0.6],
+    dusk: ['rgba(255,140,70,0.16)', 'rgba(80,40,120,0)', 0.6],
+    night: ['rgba(40,60,130,0.3)', 'rgba(20,20,60,0)', 0.6],
+    cloud: ['rgba(150,170,200,0.18)', 'rgba(90,110,140,0)', 0.6],
+  },
+  /** [colour, strongest alpha] for each drawn element. */
+  rain: ['#C8DCFF', 0.32],
+  star: ['#EBF0FF', 1],
+  moteWarm: ['#FFE1BE', 1],
+  moteHeat: ['#FFD296', 1],
+  glowSun: ['#FFBE8C', 0.34],
+  glowHeat: ['#FFC878', 0.3],
+  glowDusk: ['#FF965A', 0.22],
+  cloud: ['#DCE4F0', 0.1],
+} as const;
+
+/**
+ * HydroScan "The Drop" (app prototype, approved 2026-12-13): the dark glass
+ * core the logged drink falls into. Values are the prototype's own.
+ */
+export const afDrop = {
+  glassTop: '#17171A',
+  glassBottom: '#070708',
+} as const;
+
 export const afOrb = {
   oneBreath: ['#FFC9C4', '#F0525A', '#E51E2A', '#5C0A0E'],
   oneBreathGlow: 'rgba(229,30,42,0.45)',

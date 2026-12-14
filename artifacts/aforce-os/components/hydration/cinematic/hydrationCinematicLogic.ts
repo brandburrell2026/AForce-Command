@@ -43,6 +43,49 @@ export function hydrationHero(
   };
 }
 
+/** The hero's segment meter (prototype: 48 marks, percent, ounces of target, ounces to go). */
+export const HYDRATION_METER_SEGMENTS = 48;
+
+export interface HydrationMeterModel {
+  /** How many of the 48 marks are lit. Stops at all of them; the numbers beside it never stop. */
+  lit: number;
+  /** "044%" */
+  percent: string;
+  /** "042 / 096 OZ" */
+  ratio: string;
+  /** "054 TO GO" */
+  toGo: string;
+  accessibilityLabel: string;
+}
+
+const pad3 = (n: number): string => String(n).padStart(3, '0');
+
+/** Null when there is no target to measure against: no meter is drawn. */
+export function hydrationMeter(consumedOz: number, targetOz: number, targetIsPersonal: boolean): HydrationMeterModel | null {
+  const target = Number.isFinite(targetOz) && targetOz > 0 ? Math.round(targetOz) : 0;
+  if (target <= 0) return null;
+  const consumed = Number.isFinite(consumedOz) ? Math.max(0, Math.round(consumedOz)) : 0;
+  const ratio = consumed / target;
+  const percent = Math.round(ratio * 100);
+  const left = Math.max(0, target - consumed);
+  return {
+    lit: Math.round(Math.min(1, ratio) * HYDRATION_METER_SEGMENTS),
+    percent: `${pad3(percent)}%`,
+    ratio: `${pad3(consumed)} / ${pad3(target)} OZ`,
+    toGo: `${pad3(left)} TO GO`,
+    accessibilityLabel: `${percent}% of ${targetIsPersonal ? 'target' : 'starting target'}. ${consumed} of ${target} ounces, ${left} to go.`,
+  };
+}
+
+/** The first-day state (prototype): nothing has ever been logged, so nothing is claimed. */
+export const HYDRATION_NO_DATA = {
+  amount: '\u2014',
+  line: 'Log a drink or connect a device to start.',
+  ring: { progress: 0, value: '\u2014', label: 'Collecting' },
+  percentLine: 'No data yet',
+  sourceLine: 'Log a drink or connect a device.',
+} as const;
+
 /** Display the newest entries without reordering the scoring engine's history. */
 export function recentHydrationEvents<T extends { loggedAt: Date }>(events: readonly T[]): T[] {
   return [...events].sort((a, b) => b.loggedAt.getTime() - a.loggedAt.getTime()).slice(0, 4);

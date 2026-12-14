@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { conversationStatus, conversationView, effectKey, type ConversationEntry, type EffectResults } from '@/utils/oneBreath/conversation';
+import { conversationHint, conversationStatus, conversationView, effectKey, type ConversationEntry, type EffectResults } from '@/utils/oneBreath/conversation';
 import { emptyOneBreathState, oneBreathTurn, type OneBreathInput } from '@/utils/oneBreath/session';
 import { BASE_CONTEXT, say, wait } from './drive';
 
@@ -107,7 +107,43 @@ describe('conversation · containment', () => {
   it('holding seals only when the hold completes; letting go cancels', () => {
     expect(VIEW).toContain('onPressIn={start}');
     expect(VIEW).toContain('onPressOut={cancel}');
-    expect(VIEW).toContain('timer.current = setTimeout(() => { timer.current = null; onSeal(); }, T.holdMs);');
+    expect(VIEW).toContain('timer.current = setTimeout(() => { timer.current = null; onSeal(); }, SEAL_BAR_HOLD_MS);');
+    // The prototype's bar fills over 1.0 s; the ring on the step screens keeps 1.2 s.
+    expect(VIEW).toContain('export const SEAL_BAR_HOLD_MS = 1000;');
+  });
+
+  it('the resting orb says what a tap does, and says nothing when the phone cannot listen', () => {
+    expect(conversationHint(true, false, false)).toBe('Tap to talk');
+    expect(conversationHint(true, true, false)).toBe('Tap to stop');
+    expect(conversationHint(true, false, true)).toBe('Tap to cancel');
+    expect(conversationHint(false, false, false)).toBe('');
+    // Shown only at rest, and never while typing.
+    expect(VIEW).toContain('const hint = resting && !typing ? conversationHint(');
+  });
+
+  it('typing steps the orb back to a 64pt status over 0.32 s, and not at all with Reduce Motion', () => {
+    expect(VIEW).toContain('export const TYPING_STAGE = 64;');
+    expect(VIEW).toContain('export const TYPING_RESIZE_MS = 320;');
+    expect(VIEW).toContain('onFocus={() => setTyping(true)}');
+    expect(VIEW).toContain('onBlur={leaveTyping}');
+    expect(VIEW).toContain('duration: reduced ? 0 : TYPING_RESIZE_MS');
+    // The small orb cannot be tapped by accident: the microphone button stays in the bar.
+    expect(VIEW).toContain('pointerEvents={typing ? "none" : "auto"}');
+    // Words still in the box keep it small.
+    expect(VIEW).toContain('if (!wordsNow.current.trim()) setTyping(false);');
+  });
+
+  it('a new step rises in over 0.4 s; steps already there, and Reduce Motion, do not move', () => {
+    expect(VIEW).toContain('export const STEP_ENTER_MS = 400;');
+    expect(VIEW).toContain('<Rise key={item.key} still={reduced || !opened.current}>');
+    expect(VIEW).toContain('outputRange: [4, 0]');
+  });
+
+  it('the microphone button fills warm white while listening, never red', () => {
+    const bar = readFileSync(join(__dirname, '..', '..', '..', 'components', 'oneBreath', 'kit', 'TalkTypeBar.tsx'), 'utf8');
+    expect(bar).toContain('p.voiceListening && s.micLive');
+    expect(bar).toContain('micLive: { backgroundColor: T.bone, borderColor: T.bone }');
+    expect(bar.replace(/\/\/.*$/gm, '')).not.toMatch(/T\.red/);
   });
 
   it('no colour is written into the screen', () => {

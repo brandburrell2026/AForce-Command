@@ -46,11 +46,16 @@ describe('Hydration card — rows are hidden until they have data', () => {
   });
 
   it("today's confirmed intake is still shown, and no target figure appears without its label", () => {
-    // v7.1 S2 (2026-11-29): the Confirmed card shows today's ounces and no
-    // target number, so it needs no starting-point caption (RA-N8 holds where
-    // a target is shown).
+    // Founder ruling 2026-12-13 (Brandon), reversing v7.1 S2 of 2026-11-29:
+    // the daily figure is back on the tab. RA-N8 holds where it is shown: the
+    // words come from `hydrationHero` ("starting target" while the figure is
+    // the same for everyone) and the approved line sits behind the link.
     expect(SRC).toContain('confirmedOz={Math.max(0, Math.round(userState.ozConsumedToday || 0))}');
-    expect(SRC).not.toMatch(/ozTarget/);
+    expect(SRC).toMatch(/hydrationHero\(\s*confirmedOz,\s*userState\.ozTarget,[\s\S]{0,160}?DAILY_TARGET_IS_PERSONAL,\s*\)/);
+    expect(SRC).toMatch(/hydrationMeter\(confirmedOz, userState\.ozTarget, DAILY_TARGET_IS_PERSONAL\)/);
+    expect(SRC).toContain("t('hydration.v2.target_starting_point', { target: userState.ozTarget })");
+    // Displayed only: this screen never sets the figure.
+    expect(SRC).not.toMatch(/ozTarget\s*[:=][^=]/);
   });
 });
 
