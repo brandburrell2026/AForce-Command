@@ -65,6 +65,7 @@ import { markHomeProfileTipSeen, readHomeProfileTipSeen } from '@/services/homeP
 import { ConfidenceChip } from '@/components/ConfidenceChip';
 import { CycleSuccessOverlay } from '@/components/CycleSuccessOverlay';
 import { WaterAmountModal } from '@/components/WaterAmountModal';
+import { useWaterUndo, WaterUndoRow } from '@/components/home/waterUndo';
 import { HomeSkeleton } from '@/components/home/HomeSkeleton';
 import { HomeFreshnessLabel } from '@/components/home/HomeFreshnessLabel';
 import { LiveStatusLine } from '@/components/home/LiveStatusLine';
@@ -164,6 +165,9 @@ export function EditorialHomeScreen({
   const { showCycleSuccess, lastCycleResult, isCompletingCycle } = useCycleSlice();
   const [waterPickerOpen, setWaterPickerOpen] = React.useState(false);
   const confirmInFlightRef = React.useRef(false);
+  // Undo for the log this screen makes: one line, kept until the next log.
+  const waterUndo = useWaterUndo();
+  const noteWaterSaved = waterUndo.note;
   const openWaterPicker = React.useCallback(() => {
     if (isCompletingCycle || confirmInFlightRef.current || showCycleSuccess) return;
     setWaterPickerOpen(true);
@@ -186,7 +190,8 @@ export function EditorialHomeScreen({
     confirmInFlightRef.current = false;
     if (!lastCycleResult) return;
     fireMoment('command_completed');
-  }, [isCompletingCycle, lastCycleResult]);
+    noteWaterSaved(lastCycleResult);
+  }, [isCompletingCycle, lastCycleResult, noteWaterSaved]);
 
   // Offline outbox visibility — identical flag gating to HomeScreenV2.
   const outboxState = useIntakeOutboxStore();
@@ -362,6 +367,7 @@ export function EditorialHomeScreen({
                   fixtureNowIso={momentsFixture?.nowIso}
                 >
                   <AFOfflineBanner pendingCount={outboxPendingCount} hasFailedItem={outboxHasFailedItem} />
+                  <WaterUndoRow undo={waterUndo} />
                   {/* Nothing else: the demo's Home ends with the next-move
                       panel. Travel and Protocols open from Moments, Skin from
                       Profile; the Concierge entry stays hidden until its
@@ -407,6 +413,7 @@ export function EditorialHomeScreen({
               </View>
             ) : null}
             <AFOfflineBanner pendingCount={outboxPendingCount} hasFailedItem={outboxHasFailedItem} />
+            <WaterUndoRow undo={waterUndo} />
 
             {!isHydrated ? (
               <HomeSkeleton signals="row3" />

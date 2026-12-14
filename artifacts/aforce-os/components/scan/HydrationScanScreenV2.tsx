@@ -351,8 +351,10 @@ export function HydrationScanScreenV2() {
     if (!fluid) return;
     setLogging(true);
     try {
-      await logIntake(fluid, { source: 'scan' });
-      triggerSuccessFlash();
+      // The flash is the "logged" signal, so it fires only for a log the
+      // server returned. `logIntake` resolves null otherwise (it alerts a
+      // failure itself; an offline-queued log is shown by the queue banner).
+      if (await logIntake(fluid, { source: 'scan' })) triggerSuccessFlash();
     } finally {
       setLogging(false);
     }
@@ -365,8 +367,10 @@ export function HydrationScanScreenV2() {
       | 'aforce_stick' | 'aforce_rtd' | 'aforce_canister' | 'aforce_bulk_bag';
     setLogging(true);
     try {
-      await logIntake(fluid, { source: 'scan' });
-      triggerSuccessFlash();
+      // The flash is the "logged" signal, so it fires only for a log the
+      // server returned. `logIntake` resolves null otherwise (it alerts a
+      // failure itself; an offline-queued log is shown by the queue banner).
+      if (await logIntake(fluid, { source: 'scan' })) triggerSuccessFlash();
     } finally {
       setLogging(false);
     }
@@ -438,8 +442,7 @@ export function HydrationScanScreenV2() {
     try {
       const route = drinkRoute(args);
       if (route.kind === 'water') {
-        await logIntake('water', { source: 'scan', ozOverride: route.oz });
-        triggerSuccessFlash();
+        if (await logIntake('water', { source: 'scan', ozOverride: route.oz })) triggerSuccessFlash();
       } else {
         await postRecordedDrink({
           categoryId: route.categoryId,
