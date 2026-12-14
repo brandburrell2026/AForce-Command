@@ -1,14 +1,20 @@
 /**
- * The Railway deploy gate and the route it points at must not drift apart.
+ * The deploy health check and the route it points at must not drift apart.
  *
- * railway.toml names a path. Railway calls that path on every new deployment
- * and refuses to route traffic until it answers 2xx. Two ways that goes wrong
- * silently, both pinned here:
+ * Railway calls a path on every new deployment and refuses to route traffic
+ * until it answers 2xx. The path and timeout are SERVICE SETTINGS
+ * (`deploy.healthcheckPath`, `deploy.healthcheckTimeout`); the values of record
+ * are written in docs/runbooks/deploy-health-check.md. They are deliberately
+ * NOT in railway.toml: Railway stops reading that file on 1 January 2027, so a
+ * value kept only there would silently stop applying.
  *
- *   - the path in railway.toml stops matching a mounted route → every deploy
- *     fails its gate (a 404 is not a 2xx);
+ * Three ways this goes wrong silently, all pinned here:
+ *
+ *   - the path of record stops matching a mounted route → every deploy fails
+ *     its check (a 404 is not a 2xx);
  *   - the route stops distinguishing critical from optional → either a broken
- *     deploy goes live, or an optional outage blocks all deploys.
+ *     deploy goes live, or an optional outage blocks all deploys;
+ *   - the setting is put back in railway.toml, where it will be ignored.
  *
  * The request is sent the way Railway sends it: unauthenticated, with the
  * Host header `healthcheck.railway.app`.
@@ -31,26 +37,20 @@ vi.mock("../lib/logger", () => ({
 import healthRouter from "../routes/health";
 import { registerCheck, __resetDrainForTests, beginDrain } from "../health/checks";
 
-const RAILWAY_TOML = readFileSync(path.resolve(__dirname, "../../../../railway.toml"), "utf8");
+const REPO_ROOT = path.resolve(__dirname, "../../../..");
+const RAILWAY_TOML = readFileSync(path.join(REPO_ROOT, "railway.toml"), "utf8");
+const RUNBOOK = readFileSync(path.join(REPO_ROOT, "docs/runbooks/deploy-health-check.md"), "utf8");
 
-/** Minimal reader for the `[deploy]` table — two scalar keys, no nesting. */
-function deployTable(toml: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  let inDeploy = false;
-  for (const raw of toml.split("\n")) {
-    const line = raw.trim();
-    if (line.startsWith("[")) {
-      inDeploy = line === "[deploy]";
-      continue;
-    }
-    if (!inDeploy || line.startsWith("#") || !line.includes("=")) continue;
-    const eq = line.indexOf("=");
-    out[line.slice(0, eq).trim()] = line.slice(eq + 1).trim().replace(/^"|"$/g, "");
-  }
-  return out;
+/** The values of record. The runbook must state exactly these. */
+const HEALTHCHECK_PATH = "/api/healthz/deep";
+const HEALTHCHECK_TIMEOUT_SECONDS = 120;
+
+/** One row of the runbook's settings table: `| \`key\` | \`value\` |`. */
+function runbookSetting(key: string): string | null {
+  const row = RUNBOOK.split("\n").find((line) => line.startsWith(`| \`${key}\``));
+  return row?.split("|")[2]?.trim().replace(/^`|`$/g, "") ?? null;
 }
 
-const deploy = deployTable(RAILWAY_TOML);
 const ENV_KEYS = ["NODE_ENV", "CLERK_SECRET_KEY", "DATABASE_URL", "REDIS_URL"] as const;
 let prevEnv: Record<string, string | undefined> = {};
 let server: Server;
@@ -107,24 +107,28 @@ afterEach(async () => {
   }
 });
 
-describe("railway.toml deploy gate", () => {
-  it("names the readiness route and a bounded timeout", () => {
-    expect(deploy["healthcheckPath"]).toBe("/api/healthz/deep");
-    const timeout = Number(deploy["healthcheckTimeout"]);
-    expect(Number.isInteger(timeout)).toBe(true);
-    expect(timeout).toBeGreaterThanOrEqual(60);
-    expect(timeout).toBeLessThanOrEqual(300);
+describe("deploy health check", () => {
+  it("the runbook states the path and a bounded timeout", () => {
+    expect(runbookSetting("deploy.healthcheckPath")).toBe(HEALTHCHECK_PATH);
+    expect(Number(runbookSetting("deploy.healthcheckTimeout"))).toBe(HEALTHCHECK_TIMEOUT_SECONDS);
+    expect(HEALTHCHECK_TIMEOUT_SECONDS).toBeGreaterThanOrEqual(60);
+    expect(HEALTHCHECK_TIMEOUT_SECONDS).toBeLessThanOrEqual(300);
+  });
+
+  it("railway.toml does not carry the setting, because Railway will stop reading that file", () => {
+    const uncommented = RAILWAY_TOML.split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
+    expect(uncommented).not.toMatch(/healthcheck/i);
   });
 
   it("healthy: Railway's probe gets a 2xx, so the deploy goes live", async () => {
-    const r = await railwayProbe(deploy["healthcheckPath"]!);
+    const r = await railwayProbe(HEALTHCHECK_PATH);
     expect(r.status).toBe(200);
     expect(r.body["status"]).toBe("ok");
   });
 
   it("database unreachable: 503, so the deploy never receives traffic", async () => {
     poolQueryMock.mockRejectedValue(new Error("connect ECONNREFUSED"));
-    const r = await railwayProbe(deploy["healthcheckPath"]!);
+    const r = await railwayProbe(HEALTHCHECK_PATH);
     expect(r.status).toBe(503);
     expect(r.body["status"]).toBe("unready");
   });
@@ -132,14 +136,14 @@ describe("railway.toml deploy gate", () => {
   it("database hangs: 503 within the check's own timeout, not a hung probe", async () => {
     poolQueryMock.mockReturnValue(new Promise(() => {}));
     const started = Date.now();
-    const r = await railwayProbe(deploy["healthcheckPath"]!);
+    const r = await railwayProbe(HEALTHCHECK_PATH);
     expect(r.status).toBe(503);
     expect(Date.now() - started).toBeLessThan(5_000);
   });
 
   it("sign-in secret missing in production: 503", async () => {
     delete process.env["CLERK_SECRET_KEY"];
-    expect((await railwayProbe(deploy["healthcheckPath"]!)).status).toBe(503);
+    expect((await railwayProbe(HEALTHCHECK_PATH)).status).toBe(503);
   });
 
   it("an optional dependency down: still 2xx (degraded), so deploys are not blocked", async () => {
@@ -150,7 +154,7 @@ describe("railway.toml deploy gate", () => {
         throw new Error("third party is down");
       },
     });
-    const r = await railwayProbe(deploy["healthcheckPath"]!);
+    const r = await railwayProbe(HEALTHCHECK_PATH);
     expect(r.status).toBe(200);
     expect(r.body["status"]).toBe("degraded");
     const names = (r.body["checks"] as Array<{ name: string; ok: boolean }>).filter((c) => !c.ok).map((c) => c.name);
@@ -165,6 +169,6 @@ describe("railway.toml deploy gate", () => {
   it("a draining instance answers 503 on both routes", async () => {
     beginDrain();
     expect((await railwayProbe("/api/healthz")).status).toBe(503);
-    expect((await railwayProbe(deploy["healthcheckPath"]!)).status).toBe(503);
+    expect((await railwayProbe(HEALTHCHECK_PATH)).status).toBe(503);
   });
 });
