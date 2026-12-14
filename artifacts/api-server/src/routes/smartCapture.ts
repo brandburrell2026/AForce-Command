@@ -30,6 +30,7 @@
 
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { incCounter } from "../observability/metrics";
+import { fireAndForget, getAiUsageRecorder, openAiCounts } from "../lib/aiUsage";
 import { findBlockedConcept } from "../lib/claimsGate";
 import express from "express";
 import rateLimit from "express-rate-limit";
@@ -297,6 +298,9 @@ const captureLimiter = rateLimit({
 
 // ─── Route ────────────────────────────────────────────────────────────
 
+/** One place for the model id, so the request and the usage ledger cannot disagree. */
+const SMART_CAPTURE_MODEL = "gpt-5.4";
+
 router.post(
   "/smart-capture",
   // Wave-1 P0 hardening: user imagery must never leave the device
@@ -322,14 +326,24 @@ router.post(
       return;
     }
 
+    // AI usage ledger: token counts and the provider's call id only. The
+    // image, the prompt and the reply are never passed to it.
+    const usageBase = {
+      userId: req.userId ?? "unknown",
+      provider: "openai",
+      model: SMART_CAPTURE_MODEL,
+      feature: "smart_capture",
+    };
+    let providerCalled = false;
     try {
       // The AI integration is intentionally resolved only when Smart Capture
       // is used. Its client validates credentials at module import time; a
       // static import would make every API route unavailable when this
       // optional capability has not been provisioned.
       const { openai } = await import("@workspace/integrations-openai-ai-server");
+      providerCalled = true;
       const completion = await openai.chat.completions.create({
-        model: "gpt-5.4",
+        model: SMART_CAPTURE_MODEL,
         max_completion_tokens: 1024,
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
@@ -343,6 +357,14 @@ router.post(
         ],
         response_format: { type: "json_schema", json_schema: JSON_SCHEMA },
       });
+
+      fireAndForget(getAiUsageRecorder().record({
+        ...usageBase,
+        providerRequestId: completion.id ?? null,
+        ...openAiCounts(completion.usage),
+        status: "ok",
+        errorCode: null,
+      }));
 
       const raw = completion.choices[0]?.message?.content;
       if (!raw) {
@@ -395,6 +417,17 @@ router.post(
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       log.error?.({ err: message }, "smart-capture: openai call failed");
+      if (providerCalled) {
+        fireAndForget(getAiUsageRecorder().record({
+          ...usageBase,
+          providerRequestId: null,
+          inputTokens: null,
+          cachedInputTokens: null,
+          outputTokens: null,
+          status: "error",
+          errorCode: "upstream_error",
+        }));
+      }
       if (message.includes("AI_INTEGRATIONS_OPENAI_")) {
         res.status(503).json({ error: "Smart Capture is not configured yet. Please try again later." });
         return;

@@ -7,6 +7,7 @@ export * from "./circleInvitations";
 export * from "./circleSharing";
 export * from "./circleMomentShares";
 export * from "./concierge";
+export * from "./aiUsage";
 export * from "./spatialStudio";
 
 export * from "./travel";

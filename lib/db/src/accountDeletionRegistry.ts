@@ -157,6 +157,21 @@ export const ACCOUNT_DELETION_REGISTRY: Readonly<Record<string, DeletionTableEnt
   aforce_strava_tokens: own({ inHealthCascade: true }),
   aforce_strava_auth_states: own({ inHealthCascade: true }),
 
+  // ── AI usage ledger ──────────────────────────────────────────────────────
+  // OPEN FOUNDER DECISION, recorded here so it cannot be missed: this table
+  // has no member id. Each row carries a keyed pseudonym (HMAC of the member
+  // id with a secret held only by the API service), token counts and a cost
+  // estimate — no content. Account deletion does NOT remove these rows today.
+  // `AiUsageRepo.purgeMember` exists and is tested; wiring it into deletion
+  // (or ruling that a pseudonymous cost record is kept) must be decided
+  // before the table is applied to production.
+  aforce_ai_usage: {
+    keys: [],
+    noMemberData:
+      "No member id or email. Rows carry a secret-keyed pseudonym, token counts and a cost " +
+      "estimate only. Deletion disposition is an open founder decision (see comment).",
+  },
+
   // ── Concierge and Spatial Studio (already in the health-data cascade) ────
   aforce_concierge_conversations: own({ inHealthCascade: true }),
   aforce_concierge_messages: own({ inHealthCascade: true }),

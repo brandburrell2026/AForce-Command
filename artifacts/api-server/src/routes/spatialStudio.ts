@@ -24,6 +24,7 @@ import { EditRequestSchema, EditResultSchema, validateOps } from "../lib/spatial
 import { SYSTEM_PROMPT, buildMessages } from "../lib/spatialStudio/prompt";
 import { requireAuth } from "../middlewares/requireAuth";
 import { incCounter } from "../observability/metrics";
+import { anthropicCounts, fireAndForget, getAiUsageRecorder } from "../lib/aiUsage";
 
 const router: IRouter = Router();
 
@@ -69,6 +70,18 @@ router.post("/spatial-studio/edit", requireAuth, editLimiter, async (req: Reques
         effort: "medium",
       },
     });
+
+    // AI usage ledger: token counts and the provider's call id only.
+    fireAndForget(getAiUsageRecorder().record({
+      userId: req.userId ?? "unknown",
+      provider: "anthropic",
+      model: response.model,
+      feature: "spatial_studio.edit",
+      providerRequestId: response.id ?? null,
+      ...anthropicCounts(response.usage),
+      status: "ok",
+      errorCode: null,
+    }));
 
     if (response.stop_reason === "refusal") {
       incCounter("spatial_studio.edit.refusal");
