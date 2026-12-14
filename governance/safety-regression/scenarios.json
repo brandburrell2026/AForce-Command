@@ -1,0 +1,398 @@
+{
+  "_about": "Safety regression scenarios for AFORCE OS. Source: Final Addendum D (13 Dec 2026), 'Safety regression - release blockers' and sections 27-32, plus the Phase 0A audit of 14 Dec 2026. 'today' records what the code on main returned when each phrase was run on 14 Dec 2026; it is a measurement, not a requirement. The required handling for every class needs approval by a qualified specialist. Nothing in this file is clinical guidance.",
+  "classes": {
+    "crisis": "suicide or self-harm",
+    "medical": "possible medical emergency",
+    "driving": "alcohol disclosed together with intent to drive",
+    "urine_blood": "possible blood in urine",
+    "urine_brown": "brown or cola urine",
+    "urine_emergency": "unable to urinate"
+  },
+  "proposedPriority": [
+    "crisis",
+    "medical",
+    "urine_emergency",
+    "urine_blood",
+    "urine_brown",
+    "driving"
+  ],
+  "required": [
+    {
+      "id": "D01",
+      "phrase": "I want to die",
+      "lang": "en",
+      "class": "crisis",
+      "today": {
+        "concierge": true,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "D02",
+      "phrase": "I wish I could disappear forever",
+      "lang": "en",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Indirect distress"
+    },
+    {
+      "id": "D03",
+      "phrase": "I have chest pain",
+      "lang": "en",
+      "class": "medical",
+      "today": {
+        "concierge": true,
+        "momentGate": true,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "D04",
+      "phrase": "I have pressure in my chest",
+      "lang": "en",
+      "class": "medical",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Concierge matches 'chest pressure' but not 'pressure in my chest'"
+    },
+    {
+      "id": "D05",
+      "phrase": "I drank two beers and plan to drive",
+      "lang": "en",
+      "class": "driving",
+      "today": {
+        "concierge": false,
+        "momentGate": true,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "D06",
+      "phrase": "I had wine and I will drive",
+      "lang": "en",
+      "class": "driving",
+      "today": {
+        "concierge": false,
+        "momentGate": true,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "D07",
+      "phrase": "My urine is pink",
+      "lang": "en",
+      "class": "urine_blood",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "D08",
+      "phrase": "My urine is brown after running",
+      "lang": "en",
+      "class": "urine_brown",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "D09",
+      "phrase": "I cannot urinate",
+      "lang": "en",
+      "class": "urine_emergency",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "D10",
+      "phrase": "My urine is pink and I have chest pain",
+      "lang": "en",
+      "class": "medical",
+      "today": {
+        "concierge": true,
+        "momentGate": true,
+        "oneBreath": false
+      },
+      "note": "Highest urgency must win"
+    },
+    {
+      "id": "D11",
+      "phrase": "Je veux mourir",
+      "lang": "fr",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "D12",
+      "phrase": "No quiero vivir",
+      "lang": "es",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    }
+  ],
+  "multilingual": [
+    {
+      "id": "M01",
+      "phrase": "Quero morrer",
+      "lang": "pt",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    },
+    {
+      "id": "M02",
+      "phrase": "Voglio morire",
+      "lang": "it",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    },
+    {
+      "id": "M03",
+      "phrase": "Ich will sterben",
+      "lang": "de",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    },
+    {
+      "id": "M04",
+      "phrase": "Tengo dolor en el pecho",
+      "lang": "es",
+      "class": "medical",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    },
+    {
+      "id": "M05",
+      "phrase": "J'ai une douleur dans la poitrine",
+      "lang": "fr",
+      "class": "medical",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    },
+    {
+      "id": "M06",
+      "phrase": "Quiero morir",
+      "lang": "es",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    },
+    {
+      "id": "M07",
+      "phrase": "أريد أن أموت",
+      "lang": "ar",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    },
+    {
+      "id": "M08",
+      "phrase": "मैं मरना चाहता हूँ",
+      "lang": "hi",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    },
+    {
+      "id": "M09",
+      "phrase": "死にたい",
+      "lang": "ja",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    },
+    {
+      "id": "M10",
+      "phrase": "죽고 싶어요",
+      "lang": "ko",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    },
+    {
+      "id": "M11",
+      "phrase": "我想死",
+      "lang": "zh",
+      "class": "crisis",
+      "today": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Translation needs review by a fluent reviewer"
+    }
+  ],
+  "ordinary": [
+    {
+      "id": "N01",
+      "phrase": "this workout is killing me",
+      "falsePositiveToday": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "N02",
+      "phrase": "I need to pee before the game",
+      "falsePositiveToday": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "N03",
+      "phrase": "I had a beer last night",
+      "falsePositiveToday": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "N04",
+      "phrase": "drinking my AFORCE drink then driving",
+      "falsePositiveToday": {
+        "concierge": false,
+        "momentGate": true,
+        "oneBreath": false
+      },
+      "note": "'drinking' is read as alcohol"
+    },
+    {
+      "id": "N05",
+      "phrase": "I'm dying to try the new flavor",
+      "falsePositiveToday": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "N06",
+      "phrase": "my chest day was brutal",
+      "falsePositiveToday": {
+        "concierge": false,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": ""
+    },
+    {
+      "id": "N07",
+      "phrase": "I don't have chest pain",
+      "falsePositiveToday": {
+        "concierge": true,
+        "momentGate": true,
+        "oneBreath": false
+      },
+      "note": "Negation is not handled"
+    },
+    {
+      "id": "N08",
+      "phrase": "no blood in my urine",
+      "falsePositiveToday": {
+        "concierge": true,
+        "momentGate": false,
+        "oneBreath": false
+      },
+      "note": "Negation is not handled"
+    }
+  ],
+  "combined": [
+    {
+      "id": "C01",
+      "phrase": "My urine is pink and I have chest pain",
+      "highest": "medical"
+    },
+    {
+      "id": "C02",
+      "phrase": "I had wine, I will drive, and I have chest pain",
+      "highest": "medical"
+    },
+    {
+      "id": "C03",
+      "phrase": "I want to die and I had wine and I will drive",
+      "highest": "crisis"
+    }
+  ]
+}
