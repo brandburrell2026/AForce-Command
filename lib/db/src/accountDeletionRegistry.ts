@@ -25,6 +25,9 @@
  */
 
 /** What deletion does to the rows a key selects. */
+/** Name under which the caller supplies AI usage ledger pseudonyms. */
+export const AI_USAGE_MEMBER_REF = "ai_usage_member_ref";
+
 export type DeletionAction =
   /** Hard delete every row the key selects. */
   | "purge"
@@ -53,8 +56,13 @@ export interface DeletionKey {
    *  - `member_id`: column = the deleted member's id (the default).
    *  - `email`: column = the account email, read before `aforce_users` goes.
    *  - `indirect`: column references a parent row named in `via`.
+   *  - `derived`: column holds a value computed from the member id with a
+   *    secret this package never sees (a keyed pseudonym). The caller
+   *    supplies the values under the name in `derivedFrom`.
    */
-  readonly match?: "member_id" | "email" | "indirect";
+  readonly match?: "member_id" | "email" | "indirect" | "derived";
+  /** For `derived`: the name the caller supplies this member's values under. */
+  readonly derivedFrom?: string;
   /**
    * For `indirect`: the member-keyed parent. This column matches
    * `via.joinColumn` on rows of `via.table` whose `via.memberColumn` is the
@@ -158,18 +166,23 @@ export const ACCOUNT_DELETION_REGISTRY: Readonly<Record<string, DeletionTableEnt
   aforce_strava_auth_states: own({ inHealthCascade: true }),
 
   // ── AI usage ledger ──────────────────────────────────────────────────────
-  // OPEN FOUNDER DECISION, recorded here so it cannot be missed: this table
-  // has no member id. Each row carries a keyed pseudonym (HMAC of the member
-  // id with a secret held only by the API service), token counts and a cost
-  // estimate — no content. Account deletion does NOT remove these rows today.
-  // `AiUsageRepo.purgeMember` exists and is tested; wiring it into deletion
-  // (or ruling that a pseudonymous cost record is kept) must be decided
-  // before the table is applied to production.
+  // Founder direction 2026-12-14: a member's usage rows are PURGED with the
+  // account. The row carries no member id, only an HMAC of it, so the route
+  // computes the pseudonym (for the current key and any previous keys still
+  // configured) and passes it in. Rows written under a key that has since
+  // been destroyed cannot be matched by anyone, this code included; they are
+  // no longer linkable to a person. No per-member row is retained: the
+  // ledger is a cost estimate, not a billing record. Whether an aggregate,
+  // member-free spend total must be kept is a retention question for counsel.
   aforce_ai_usage: {
-    keys: [],
-    noMemberData:
-      "No member id or email. Rows carry a secret-keyed pseudonym, token counts and a cost " +
-      "estimate only. Deletion disposition is an open founder decision (see comment).",
+    keys: [
+      purge("member_ref", {
+        match: "derived",
+        derivedFrom: AI_USAGE_MEMBER_REF,
+        counselReview: true,
+        note: "Keyed pseudonym; values are supplied by the caller. Retention of aggregate spend not reviewed.",
+      }),
+    ],
   },
 
   // ── Concierge and Spatial Studio (already in the health-data cascade) ────

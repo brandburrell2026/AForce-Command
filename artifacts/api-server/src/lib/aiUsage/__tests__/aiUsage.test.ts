@@ -337,3 +337,36 @@ describe("metered chat client", () => {
     expect(meterChatClient(inner, ctx, createAiUsageRecorder({ repo, key: null }))).toBe(inner);
   });
 });
+
+describe("pseudonyms for account deletion", () => {
+  const CURRENT = "c".repeat(40);
+  const OLD = "o".repeat(40);
+
+  it("no secret configured: nothing to delete by", async () => {
+    const { memberRefsForDeletion } = await import("../pseudonym");
+    expect(memberRefsForDeletion("user_1", {})).toEqual([]);
+  });
+
+  it("returns the same pseudonym the recorder writes", async () => {
+    const { memberRefsForDeletion, memberRefFor } = await import("../pseudonym");
+    expect(memberRefsForDeletion("user_1", { AI_USAGE_PSEUDONYM_KEY: CURRENT })).toEqual([
+      memberRefFor(CURRENT, "user_1"),
+    ]);
+  });
+
+  it("covers previous secrets after a rotation, and ignores unusable ones", async () => {
+    const { memberRefsForDeletion, memberRefFor } = await import("../pseudonym");
+    const refs = memberRefsForDeletion("user_1", {
+      AI_USAGE_PSEUDONYM_KEY: CURRENT,
+      AI_USAGE_PSEUDONYM_KEY_PREVIOUS: ` ${OLD} , short ,, ${CURRENT}`,
+    });
+    expect(refs).toEqual([memberRefFor(CURRENT, "user_1"), memberRefFor(OLD, "user_1")]);
+  });
+
+  it("a previous secret alone still finds old rows (the current one was removed)", async () => {
+    const { memberRefsForDeletion, memberRefFor } = await import("../pseudonym");
+    expect(memberRefsForDeletion("user_1", { AI_USAGE_PSEUDONYM_KEY_PREVIOUS: OLD })).toEqual([
+      memberRefFor(OLD, "user_1"),
+    ]);
+  });
+});

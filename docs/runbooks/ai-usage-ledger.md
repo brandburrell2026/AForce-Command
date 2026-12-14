@@ -45,9 +45,26 @@ Do step 1 before step 2. If the key is set while the table is missing, the recor
 
 Nothing reads the ledger yet. Budgets, alerts and caps are a later, separately approved step.
 
-## Open decision: account deletion
+## Account deletion
 
-Account deletion does not remove a member's ledger rows today. The rows carry no member id, only the keyed digest, and `purgeMember` exists and is tested. Whether deletion should call it, or whether a pseudonymous cost record is kept, needs a founder decision before the table is applied to production. The deletion registry entry for `aforce_ai_usage` says the same.
+Founder direction, 14 December 2026: a member's usage rows are purged when their account is deleted.
+
+Full account deletion deletes the member's ledger rows in the same transaction as the rest of their data. The rows hold no member id, so the deletion route computes the member's pseudonym and the deletion registry step (`aforce_ai_usage.member_ref`) deletes by it. If the table does not exist yet, the step is skipped and reported, as for any other table.
+
+What is kept: nothing per member. The ledger is a cost estimate, not a billing record; provider invoices are the financial record. Deleting a member's rows lowers historical totals by that member's share.
+
+**Retention is not reviewed by counsel.** If a member-free aggregate of AI spend must be kept, the design is a daily rollup table (day, provider, model, feature, calls, tokens, cost; no member reference) written before rows are purged. It is not built. The registry entry carries the counsel flag.
+
+### Rotating the secret
+
+Set the new secret in `AI_USAGE_PSEUDONYM_KEY` and move the old one into `AI_USAGE_PSEUDONYM_KEY_PREVIOUS` (comma-separated if there are several). Previous secrets are never used to write; they exist so deletion can still find rows written under them. A member's totals do not join across a rotation.
+
+Remove a previous secret only when no rows written under it remain. After it is destroyed, rows written under it can be matched to a member by no one, this service included: they can no longer be deleted per member, and they are no longer linkable to a person.
+
+### Limits
+
+- A model call still in flight when deletion commits can write one row afterwards. It carries a pseudonym for an account that no longer exists.
+- The health-data-only deletion path (not full account deletion) does not touch the ledger.
 
 ## Rollback
 

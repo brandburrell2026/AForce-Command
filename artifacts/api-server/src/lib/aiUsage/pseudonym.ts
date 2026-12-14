@@ -24,6 +24,33 @@ export function readAiUsageKey(env: NodeJS.ProcessEnv = process.env): string | n
   return key;
 }
 
+/**
+ * Earlier secrets, comma-separated, kept ONLY so a member's old rows can
+ * still be found and deleted after the secret is rotated. Never used to
+ * write. Remove a previous secret only once its rows have aged out or been
+ * purged: after that, rows written under it can be matched by no one.
+ */
+export const AI_USAGE_PREVIOUS_KEYS_ENV = "AI_USAGE_PSEUDONYM_KEY_PREVIOUS";
+
+/** Every usable secret, current first. Empty when none is configured. */
+export function readAiUsageKeyRing(env: NodeJS.ProcessEnv = process.env): string[] {
+  const current = readAiUsageKey(env);
+  const previous = (env[AI_USAGE_PREVIOUS_KEYS_ENV] ?? "")
+    .split(",")
+    .map((k) => k.trim())
+    .filter((k) => k.length >= AI_USAGE_KEY_MIN_LENGTH);
+  return [...new Set([...(current ? [current] : []), ...previous])];
+}
+
+/**
+ * Every pseudonym this member's ledger rows could carry: one per configured
+ * secret. Account deletion deletes by these. Empty when no secret is
+ * configured, which is also when no row can have been written.
+ */
+export function memberRefsForDeletion(userId: string, env: NodeJS.ProcessEnv = process.env): string[] {
+  return readAiUsageKeyRing(env).map((key) => memberRefFor(key, userId));
+}
+
 function digest(key: string, domain: string, parts: readonly string[]): string {
   const mac = createHmac("sha256", key);
   mac.update(domain);

@@ -15,6 +15,8 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 
 import { aforceAiUsage } from "../schema/aiUsage";
 import { createAiUsageRepo, type AiUsageRecord } from "../aiUsageRepo";
+import { executeAccountDeletion } from "../accountDeletionExecutor";
+import { ACCOUNT_DELETION_REGISTRY, AI_USAGE_MEMBER_REF } from "../accountDeletionRegistry";
 
 const MIGRATION = readFileSync(path.resolve(__dirname, "../../migrations/20261214_ai_usage.sql"), "utf8");
 
@@ -203,5 +205,88 @@ describe("purgeMember", () => {
     expect((await repo.totalsForMember(REF_A, ...window())).calls).toBe(0);
     expect((await repo.totalsForMember(REF_B, ...window())).calls).toBe(1);
     expect(await repo.purgeMember(REF_A)).toBe(0);
+  });
+});
+
+describe("account deletion purges the member's ledger rows", () => {
+  const handle = drizzle(pg) as unknown as Parameters<typeof executeAccountDeletion>[0];
+  const onlyLedger = { aforce_ai_usage: ACCOUNT_DELETION_REGISTRY["aforce_ai_usage"]! };
+  const REF_A_OLD = "c".repeat(64);
+  const remaining = async (ref: string) => (await repo.totalsForMember(ref, ...window())).calls;
+
+  it("the registry purges by a caller-supplied pseudonym, never by member id", () => {
+    const entry = ACCOUNT_DELETION_REGISTRY["aforce_ai_usage"]!;
+    expect(entry.noMemberData).toBeUndefined();
+    expect(entry.keys).toHaveLength(1);
+    expect(entry.keys[0]).toMatchObject({
+      column: "member_ref",
+      action: "purge",
+      match: "derived",
+      derivedFrom: AI_USAGE_MEMBER_REF,
+    });
+  });
+
+  it("deletes every row under the current AND a previous pseudonym, and nobody else's", async () => {
+    await repo.record(row());
+    await repo.record(row());
+    await repo.record(row({ memberRef: REF_A_OLD }));
+    await repo.record(row({ memberRef: REF_B }));
+
+    const result = await executeAccountDeletion(handle, "user_A", onlyLedger, {
+      derived: { [AI_USAGE_MEMBER_REF]: [REF_A, REF_A_OLD] },
+    });
+
+    expect(result.purged).toEqual({ aforce_ai_usage: 3 });
+    expect(result.unresolvedTables).toEqual([]);
+    expect(await remaining(REF_A)).toBe(0);
+    expect(await remaining(REF_A_OLD)).toBe(0);
+    expect(await remaining(REF_B)).toBe(1);
+  });
+
+  it("is idempotent", async () => {
+    await repo.record(row());
+    const opts = { derived: { [AI_USAGE_MEMBER_REF]: [REF_A] } };
+    expect((await executeAccountDeletion(handle, "user_A", onlyLedger, opts)).purged).toEqual({ aforce_ai_usage: 1 });
+    expect((await executeAccountDeletion(handle, "user_A", onlyLedger, opts)).purged).toEqual({});
+  });
+
+  it("an empty list (no secret was ever configured) deletes nothing and is not an error", async () => {
+    await repo.record(row());
+    const result = await executeAccountDeletion(handle, "user_A", onlyLedger, {
+      derived: { [AI_USAGE_MEMBER_REF]: [] },
+    });
+    expect(result.purged).toEqual({});
+    expect(result.unresolvedTables).toEqual([]);
+    expect(await remaining(REF_A)).toBe(1);
+  });
+
+  it("a caller that forgets the pseudonyms is told, and nothing is deleted", async () => {
+    await repo.record(row());
+    const result = await executeAccountDeletion(handle, "user_A", onlyLedger);
+    expect(result.unresolvedTables).toEqual(["aforce_ai_usage"]);
+    expect(result.purged).toEqual({});
+    expect(await remaining(REF_A)).toBe(1);
+  });
+
+  it("the member id itself never matches a row", async () => {
+    // A hostile or mistaken value in the list is just a value: it is bound
+    // as a parameter and matches nothing that is not exactly that pseudonym.
+    await repo.record(row());
+    const result = await executeAccountDeletion(handle, "user_A", onlyLedger, {
+      derived: { [AI_USAGE_MEMBER_REF]: ["user_A", "' or 1=1 --", ""] },
+    });
+    expect(result.purged).toEqual({});
+    expect(await remaining(REF_A)).toBe(1);
+  });
+
+  it("a table that does not exist yet is skipped and reported", async () => {
+    const other = new PGlite();
+    const result = await executeAccountDeletion(
+      drizzle(other) as unknown as typeof handle,
+      "user_A",
+      onlyLedger,
+      { derived: { [AI_USAGE_MEMBER_REF]: [REF_A] } },
+    );
+    expect(result.skippedTables).toEqual(["aforce_ai_usage"]);
   });
 });

@@ -65,6 +65,7 @@ const DONE: AccountDeletionResult = {
   purged: { aforce_users: 1, aforce_intake_logs: 4 },
   anonymised: {},
   skippedTables: [],
+  unresolvedTables: [],
   accountRowDeleted: true,
 };
 
@@ -266,7 +267,8 @@ describe("POST /account/delete behaviour", () => {
         calls += 1;
         return calls === 1
           ? DONE
-          : { purged: {}, anonymised: {}, skippedTables: [], accountRowDeleted: false };
+          : { purged: {}, anonymised: {}, skippedTables: [],
+  unresolvedTables: [], accountRowDeleted: false };
       },
     });
     try {
