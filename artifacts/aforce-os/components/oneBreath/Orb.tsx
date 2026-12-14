@@ -9,20 +9,20 @@
  * screen shows beside it.
  */
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Canvas, Picture, Skia, createPicture } from '@shopify/react-native-skia';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { Canvas, Picture, Skia } from '@shopify/react-native-skia';
 import {
   Easing,
   useDerivedValue,
   useFrameCallback,
-  useReducedMotion,
   useSharedValue,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { PreparationMark } from './PreparationMark';
-import { paintOrb } from './orbPaint';
+import { makeOrbKit, paintOrb } from './orbPaint';
 import { ORB_PALETTE_ONE_BREATH, ORB_PALETTE_SOCIAL } from './orbPalette';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { preparationTokens as T } from '@/theme/DESIGN-TOKENS';
 import {
   ORB_CANVAS,
@@ -30,9 +30,33 @@ import {
   ORB_SEAL_RING_MS,
   orbEaseLevel,
   orbFrame,
+  orbSealStep,
   orbTargetLevel,
   type OrbState,
 } from '@/utils/oneBreath/orbMotion';
+
+/**
+ * Reduce Motion, followed while the screen is open. The shared hook gives the
+ * setting as it was when the app started; this also hears it change.
+ */
+function useLiveReducedMotion(): boolean {
+  const atStart = useReducedMotion();
+  const [on, setOn] = React.useState(atStart);
+  React.useEffect(() => {
+    let live = true;
+    void AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((value) => {
+        if (live) setOn(!!value);
+      })
+      .catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (value) => setOn(!!value));
+    return () => {
+      live = false;
+      sub?.remove?.();
+    };
+  }, []);
+  return on;
+}
 
 export interface OrbProps {
   state: OrbState;
@@ -44,40 +68,52 @@ export interface OrbProps {
 }
 
 export function Orb({ state, size, micLevel, social = false }: OrbProps) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useLiveReducedMotion();
   const palette = social ? ORB_PALETTE_SOCIAL : ORB_PALETTE_ONE_BREATH;
+  // Made once and reused every frame: nothing is created while the orb moves except the frame's picture.
+  const kit = React.useMemo(() => makeOrbKit(Skia, palette), [palette]);
+  const recorder = React.useMemo(() => Skia.PictureRecorder(), []);
+  const bounds = React.useMemo(() => Skia.XYWHRect(0, 0, size, size), [size]);
 
   const current = useSharedValue<OrbState>(state);
   const seconds = useSharedValue(0);
   const level = useSharedValue(0);
   const seal = useSharedValue(state === 'sealed' ? 1 : 0);
+  const sealArmed = React.useRef(false);
 
   React.useEffect(() => {
     current.value = state;
-    // The ring closes once when the plan is sealed, and is simply there after that.
-    seal.value = state === 'sealed'
-      ? withTiming(1, { duration: reduceMotion ? 0 : ORB_SEAL_RING_MS, easing: Easing.out(Easing.cubic) })
-      : 0;
+    // The ring closes once, when a waiting plan is sealed. Coming back to Sealed shows it already closed.
+    const step = orbSealStep(sealArmed.current, state);
+    sealArmed.current = step.armed;
+    if (step.ring === 'closed' || (step.ring === 'close' && reduceMotion)) seal.value = 1;
+    else if (step.ring === 'close') {
+      seal.value = 0;
+      seal.value = withTiming(1, { duration: ORB_SEAL_RING_MS, easing: Easing.out(Easing.cubic) });
+    }
   }, [state, reduceMotion, current, seal]);
 
-  useFrameCallback((info) => {
+  const clock = useFrameCallback((info) => {
     'worklet';
     const dt = (info.timeSincePreviousFrame ?? 16) / 1000;
     seconds.value += dt;
     const target = orbTargetLevel(current.value, seconds.value, micLevel ? micLevel.value : 0);
     level.value = orbEaseLevel(level.value, target, dt);
-  }, !reduceMotion);
+  }, false);
+  // Stops and starts with Reduce Motion, including when it changes while the screen is open.
+  React.useEffect(() => {
+    clock.setActive(!reduceMotion);
+  }, [clock, reduceMotion]);
 
   const picture = useDerivedValue(() => {
     'worklet';
     const frame = orbFrame(current.value, seconds.value, level.value, seal.value, reduceMotion);
+    const canvas = recorder.beginRecording(bounds);
     const k = size / ORB_CANVAS;
-    return createPicture((canvas) => {
-      'worklet';
-      canvas.scale(k, k);
-      paintOrb(Skia, canvas, frame, palette);
-    }, Skia.XYWHRect(0, 0, size, size));
-  }, [size, reduceMotion, palette]);
+    canvas.scale(k, k);
+    paintOrb(Skia, canvas, frame, palette, kit);
+    return recorder.finishRecordingAsPicture();
+  }, [size, reduceMotion, palette, kit, recorder, bounds]);
 
   const body = (size * ORB_RADIUS * 2) / ORB_CANVAS;
   return (
