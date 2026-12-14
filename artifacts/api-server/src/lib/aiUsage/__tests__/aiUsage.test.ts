@@ -291,6 +291,16 @@ describe("metered chat client", () => {
     expect(JSON.stringify(rows)).not.toContain("quota");
   });
 
+  it("a call refused before it reached the provider is rethrown and NOT recorded", async () => {
+    const { repo, rows } = fakeRepo();
+    const refused = Object.assign(new Error("switched off"), { providerNotCalled: true });
+    const inner = { chat: { completions: { create: async () => Promise.reject(refused) } } };
+    const metered = meterChatClient(inner, ctx, createAiUsageRecorder({ repo, key: KEY }));
+    await expect(metered.chat.completions.create(args)).rejects.toBe(refused);
+    await settle();
+    expect(rows).toHaveLength(0);
+  });
+
   it("names a timeout when the caller aborted", async () => {
     const { repo, rows } = fakeRepo();
     const controller = new AbortController();

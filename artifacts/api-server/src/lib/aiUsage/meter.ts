@@ -71,6 +71,10 @@ export function meterChatClient<A extends { model: string }, R, C extends ChatLi
     try {
       result = await inner.create.call(inner, args, options);
     } catch (err) {
+      // A call refused before it left this process (for example by an
+      // operator kill switch) never reached the provider. It is not a failed
+      // provider call and must not be counted as one.
+      if ((err as { providerNotCalled?: unknown } | null)?.providerNotCalled === true) throw err;
       fireAndForget(
         recorder.record({
           ...base,
