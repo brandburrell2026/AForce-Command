@@ -11,9 +11,10 @@
  * traffic keeps flowing. `unready` = a CRITICAL check failed (database,
  * critical config) — the LB should stop sending traffic.
  *
- * Deploy note (founder-owned, deliberately NOT changed here): Railway has
- * no healthcheckPath configured; adding `healthcheckPath = "/api/healthz/deep"`
- * under [deploy] in railway.toml is a one-line founder change.
+ * Deploy gate: railway.toml sets `healthcheckPath = "/api/healthz/deep"`, so a
+ * new deployment only receives traffic after this route answers 2xx. Moving
+ * or renaming the route without changing railway.toml would fail every
+ * deploy — `__tests__/railwayHealthcheck.test.ts` pins the two together.
  */
 import { Router, type IRouter } from "express";
 import { livenessHandler, readinessHandler } from "../health/checks";

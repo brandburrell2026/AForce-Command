@@ -1,3 +1,22 @@
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
+
+# Deploy gate. Railway calls this path on a NEW deployment and only routes
+# traffic to it after a 2xx; if none arrives inside the timeout the deploy
+# is marked failed and the previous deployment keeps serving.
+#
+# /api/healthz/deep is the readiness route (routes/health.ts):
+#   503  a CRITICAL check failed — database unreachable, or CLERK_SECRET_KEY /
+#        DATABASE_URL missing. The deploy must not go live.
+#   200  everything else, including `degraded` (an OPTIONAL dependency is
+#        down). An optional outage must never block a deploy.
+#
+# Railway checks at deploy time only. It does not watch the path afterwards,
+# so this is not uptime monitoring.
+#
+# 120s rather than the 300s default: the server listens within seconds, so a
+# deploy that cannot reach its database should fail in two minutes, not five.
+[deploy]
+healthcheckPath = "/api/healthz/deep"
+healthcheckTimeout = 120
