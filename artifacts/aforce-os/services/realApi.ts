@@ -26,6 +26,7 @@ import { projectOfflineHome } from './offlineHome';
 import {
   createDrinkEventIdRegistry,
   drinkFingerprint,
+  intakeFingerprint,
   isDefinitiveRejection,
 } from './drinkLogIdempotency';
 import type {
@@ -458,6 +459,8 @@ export interface PreparedIntakeBundle {
 export function prepareIntake(
   userState: UserState,
   body: IntakeLogPayload,
+  /** The idempotency key to send. Omitted: a new one is made for this call. */
+  heldClientEventId?: string,
 ): PreparedIntakeBundle {
   const product = PRODUCTS[body.fluidType];
   const ozAmount = body.ozAmount ?? product.ozPerServing;
@@ -510,7 +513,8 @@ export function prepareIntake(
   const eventWire: IntakeEventWire = { ...event, loggedAt: event.loggedAt.toISOString() };
   // Explicit idempotency key for the server's NULLS-DISTINCT unique index,
   // distinct from event.id so the dedupe contract is independent of payload id.
-  const clientEventId = `cid-${now.getTime()}-${Math.random().toString(36).slice(2, 10)}`;
+  const clientEventId =
+    heldClientEventId ?? `cid-${now.getTime()}-${Math.random().toString(36).slice(2, 10)}`;
   return {
     outbox: {
       clientEventId,
@@ -624,23 +628,48 @@ export function isOfflineError(err: unknown): boolean {
   return !/→\s*\d{3}\b/.test(msg);
 }
 
+/**
+ * One id per water or AFORCE log while its outcome is unknown, the same rule
+ * `postRecordedDrink` follows (RA-N5). Before this, every attempt made a new
+ * key, so when the server saved a log but its reply was lost, the member saw a
+ * failure, tried again, and the same drink was counted twice.
+ */
+const intakeEventIds = createDrinkEventIdRegistry({ prefix: 'cid' });
+
 export async function postIntakeLog(
   userState: UserState,
   body: IntakeLogPayload,
 ): Promise<IntakeLogResponse> {
-  const prepared = prepareIntake(userState, body);
-  // RC-L12 (§10): the online path now sends the idempotency key too, so a
-  // double-fired tap dedupes server-side ((userId, clientEventId) unique
-  // index) instead of double-counting. Server treats the key as optional, so
-  // this stays wire-compatible in both directions.
-  return sendPreparedIntake(
-    prepared,
-    {
-      ...(userState.appleHealth ? { appleHealth: userState.appleHealth } : {}),
-      ...(userState.biometrics ? { biometrics: userState.biometrics } : {}),
-    },
-    { withClientEventId: true },
-  );
+  const product = PRODUCTS[body.fluidType];
+  const fingerprint = intakeFingerprint({
+    fluidType: body.fluidType,
+    ozAmount: body.ozAmount ?? product.ozPerServing,
+    flavor: body.flavor ?? product.flavor,
+    entrySource: body.entrySource,
+  });
+  const prepared = prepareIntake(userState, body, intakeEventIds.idFor(fingerprint));
+  // RC-L12 (§10): the online path sends the idempotency key, and the server
+  // stores a key once per member ((userId, clientEventId) unique index). A
+  // repeat is answered with the row saved the first time and the state as it
+  // stands; nothing is counted again.
+  try {
+    const response = await sendPreparedIntake(
+      prepared,
+      {
+        ...(userState.appleHealth ? { appleHealth: userState.appleHealth } : {}),
+        ...(userState.biometrics ? { biometrics: userState.biometrics } : {}),
+      },
+      { withClientEventId: true },
+    );
+    intakeEventIds.settle(fingerprint);
+    return response;
+  } catch (err) {
+    // Refused outright: the next attempt is a new action. Anything else (no
+    // reply, a timeout, a 5xx) leaves the outcome unknown, so the key is kept
+    // and the member's "try again" cannot count the drink a second time.
+    if (isDefinitiveRejection(err)) intakeEventIds.settle(fingerprint);
+    throw err;
+  }
 }
 
 // ─── POST /signals ───────────────────────────────────────────────────────────

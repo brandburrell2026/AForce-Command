@@ -339,3 +339,79 @@ describe('postIntakeLog — scoreBefore/scoreAfter contract', () => {
     expect(captured[0]!.url).toContain('/aforce/intake');
   });
 });
+
+// ─── One action, one key ─────────────────────────────────────────────────────
+// A log whose reply is lost must not be counted twice when the member tries
+// again. The server stores a key once per member; the app's part is to send
+// the SAME key until the server has answered (the rule drinks follow, RA-N5).
+describe('postIntakeLog — one action keeps one key until the server answers', () => {
+  const keyOf = (i: number) => (captured[i]!.body as unknown as { clientEventId: string }).clientEventId;
+  const okFetch = () => globalThis.fetch;
+
+  /** The next `n` requests are recorded, then fail the way `fail` says. */
+  function failNext(n: number, fail: () => Response | never) {
+    const ok = okFetch();
+    let left = n;
+    globalThis.fetch = vi.fn(async (url: string | URL, init?: RequestInit) => {
+      if (left > 0) {
+        left -= 1;
+        captured.push({ url: url.toString(), body: JSON.parse(init!.body as string) });
+        return fail();
+      }
+      return ok(url as string, init);
+    }) as unknown as typeof fetch;
+  }
+  const lostReply = () => { throw new TypeError('Network request failed'); };
+  const status = (code: number) => () => new Response('{}', { status: code });
+
+  it('a lost reply then a retry sends the same key', async () => {
+    failNext(1, lostReply);
+    const body = { fluidType: 'water' as const, ozAmount: 20, entrySource: 'home' as const };
+    await expect(postIntakeLog(freshUserState(), body)).rejects.toThrow();
+    await postIntakeLog(freshUserState(), body);
+    expect(captured).toHaveLength(2);
+    expect(keyOf(0)).toMatch(/^cid-/);
+    expect(keyOf(1)).toBe(keyOf(0));
+  });
+
+  it('a server error (5xx) leaves the outcome unknown, so the key is kept', async () => {
+    failNext(1, status(503));
+    const body = { fluidType: 'water' as const, ozAmount: 28 };
+    await expect(postIntakeLog(freshUserState(), body)).rejects.toThrow();
+    await postIntakeLog(freshUserState(), body);
+    expect(keyOf(1)).toBe(keyOf(0));
+  });
+
+  it('a success releases the key: the same drink logged again is a new action', async () => {
+    const body = { fluidType: 'water' as const, ozAmount: 12 };
+    await postIntakeLog(freshUserState(), body);
+    await postIntakeLog(freshUserState(), body);
+    expect(keyOf(1)).not.toBe(keyOf(0));
+  });
+
+  it('a refusal (4xx) releases the key', async () => {
+    failNext(1, status(422));
+    const body = { fluidType: 'water' as const, ozAmount: 30 };
+    await expect(postIntakeLog(freshUserState(), body)).rejects.toThrow();
+    await postIntakeLog(freshUserState(), body);
+    expect(keyOf(1)).not.toBe(keyOf(0));
+  });
+
+  it('a different amount, drink, flavour or screen is a different action', async () => {
+    failNext(5, lostReply);
+    const s = freshUserState();
+    await expect(postIntakeLog(s, { fluidType: 'water', ozAmount: 40, entrySource: 'home' })).rejects.toThrow();
+    await expect(postIntakeLog(s, { fluidType: 'water', ozAmount: 41, entrySource: 'home' })).rejects.toThrow();
+    await expect(postIntakeLog(s, { fluidType: 'water', ozAmount: 40, entrySource: 'hydration' })).rejects.toThrow();
+    await expect(postIntakeLog(s, { fluidType: 'aforce_stick', ozAmount: 40, entrySource: 'home' })).rejects.toThrow();
+    await expect(postIntakeLog(s, { fluidType: 'aforce_stick', flavor: 'berry', ozAmount: 40, entrySource: 'home' })).rejects.toThrow();
+    expect(new Set([0, 1, 2, 3, 4].map(keyOf)).size).toBe(5);
+  });
+
+  it('the default serving and the same amount chosen by hand are one action', async () => {
+    failNext(1, lostReply);
+    await expect(postIntakeLog(freshUserState(), { fluidType: 'aforce_canister' })).rejects.toThrow();
+    await postIntakeLog(freshUserState(), { fluidType: 'aforce_canister', ozAmount: 18 });
+    expect(keyOf(1)).toBe(keyOf(0));
+  });
+});
