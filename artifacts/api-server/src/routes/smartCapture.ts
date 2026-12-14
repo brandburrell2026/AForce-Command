@@ -35,6 +35,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { requireAuth } from "../middlewares/requireAuth";
+import { killSwitch } from "../middlewares/killSwitch";
 
 const router: IRouter = Router();
 
@@ -303,6 +304,13 @@ router.post(
   // unauthenticated. Auth precedes rate limiting so anonymous traffic can
   // never reach the OpenAI call (or consume its budget).
   requireAuth,
+  // Operator kill switch. Either flag refuses the request before the 8 MB
+  // body is parsed and before any provider call, so a switched-off Smart
+  // Capture cannot spend money. The sentence is rendered by the app.
+  killSwitch(["kill.ai_router", "kill.scan_recognition"], {
+    code: "scan_recognition_disabled",
+    error: "Smart Capture is switched off for now. Please enter this drink by hand.",
+  }),
   captureLimiter,
   // Route-scoped body parser — the app-wide cap is 64kB. This router is
   // mounted in app.ts BEFORE the global express.json() so this limit
