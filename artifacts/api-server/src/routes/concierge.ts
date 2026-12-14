@@ -149,11 +149,18 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
       return;
     }
     const userId = uid(req);
-    if (!dailyCap(userId)) {
+    // The daily cap is cost protection, so it applies only to a turn that
+    // would call the model. A fixed reply — above all the urgent one — is a
+    // rule that costs nothing, and a member who has used today's allowance
+    // must still get it. The same deterministic check below returns the
+    // fixed reply without resolving a client.
+    const costsNothing = fixedReplyForMessage(parsed.data.message) !== null;
+    if (!costsNothing && !dailyCap(userId)) {
       incCounter("concierge.daily_cap");
       sendApiError(req, res, 429, "daily_limit_reached");
       return;
     }
+    if (costsNothing) incCounter("concierge.fixed_reply_uncapped");
     const body = parsed.data;
 
     await storageGuard(req, res, async () => {
