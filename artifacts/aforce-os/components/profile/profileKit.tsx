@@ -497,6 +497,10 @@ export const styles = StyleSheet.create({
     letterSpacing: -1.2,
     marginBottom: 8,
   },
+  sectionTabs: { marginTop: 14, marginBottom: 6 },
+  deviceRulesCard: { paddingHorizontal: 18, paddingVertical: 16, gap: 8, marginTop: 14 },
+  deviceRulesTitle: { fontFamily: 'IBMPlexMono_400Regular', fontSize: 11, letterSpacing: 2, color: af.textSecondary },
+  deviceRulesLine: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, color: af.textSecondary },
   devicePagePromise: {
     color: af.textSecondary,
     fontFamily: 'Inter_400Regular',

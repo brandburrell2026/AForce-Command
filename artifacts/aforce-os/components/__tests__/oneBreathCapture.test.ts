@@ -20,7 +20,9 @@ describe('One Breath opening screen', () => {
   it('has the demo parts: status word, Close, orb in a tick ring, hint, prompt, chips, bar', () => {
     expect(code).toContain('return "Standby";');
     expect(code).toContain('accessibilityLabel="Close"');
-    expect(code).toContain('dial={ONE_BREATH_DIAL_SIZE}');
+    // The one shared orb, in its 290pt stage; it listens only while the microphone is really open.
+    expect(code).toContain('<Orb state={p.voiceListening ? "listening" : "standby"} size={STAGE_HEIGHT} social={p.social} />');
+    expect(code).not.toMatch(/PreparationOrb/);
     expect(code).toContain('return "Tap to talk";');
     expect(code).toContain('Plan a Moment. Just say it.');
     expect(code).toContain('"Talk or type to AFORCE"');

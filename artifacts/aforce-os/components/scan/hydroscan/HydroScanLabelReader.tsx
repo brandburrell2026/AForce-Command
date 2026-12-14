@@ -21,6 +21,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { HydroScanTwin } from './HydroScanTwin';
 import type { CameraView as CameraViewType, PictureRef } from 'expo-camera';
 
 import { type DrinkCategoryId } from '@/data/drinkCatalog';
@@ -137,6 +139,7 @@ function HydroScanLabelReaderNative({ paused, torch, onRunning, onType, onHandOf
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<FilmMode>('drink');
   const [area, setArea] = useState({ width: 0, height: 0 });
+  const reducedMotion = useReducedMotion();
   // Where the drink is and how the picture looked, from the last still only.
   const [seen, setSeen] = useState<{ box: Box | null; steady: boolean | null; light: boolean | null } | null>(null);
   const lastBoxRef = useRef<Box | null>(null);
@@ -616,6 +619,7 @@ function HydroScanLabelReaderNative({ paused, torch, onRunning, onType, onHandOf
       ) : (
         <>
           <HydroScanStatus top={Math.max(insets.top, 12) + 62} stage={stage} cues={cues} readout={readout(reading)} />
+          <HydroScanTwin box={mode === 'drink' && seen ? seen.box : null} area={area} locked={locked} reduced={reducedMotion} />
           <HydroScanBrackets
             bounds={mode === 'drink' && seen ? seen.box : null}
             locked={locked}

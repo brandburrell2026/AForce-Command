@@ -13,8 +13,8 @@ describe("Gentle Hydration Mode wiring", () => {
     );
   });
   it("does not touch the Hydration tab: the history row is never hidden by it", () => {
-    // v7.1 S2 (D10, 2026-11-29): the tab has no History chart; a plain row
-    // opens the history screen, and no Gentle setting reaches it.
+    // The History chart (back on the tab since 2026-12-13) and the row to the
+    // history screen are always drawn; no Gentle setting reaches either.
     const hydration = read("components", "hydration", "HydrationScreenV2.tsx");
     expect(hydration).not.toContain("pauseStreakDisplay");
     expect(hydration).not.toContain("gentleHydrationMode");

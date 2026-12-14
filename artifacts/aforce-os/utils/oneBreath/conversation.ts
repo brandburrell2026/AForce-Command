@@ -201,3 +201,11 @@ export function conversationStatus(entries: readonly ConversationEntry[], result
   if (latest.status === 'quiet') return 'Quiet';
   return 'Standby';
 }
+
+/** The line under the resting orb. It says what a tap on the orb does now; nothing when the phone cannot listen. */
+export function conversationHint(available: boolean, listening: boolean, busy: boolean): string {
+  if (!available) return '';
+  if (listening) return 'Tap to stop';
+  if (busy) return 'Tap to cancel';
+  return 'Tap to talk';
+}

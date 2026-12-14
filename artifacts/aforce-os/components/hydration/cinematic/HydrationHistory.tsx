@@ -1,35 +1,55 @@
 /**
  * HydrationHistory — the History section of the Hydration tab, as in the
- * approved prototype: a Week / Month switch and one bar per day against the
- * starting target.
+ * app prototype: a Week / Month switch, one read-out line for the day the
+ * member tapped, and one column of cells per day against the starting target.
  *
  * `HydrationHistoryChart` is presentation only. `HydrationHistory` loads past
  * days through the existing read-only daily-totals request. The chart is
- * always drawn: today's bar comes from the live total, and if the past totals
- * cannot be read those days are simply empty. It never writes.
+ * always drawn: today's column comes from the live total, and if the past
+ * totals cannot be read those days are simply empty. It never writes.
+ *
+ * Founder ruling 2026-12-13 (Brandon): the chart is back on the tab,
+ * reversing D10 of 2026-11-29. The row to the full history screen stays.
  */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { af } from '@/theme';
+import { af, withAlpha } from '@/theme';
 import { fetchJournalRollups } from '@/services/realApi';
-import { historyBars, historyTargetLine, type HistoryBar, type HistoryRange } from './hydrationHistoryLogic';
+import {
+  HISTORY_SEGMENTS,
+  historyBars,
+  historyLitCells,
+  historyReadout,
+  historySpoken,
+  historyTargetLine,
+  type HistoryBar,
+  type HistoryRange,
+} from './hydrationHistoryLogic';
 
-const CHART_HEIGHT = 112;
+const CELL = 6;
+const CELL_GAP = 2;
+const PLOT_HEIGHT = HISTORY_SEGMENTS * CELL + (HISTORY_SEGMENTS - 1) * CELL_GAP;
 const MONO = 'IBMPlexMono_400Regular';
+const CELLS = Array.from({ length: HISTORY_SEGMENTS }, (_, i) => i);
 
 export interface HydrationHistoryChartProps {
   range: HistoryRange;
   onRange: (r: HistoryRange) => void;
   bars: HistoryBar[];
   targetOz: number;
+  /** 0–1 from the bottom. */
   targetLine: number;
-  /** Opens the full history screen. The chart is the control, as nothing else on the reference screen is. */
-  onOpen?: () => void;
-  openLabel?: string;
-  openTestID?: string;
+  /** The day whose read-out shows (a day key). */
+  selected: string;
+  onSelect: (date: string) => void;
+  /** "WED · 042 OZ · 044% · MOMENT" */
+  readout: string;
+  /** Each column in full words, by day key. */
+  spoken: Record<string, string>;
 }
 
-export function HydrationHistoryChart({ range, onRange, bars, targetOz, targetLine, onOpen, openLabel, openTestID }: HydrationHistoryChartProps) {
+export function HydrationHistoryChart({ range, onRange, bars, targetOz, targetLine, selected, onSelect, readout, spoken }: HydrationHistoryChartProps) {
+  const targetRow = Math.round(targetLine * HISTORY_SEGMENTS);
   return (
     <View testID="hydration-history">
       <View style={styles.head}>
@@ -53,50 +73,64 @@ export function HydrationHistoryChart({ range, onRange, bars, targetOz, targetLi
         </View>
       </View>
 
-      <Pressable
-        style={styles.card}
-        onPress={onOpen}
-        disabled={!onOpen}
-        accessibilityRole={onOpen ? 'button' : undefined}
-        accessibilityLabel={openLabel}
-        testID={openTestID}
-      >
+      <View style={styles.card}>
+        <View style={styles.readoutRow}>
+          <View style={styles.readoutDot} />
+          <Text style={styles.readout} numberOfLines={1} accessibilityLiveRegion="polite" testID="hydration-history-readout">
+            {readout}
+          </Text>
+        </View>
         <View style={styles.plot}>
-          {targetLine > 0 ? (
-            <View style={[styles.targetLine, { bottom: targetLine * CHART_HEIGHT }]} pointerEvents="none">
-              <Text style={styles.targetLabel}>{`${Math.round(targetOz)} oz`}</Text>
+          {targetRow > 0 ? (
+            <View style={[styles.targetLine, { bottom: targetRow * (CELL + CELL_GAP) - CELL_GAP / 2 }]} pointerEvents="none">
+              <Text style={styles.targetLabel}>{String(Math.round(targetOz)).padStart(3, '0')}</Text>
             </View>
           ) : null}
-          <View style={styles.bars}>
-            {bars.map((b) => (
-              <View
-                key={b.date}
-                style={styles.col}
-                accessible
-                accessibilityLabel={`${b.oz == null ? `${b.date}, nothing recorded` : `${b.date}, ${b.oz} ounces`}${b.hasMoment ? ', a Moment' : ''}`}
-              >
-                {b.hasMoment ? <View style={styles.momentMark} testID={`hydration-history-moment-${b.date}`} /> : null}
-                <View
-                  style={[
-                    styles.bar,
-                    range === 'Month' && styles.barThin,
-                    { height: b.oz == null ? 3 : Math.max(3, b.height * CHART_HEIGHT) },
-                    b.oz == null ? styles.barEmpty : b.metTarget ? styles.barMet : styles.barUnder,
-                    b.isToday && styles.barToday,
-                  ]}
-                />
-              </View>
-            ))}
+          <View style={[styles.cols, range === 'Month' && styles.colsMonth]}>
+            {bars.map((b) => {
+              const lit = historyLitCells(b);
+              const on = b.date === selected;
+              return (
+                <Pressable
+                  key={b.date}
+                  onPress={() => onSelect(b.date)}
+                  style={[styles.col, on && styles.colOn]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={spoken[b.date] ?? b.date}
+                  testID={`hydration-history-day-${b.date}`}
+                >
+                  {b.hasMoment ? <View style={styles.momentMark} testID={`hydration-history-moment-${b.date}`} /> : null}
+                  {CELLS.map((k) => (
+                    <View
+                      key={k}
+                      style={[
+                        styles.cell,
+                        k < lit
+                          ? b.isToday && k === lit - 1
+                            ? styles.cellLead
+                            : b.metTarget
+                              ? styles.cellMet
+                              : styles.cellUnder
+                          : b.oz == null && k === 0
+                            ? styles.cellStub
+                            : null,
+                      ]}
+                    />
+                  ))}
+                </Pressable>
+              );
+            })}
           </View>
         </View>
         {range === 'Week' ? (
           <View style={styles.labels}>
             {bars.map((b) => (
-              <Text key={b.date} style={styles.dayLabel}>{b.label}</Text>
+              <Text key={b.date} style={[styles.dayLabel, b.date === selected && styles.dayLabelOn]}>{b.label}</Text>
             ))}
           </View>
         ) : null}
-      </Pressable>
+      </View>
       <Text style={styles.note}>
         Bars show what you logged against your starting target. Red marks are Moments. Missed days aren't flagged.
       </Text>
@@ -108,20 +142,15 @@ export function HydrationHistory({
   targetOz,
   todayOz,
   momentDays,
-  onOpen,
-  openLabel,
-  openTestID,
 }: {
   targetOz: number;
   todayOz: number;
   /** Day keys (YYYY-MM-DD) that have a Moment. */
   momentDays?: ReadonlySet<string>;
-  onOpen?: () => void;
-  openLabel?: string;
-  openTestID?: string;
 }) {
   const [range, setRange] = React.useState<HistoryRange>('Week');
   const [days, setDays] = React.useState<{ date: string; oz: number | null }[]>([]);
+  const [picked, setPicked] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let live = true;
@@ -131,7 +160,7 @@ export function HydrationHistory({
         setDays(rows.map((r) => ({ date: r.date, oz: r.snapshotsCount > 0 ? r.endOzConsumed : null })));
       })
       .catch(() => {
-        // Past totals unavailable: the chart still draws, with today's bar
+        // Past totals unavailable: the chart still draws, with today's column
         // from the live total and the unknown days left empty.
         if (live) setDays([]);
       });
@@ -140,7 +169,12 @@ export function HydrationHistory({
     };
   }, []);
 
-  const bars = historyBars(days, targetOz, new Date(), todayOz, range, momentDays);
+  const now = new Date();
+  const bars = historyBars(days, targetOz, now, todayOz, range, momentDays);
+  // Today is read out until the member taps another day that is on the chart.
+  const shown = bars.find((b) => b.date === picked) ?? bars.find((b) => b.isToday) ?? bars[bars.length - 1]!;
+  const spoken: Record<string, string> = {};
+  for (const b of bars) spoken[b.date] = historySpoken(b, now);
   return (
     <HydrationHistoryChart
       range={range}
@@ -148,37 +182,53 @@ export function HydrationHistory({
       bars={bars}
       targetOz={targetOz}
       targetLine={historyTargetLine(bars, targetOz)}
-      onOpen={onOpen}
-      openLabel={openLabel}
-      openTestID={openTestID}
+      selected={shown.date}
+      onSelect={setPicked}
+      readout={historyReadout(shown, targetOz, now, range)}
+      spoken={spoken}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, marginBottom: 12 },
   eyebrow: { fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: af.textSecondary },
   seg: { flexDirection: 'row', borderWidth: 1, borderColor: af.border, borderRadius: 999, padding: 3, gap: 2 },
   segItem: { minHeight: 30, paddingHorizontal: 16, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   segItemOn: { backgroundColor: af.primaryFill },
   segText: { fontFamily: 'Inter_500Medium', fontSize: 13, color: af.textSecondary },
   segTextOn: { color: af.onPrimaryFill, fontFamily: 'Inter_600SemiBold' },
-  card: { backgroundColor: af.surface, borderWidth: 1, borderColor: af.border, borderRadius: 20, paddingHorizontal: 14, paddingTop: 22, paddingBottom: 12 },
-  plot: { height: CHART_HEIGHT, justifyContent: 'flex-end', marginTop: 10 },
+  card: { backgroundColor: af.surface, borderWidth: 1, borderColor: af.border, borderRadius: 20, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12 },
+  readoutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingBottom: 14,
+    marginBottom: 22,
+    borderBottomWidth: 1,
+    borderBottomColor: af.divider,
+  },
+  readoutDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: af.textPrimary },
+  readout: { flex: 1, fontFamily: MONO, fontSize: 10.5, letterSpacing: 1.4, color: af.textPrimary, fontVariant: ['tabular-nums'] },
+  plot: { height: PLOT_HEIGHT },
   targetLine: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1, borderTopColor: af.border, borderStyle: 'dashed', alignItems: 'flex-end' },
   targetLabel: { fontFamily: MONO, fontSize: 9.5, letterSpacing: 1, color: af.textTertiary, marginTop: -14 },
-  bars: { flexDirection: 'row', alignItems: 'flex-end', height: CHART_HEIGHT, gap: 4 },
-  col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: CHART_HEIGHT },
-  bar: { width: 22, borderRadius: 5 },
-  barThin: { width: 5, borderRadius: 2.5 },
-  barMet: { backgroundColor: af.textPrimary },
-  // A past day under the target is a dark bar, as in the prototype.
-  barUnder: { backgroundColor: af.textTertiary, opacity: 0.45 },
-  barEmpty: { backgroundColor: af.surfacePressed },
-  barToday: { backgroundColor: af.textPrimary, opacity: 1, borderWidth: 2, borderColor: af.surfacePressed },
+  cols: { flexDirection: 'row', height: PLOT_HEIGHT, gap: 6 },
+  colsMonth: { gap: 2 },
+  // Cells stack from the bottom up, so cell 0 is the lowest.
+  col: { flex: 1, flexDirection: 'column-reverse', gap: CELL_GAP, borderRadius: 3 },
+  colOn: { backgroundColor: withAlpha(af.textPrimary, 0.06) },
+  cell: { height: CELL, borderRadius: 1.5, backgroundColor: withAlpha(af.textPrimary, 0.05) },
+  cellMet: { backgroundColor: af.textPrimary },
+  // A day under the target is a dimmer column. It is not marked as missed.
+  cellUnder: { backgroundColor: withAlpha(af.textPrimary, 0.42) },
+  // Today's top cell is the brightest mark on the chart.
+  cellLead: { backgroundColor: af.textPrimary },
+  cellStub: { backgroundColor: withAlpha(af.textPrimary, 0.16) },
   // The one small red mark for a day that has a Moment (prototype).
-  momentMark: { position: 'absolute', top: -14, width: 5, height: 5, borderRadius: 2.5, backgroundColor: af.red },
-  labels: { flexDirection: 'row', gap: 4, marginTop: 8 },
+  momentMark: { position: 'absolute', top: -12, alignSelf: 'center', width: 5, height: 5, borderRadius: 2.5, backgroundColor: af.red },
+  labels: { flexDirection: 'row', gap: 6, marginTop: 8 },
   dayLabel: { flex: 1, textAlign: 'center', fontFamily: MONO, fontSize: 9.5, letterSpacing: 1, color: af.textTertiary },
+  dayLabelOn: { color: af.textPrimary },
   note: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, color: af.textSecondary, marginTop: 10 },
 });

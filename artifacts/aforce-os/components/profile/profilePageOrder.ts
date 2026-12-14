@@ -1,6 +1,11 @@
 /**
- * Profile as one long page (Founder demo v7.1, slice S3,
- * docs/visual-parity/v7-1): the order of every block, by name.
+ * The order of every Profile block, by name (Founder demo v7.1, slice S3,
+ * docs/visual-parity/v7-1).
+ *
+ * Since 2026-12-13 the page shows one of three sections at a time
+ * (Performance, Devices, Account; see profileTabs.ts). Each section draws its
+ * blocks in the order below, so this list is still the one place that order
+ * is decided.
  *
  * The demo's sections, in its order, with the app's real blocks in them
  * (decisions, Brandon 2026-11-29: D3 hide rows with nothing behind them;

@@ -183,13 +183,14 @@ export function HydroScanBrackets({
   }, [target.x, target.y, target.width, target.height, x, y, w, h]);
 
   if (area.width <= 0 || area.height <= 0) return null;
-  const tone = locked ? af.red : MARK;
+  // Locked is a bone light, not a red one: the orb is the only red light.
+  const tone = locked ? af.textPrimary : MARK;
   return (
     <Animated.View pointerEvents="none" style={[s.frame, { left: x, top: y, width: w, height: h }]} testID="hydroscan-film-brackets">
-      <View style={[s.corner, s.tl, { borderColor: tone }]} />
-      <View style={[s.corner, s.tr, { borderColor: tone }]} />
-      <View style={[s.corner, s.bl, { borderColor: tone }]} />
-      <View style={[s.corner, s.br, { borderColor: tone }]} />
+      <View style={[s.corner, s.tl, { borderColor: tone }, locked && s.cornerLocked]} />
+      <View style={[s.corner, s.tr, { borderColor: tone }, locked && s.cornerLocked]} />
+      <View style={[s.corner, s.bl, { borderColor: tone }, locked && s.cornerLocked]} />
+      <View style={[s.corner, s.br, { borderColor: tone }, locked && s.cornerLocked]} />
       <View style={s.ticks}>
         {Array.from({ length: 21 }, (_, i) => (
           <View key={i} style={[s.tick, i % 5 === 0 && s.tickLong]} />
@@ -591,7 +592,7 @@ const s = StyleSheet.create({
   cueDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: withAlpha(af.textPrimary, 0.28) },
   cueDotOn: { backgroundColor: af.textPrimary },
   cueDotUnknown: { backgroundColor: 'transparent', borderWidth: 1, borderColor: withAlpha(af.textPrimary, 0.4) },
-  stageLocked: { backgroundColor: af.red },
+  stageLocked: { backgroundColor: af.textPrimary, shadowColor: af.textPrimary, shadowOpacity: 0.6, shadowRadius: 5, shadowOffset: { width: 0, height: 0 } },
   cueText: { fontFamily: MONO, fontSize: 9, letterSpacing: 1.4, color: withAlpha(af.textPrimary, 0.5) },
   cueTextOn: { color: af.textPrimary },
   panel: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: VEIL, rowGap: 8 },
@@ -605,6 +606,8 @@ const s = StyleSheet.create({
 
   frame: { position: 'absolute' },
   corner: { position: 'absolute', width: 22, height: 22 },
+  /** The lock halo: a soft bone glow on each corner mark. */
+  cornerLocked: { borderColor: af.textPrimary, shadowColor: af.textPrimary, shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } },
   tl: { top: 0, left: 0, borderTopWidth: 1.5, borderLeftWidth: 1.5, borderTopLeftRadius: 10 },
   tr: { top: 0, right: 0, borderTopWidth: 1.5, borderRightWidth: 1.5, borderTopRightRadius: 10 },
   bl: { bottom: 0, left: 0, borderBottomWidth: 1.5, borderLeftWidth: 1.5, borderBottomLeftRadius: 10 },
@@ -619,7 +622,7 @@ const s = StyleSheet.create({
   hint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: VEIL },
   hintLocked: { backgroundColor: af.primaryFill },
   hintDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: af.textPrimary },
-  hintDotLocked: { backgroundColor: af.red },
+  hintDotLocked: { backgroundColor: af.onPrimaryFill },
   hintText: { fontFamily: MEDIUM, fontSize: 12.5, color: af.textPrimary },
   hintTextLocked: { color: af.onPrimaryFill },
 

@@ -21,7 +21,7 @@ vi.mock('@/components/moments/WhyThisSheet', () => ({ WhyThisSheet: () => null }
 vi.mock('@/hooks/useTabBarClearance', () => ({ useTabBarClearance: () => 90 }));
 vi.mock('@/hooks/useMomentsFirstExperience', () => ({ useMomentsFirstExperience: () => h.internal }));
 vi.mock('@/store/useAppStore', () => ({ useFeatureFlags: () => ({ moments_calendar_enabled: false }) }));
-vi.mock('@/components/moments/useMomentsData', () => ({ useMomentsData: () => ({ hydrated: true, surfaced: h.moments, nowIso: '2026-11-02T12:00:00Z', recFor: () => ({ prepWindowStartIso: '2026-11-03T11:30:00Z', prepWindowEndIso: '2026-11-03T12:00:00Z', primaryAction: h.action ? { labelKey: 'command', labelParams: { action: 'Canonical preparation action' } } : undefined }) }) }));
+vi.mock('@/components/moments/useMomentsData', () => ({ useMomentsData: () => ({ hydrated: true, surfaced: h.moments, listed: h.moments, nowIso: '2026-11-02T12:00:00Z', recFor: () => ({ prepWindowStartIso: '2026-11-03T11:30:00Z', prepWindowEndIso: '2026-11-03T12:00:00Z', primaryAction: h.action ? { labelKey: 'command', labelParams: { action: 'Canonical preparation action' } } : undefined }) }) }));
 import { EditorialMomentsScreen } from '../editorial/moments/EditorialMomentsScreen';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root; let host: HTMLDivElement;

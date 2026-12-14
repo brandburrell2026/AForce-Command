@@ -27,6 +27,7 @@ import type {
   VoiceContext as PersonaContext,
 } from '../types/voicePersona';
 import { classifyTranscript } from './intentClassifier';
+import { developerControlsAvailable } from '../featureFlags/flags';
 import { resolvePersona } from './voicePersonaService';
 import { renderTemplate } from './voiceTemplateEngine';
 import { setActiveMode } from './ttsConfigService';
@@ -100,6 +101,9 @@ const SCREEN_LABEL: Record<VoiceScreenTarget, string> = {
   science: 'Science', sweat: 'Sweat', heat: 'Heat Risk', cruise: 'Cruise',
   subscription: 'Membership',
 };
+
+/** Shown when a command is not understood. Names only commands every member has. */
+const UNKNOWN_COMMAND_HINT = 'Try "log a stick", "performance mode on", or "open profile".';
 
 /** Build the persona context the template engine needs. */
 function buildPersonaContext(ctx: VoiceContext, extras: Partial<PersonaContext> = {}): PersonaContext {
@@ -227,6 +231,17 @@ function buildResponse(
 
     case 'OPEN_SCREEN': {
       const screen = entities.screen ?? 'home';
+      // Achievements is held to internal builds (2026-12-13) and its route
+      // sends ordinary members to Profile. Never say "Opening Rewards" for
+      // a screen that will not open.
+      if (screen === 'rewards' && !developerControlsAvailable()) {
+        return {
+          ...base,
+          spoken: 'Command not recognized.',
+          detail: UNKNOWN_COMMAND_HINT,
+          action: { type: 'NONE' },
+        };
+      }
       const route = SCREEN_ROUTE[screen];
       const label = SCREEN_LABEL[screen];
       return {
@@ -286,7 +301,7 @@ function buildResponse(
       return {
         ...base,
         spoken: 'Command not recognized.',
-        detail: 'Try "log a stick", "performance mode on", or "open rewards".',
+        detail: UNKNOWN_COMMAND_HINT,
         action: { type: 'NONE' },
       };
     }

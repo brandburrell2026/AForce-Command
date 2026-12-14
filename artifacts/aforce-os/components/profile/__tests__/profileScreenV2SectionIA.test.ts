@@ -141,8 +141,10 @@ describe('ProfileScreenV2 — every founder section has exactly one headed home'
     expect(identity).toContain("t('profile.v2.identity_label')");
     expect(identity).toContain('{profileCard}');
     expect(MEMBER_PAGE.indexOf('identityBlock')).toBe(MEMBER_PAGE.indexOf('protocolToolsCard') + 1);
-    // No pills any more.
+    // The old four-pill bar (with its Developer pill) stays gone. The three
+    // sections of 2026-12-13 are drawn by the shared segmented control.
     expect(SHELL_CODE).not.toContain('<ProfileTabBar');
+    expect(SHELL_CODE.match(/<AFSegmentedControl/g)).toHaveLength(1);
   });
 });
 
@@ -260,8 +262,11 @@ describe('ProfileScreenV2 — internal-only surfaces stay behind the developer s
   it('the gate itself is unchanged (SS-01 — the one page must not widen who sees developer controls)', () => {
     expect(SHELL_CODE).toContain('developer: developerControlsAvailable() ? renderDeveloperSections(paneCtx) : [],');
     expect(SHELL_CODE.match(/renderDeveloperSections\(/g)).toHaveLength(1);
-    // The old tab strip is gone, so nothing else can expose a developer tab.
+    // The old tab strip is gone, and the three sections of 2026-12-13 have no
+    // Developer entry, so nothing else can expose a developer tab.
     expect(CODE).not.toMatch(/PROFILE_TABS|ProfileTabBar/);
+    const tabs = readFileSync(join(__dirname, '..', 'profileTabs.ts'), 'utf8');
+    expect(tabs.match(/key: '[a-z]+'/g)).toEqual(["key: 'performance'", "key: 'devices'", "key: 'account'"]);
   });
 });
 

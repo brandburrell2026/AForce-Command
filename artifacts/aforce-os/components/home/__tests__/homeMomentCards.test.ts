@@ -110,7 +110,9 @@ describe('the cards only open the Moment', () => {
 
   it('writes nothing: no store update, seal, lock-in or replay from Home', () => {
     expect(view).not.toMatch(/updateMoment|setPreparation|seal\(|lockIn|setReplay|useMomentsStore/);
-    expect(container).toContain('onOpen={(id) => router.push(`/moment/${id}`)}');
+    // 2026-12-13: a sealed Moment opens in One Breath (its plan and Replay);
+    // an unsealed one keeps its own screen. Still navigation only.
+    expect(container).toContain('onOpen={(id) => router.push(openMoment(id) as never)}');
     expect(container).not.toMatch(/store\.(update|add|remove|set)\w*\(/);
   });
 

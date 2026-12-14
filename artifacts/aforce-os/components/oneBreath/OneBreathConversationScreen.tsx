@@ -443,6 +443,7 @@ export function OneBreathConversationScreen() {
           }}
           voiceAvailable={voice.available}
           voiceListening={voice.listening}
+          voiceBusy={voice.busy && !voice.listening}
           words={words}
           onChangeWords={setWords}
           onSend={send}

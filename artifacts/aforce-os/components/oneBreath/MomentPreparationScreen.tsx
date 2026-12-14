@@ -76,7 +76,6 @@ import {
   preparationReviewMatches,
   preparationContextKey,
   preparationTimeZoneKey,
-  isDayMoment,
   momentReturnLabel,
   rideHandoffUrl,
   PREPARATION_POLICY_VERSION,
@@ -89,7 +88,8 @@ import { MomentTimingPicker } from "./MomentTimingPicker";
 import { OneBreathCapture } from "./OneBreathCapture";
 import { SealRing } from "./SealRing";
 import { ORB_HIDDEN_PREPARATION_SCREENS, useHideOrbWhile } from "@/services/orbVisibility";
-import { PreparationOrb } from "./PreparationOrb";
+import { Orb } from "./Orb";
+import { ORB_CANVAS, ORB_RADIUS, ORB_TICK_OUTER } from "@/utils/oneBreath/orbMotion";
 import { lockInWithoutReminders } from "@/services/quietDelivery";
 import {
   activeAlcoholContext,
@@ -315,7 +315,6 @@ export function MomentPreparationScreen({
   const anchor = draftTiming?.ok
     ? { id: current?.id ?? "draft", startAtIso: draftTiming.startAtIso }
     : current;
-  const day = isDayMoment(anchor ?? { startAtIso: new Date().toISOString() });
   // The orange day accent is retired (Master Brief §2): one accent, day or night.
   // Blue belongs to a Social Moment only (Master Brief §2); everywhere else
   // the small labels are muted.
@@ -2319,7 +2318,7 @@ export function MomentPreparationScreen({
         {screen === "lock" ? (
           <>
             <Text style={[s.eyebrow, s.centered]}>SEALED</Text>
-            <PreparationOrb social={social} day={day} size={170} />
+            <StepOrb state="sealed" body={170} social={social} />
             <Text {...headingProps} style={[s.title, s.centered, accessibleHeading]}>
               Your plan is yours.
             </Text>
@@ -2345,7 +2344,7 @@ export function MomentPreparationScreen({
           <>
             <Animated.View style={{ opacity: dim }}>
               <Text style={[s.eyebrow, s.centered, { color: accent }]}>LOCKED IN</Text>
-              <PreparationOrb social={social} day={day} moon />
+              <StepOrb state="quiet" body={150} social={social} />
               <Text
                 {...headingProps}
                 style={[s.title, { textAlign: "center" }]}
@@ -2744,6 +2743,21 @@ export function MomentPreparationScreen({
     </View>
   );
 }
+/**
+ * The One Breath orb on a step screen: the same renderer as the conversation,
+ * sized by its body. The box is the dial's width, so the tick ring never
+ * overlaps the words above and below it.
+ */
+function StepOrb({ state, body, social }: { state: "sealed" | "quiet"; body: number; social: boolean }) {
+  const stage = Math.round((body * ORB_CANVAS) / (ORB_RADIUS * 2));
+  const dial = Math.round((body * ORB_TICK_OUTER) / ORB_RADIUS);
+  return (
+    <View style={{ width: dial, height: dial, alignSelf: "center", alignItems: "center", justifyContent: "center" }}>
+      <Orb state={state} size={stage} social={social} />
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   answerText: {
     fontFamily: "Inter_400Regular",

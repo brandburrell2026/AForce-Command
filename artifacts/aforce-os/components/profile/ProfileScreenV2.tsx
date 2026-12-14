@@ -40,6 +40,14 @@ import { renderDevicesSections } from './panes/DevicesPane';
 import { ACCOUNT_SECTION_ORDER, renderAccountSections } from './panes/AccountPane';
 import { ProfilePrivacyCard } from './ProfilePrivacyCard';
 import { PROFILE_PAGE_ORDER } from './profilePageOrder';
+import {
+  DEVICE_DATA_RULES,
+  DEVICE_DATA_RULES_TITLE,
+  PROFILE_SECTIONS,
+  profileSectionOf,
+  type ProfileSection,
+} from './profileTabs';
+import { AFSegmentedControl } from '@/components/ui/AFSegmentedControl';
 import { DeleteAccountRow } from './DeleteAccountRow';
 import { renderDeveloperSections } from './panes/DeveloperPane';
 
@@ -257,6 +265,12 @@ export function ProfileScreenV2() {
   // Edit modal local state — kept in the screen rather than the store
   // so closing the app doesn't leave the modal "open" on next launch.
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+  // The section in view: Performance, Devices or Account.
+  const [section, setSection] = useState<ProfileSection>('performance');
+  // Achievements, the referral tier and leaderboard, and the hardware rows
+  // show in internal builds only (Brandon, 2026-12-13): the approved design
+  // has no streaks, ranks or unreleased hardware.
+  const internalSurfaces = developerControlsAvailable();
   // Tracks the in-flight demo so we can disable the row + show the
   // active label without blocking the rest of Profile. Cleared once
   // the final dispatch settles.
@@ -1135,6 +1149,7 @@ export function ProfileScreenV2() {
               handleGarminToggle,
               handleWhoopToggle,
               inRecovery,
+              internalSurfaces,
               isLiveGarminState,
               isRefreshingApple,
               linkedProviders,
@@ -1187,7 +1202,7 @@ export function ProfileScreenV2() {
             });
             const [connectedDataBlock, hardwareCard] = sections.devices;
             blocks.connectedDataBlock = connectedDataBlock;
-            blocks.hardwareCard = hardwareCard;
+            blocks.hardwareCard = internalSurfaces ? hardwareCard : null;
             sections.developer.forEach((node, i) => {
               blocks[`developer${i}`] = node;
             });
@@ -1209,9 +1224,17 @@ export function ProfileScreenV2() {
               </>
             );
             blocks.devicesFooter = (
-              <Text style={styles.devicePagePromise} testID="profile-devices-zero">
-                Everything works with zero devices.
-              </Text>
+              <>
+                <View style={[styles.card, styles.deviceRulesCard]} testID="profile-device-data-rules">
+                  <Text style={styles.deviceRulesTitle}>{DEVICE_DATA_RULES_TITLE}</Text>
+                  {DEVICE_DATA_RULES.map((rule) => (
+                    <Text key={rule} style={styles.deviceRulesLine}>{rule}</Text>
+                  ))}
+                </View>
+                <Text style={styles.devicePagePromise} testID="profile-devices-zero">
+                  Everything works with zero devices.
+                </Text>
+              </>
             );
             // Renders nothing unless the server offers deletion (D4).
             blocks.deleteAccountRow = <DeleteAccountRow />;
@@ -1220,9 +1243,21 @@ export function ProfileScreenV2() {
             const page = PROFILE_PAGE_ORDER.map((name) => blocks[name]);
             return (
               <View style={layout.isWide ? styles.colRight : undefined} testID="profile-page">
-                {page.map((node, i) => (
-                  <React.Fragment key={`profile-${PROFILE_PAGE_ORDER[i]}`}>{node}</React.Fragment>
-                ))}
+                <View style={styles.sectionTabs}>
+                  <AFSegmentedControl
+                    variant="track"
+                    segments={[...PROFILE_SECTIONS]}
+                    value={section}
+                    onChange={(key) => setSection(key as ProfileSection)}
+                    accessibilityLabel="Profile sections"
+                    testID="profile-section-tabs"
+                  />
+                </View>
+                {page.map((node, i) =>
+                  profileSectionOf(PROFILE_PAGE_ORDER[i]) === section ? (
+                    <React.Fragment key={`profile-${PROFILE_PAGE_ORDER[i]}`}>{node}</React.Fragment>
+                  ) : null,
+                )}
               </View>
             );
           })()}

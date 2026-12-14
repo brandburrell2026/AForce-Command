@@ -8,6 +8,7 @@
  * Home screen's existing open-only picker.
  */
 import React from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useMomentsData } from '@/components/moments/useMomentsData';
@@ -24,10 +25,28 @@ import { readFirstMomentChoice } from '@/services/firstMomentChoice';
 import { firstMomentCard, type FirstMomentChoice } from '@/utils/firstMoment';
 import { homeBeforeCard, homeReturnCard } from './homeMomentCardsLogic';
 import { HomeTravelCard } from './HomeTravelCard';
+import { HomeDayReveal, homeRevealPending } from './HomeDayReveal';
+import { HomeSky } from './HomeSky';
+import { momentHref } from '@/utils/oneBreath/momentRoute';
+import { preparationPreviewEnabled } from '@/services/preparationAccess';
+import { HomeBodyCard, HomeScanRow, HomeWeekCard } from './HomeBelowCards';
+import { useHomeWeather } from '@/hooks/useHomeWeather';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import {
   HOME_RING_SOURCE,
   homeClock,
+  homeDateClockLine,
   homeGreeting,
+  homeMomentsToday,
+  homeReveal,
+  homeWeather,
+  homeBodyRows,
+  homeBodySource,
+  homeScanTiles,
+  homeSkyMode,
+  HOME_WEEK_CARD,
+  type HomeBodyInput,
+  type HomeTempUnit,
   homeIntakeNote,
   homeIntakeRing,
   homeMomentHero,
@@ -57,6 +76,12 @@ export interface HomeCinematicContainerProps {
   logLabel: string;
   onLog: () => void;
   logBusy?: boolean;
+  /** Readings a connected health source reported; absent ones draw no row. */
+  body?: HomeBodyInput;
+  /** Whether this build opens Skin Intelligence. */
+  skinAvailable?: boolean;
+  /** Whether this build has the weekly report. */
+  weekAvailable?: boolean;
   fixtureMoments?: Moment[];
   fixtureNowIso?: string;
   children?: React.ReactNode;
@@ -84,6 +109,11 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
   const store = useMomentsStore();
   const allMoments = props.fixtureMoments ?? (store.hydrated ? store.moments : []);
   const privateLabel = t('moments.private_event');
+  // A sealed Moment opens in One Breath, where its plan, Lock In, "Made it
+  // back" and Replay are; an unsealed one keeps its own screen.
+  const oneBreathPlanning = preparationPreviewEnabled();
+  const openMoment = (id: string) =>
+    momentHref(id, allMoments.find((m) => m.id === id) ?? data.momentById(id), oneBreathPlanning);
   const beforeCard = homeBeforeCard(allMoments, props.now, privateLabel);
   const returnCard = homeReturnCard(allMoments, props.now, privateLabel, skippedReturns);
   // Each card's small photograph is the one on the Moment screen it opens —
@@ -106,6 +136,17 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
     firstMomentAvailable && !props.fixtureMoments
       ? firstMomentCard(firstChoice, { hydrated: store.hydrated, count: store.moments.length })
       : null;
+  // Weather: a reading the member's own location permission already allows,
+  // or nothing. The gallery fixture stays deterministic, so it reads none.
+  const climate = useHomeWeather(!props.fixtureMoments);
+  const [unit, setUnit] = React.useState<HomeTempUnit>('F');
+  const weather = homeWeather(climate, unit);
+  // The opening plays once per app session, over the hero only.
+  const reduced = useReducedMotion();
+  const [revealOpen, setRevealOpen] = React.useState(() => !props.fixtureMoments && homeRevealPending());
+  const reveal = homeReveal(weather, homeMomentsToday(allMoments, props.now));
+  const hasHeroPhoto = worldPhotoForMoment(next) != null;
+  const bodyRows = homeBodyRows(props.body ?? {});
   const source =
     props.sourceLabel && props.sourceFetchedAtMs
       ? `${props.sourceLabel} · ${homeClock(new Date(props.sourceFetchedAtMs))}`
@@ -113,17 +154,25 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
 
   return (
     <HomeCinematic
+      dateClock={homeDateClockLine(props.now)}
       greeting={homeGreeting(props.now, props.firstName)}
+      weather={weather ? { ...weather, onToggleUnit: () => setUnit((u) => (u === 'F' ? 'C' : 'F')) } : undefined}
+      reveal={
+        revealOpen ? (
+          <HomeDayReveal lines={reveal.lines} closing={reveal.closing} reduced={reduced} onDone={() => setRevealOpen(false)} />
+        ) : undefined
+      }
       profileEntry={props.profileEntry}
       profileTip={props.profileTip}
       // The Moment's World photograph: internal builds only, else no photo.
       photo={worldPhotoForMoment(next)}
+      sky={hasHeroPhoto && !props.fixtureMoments ? <HomeSky mode={homeSkyMode(props.now, climate)} reduced={reduced} /> : undefined}
       momentEyebrow={hero.eyebrow}
       momentTitle={hero.title}
       momentStatus={hero.status}
       momentActionLabel={hero.actionLabel}
       onPressMoment={() =>
-        router.push(hero.target === 'moment' && hero.momentId ? `/moment/${hero.momentId}` : '/one-breath')
+        router.push(hero.target === 'moment' && hero.momentId ? (openMoment(hero.momentId) as never) : '/one-breath')
       }
       ring={ring}
       ringAccessibilityLabel={homeRingA11yLabel(HOME_RING_SOURCE, ring)}
@@ -132,8 +181,6 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
       logLabel={props.logLabel}
       onLog={props.onLog}
       logBusy={props.logBusy}
-      scanLabel={t('hydration.v2.scan_a_drink')}
-      onScan={() => router.push('/scan')}
       why={props.why}
       sourceLine={source}
       notice={props.notice}
@@ -148,11 +195,20 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
       <HomeMomentCards
         before={beforeCard}
         back={returnCard}
-        onOpen={(id) => router.push(`/moment/${id}`)}
+        onOpen={(id) => router.push(openMoment(id) as never)}
         onSkipReturn={(id) => setSkippedReturns((prev) => new Set(prev).add(id))}
         beforePhoto={cardPhoto(beforeCard?.momentId)}
         backPhoto={cardPhoto(returnCard?.momentId)}
       />
+      <HomeBodyCard rows={bodyRows} source={homeBodySource(props.sourceLabel, props.sourceFetchedAtMs)} />
+      <View style={{ marginTop: 18 }}>
+        <HomeScanRow tiles={homeScanTiles({ skin: props.skinAvailable === true })} onOpen={(tile) => router.push(tile.route)} />
+      </View>
+      {props.weekAvailable ? (
+        <View style={{ marginTop: 18 }}>
+          <HomeWeekCard {...HOME_WEEK_CARD} onOpen={() => router.push('/weekly-report')} />
+        </View>
+      ) : null}
       {props.children}
     </HomeCinematic>
   );
