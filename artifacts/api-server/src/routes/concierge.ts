@@ -27,6 +27,7 @@ import { logger } from "../lib/logger";
 import { createMemoryConciergeStore } from "../lib/concierge/memoryStore";
 import { sendApiError } from "../lib/apiError";
 import { incCounter } from "../observability/metrics";
+import { isEnabled } from "../config/featureFlags";
 import {
   CONCIERGE_HISTORY_LIST_LIMIT,
   CONCIERGE_PER_DAY_LIMIT,
@@ -65,6 +66,48 @@ const userKey = (req: Request): string => {
 };
 const SKIP_IN_TEST = (): boolean => process.env["NODE_ENV"] === "test";
 
+/**
+ * Operator kill switch (`kill.ai_router`).
+ *
+ * Deliberately NOT a route-level 503. The fixed replies — urgent, privacy and
+ * clinician-follow-up wording — are produced by rules, cost nothing, and are
+ * the part of this surface a member may need most. They must keep working
+ * with the model switched off. So the switch sits exactly where the model is:
+ * resolving the client throws, and every individual model call re-checks the
+ * flag, which also stops the one gate regeneration from going out if the
+ * switch is thrown while a turn is in flight.
+ *
+ * A killed turn is the same honest `unavailable` turn the member already sees
+ * when the provider is down, with its own code so an operator can tell the
+ * two apart in logs. Nothing is stored for it.
+ */
+export class AiDisabledError extends Error {
+  /**
+   * The provider was never contacted. Anything that accounts for provider
+   * calls (the AI usage ledger) reads this and records nothing: a refused
+   * call is not a failed call and costs nothing.
+   */
+  readonly providerNotCalled = true;
+  constructor() {
+    super("concierge: model calls are switched off (kill.ai_router)");
+    this.name = "AiDisabledError";
+  }
+}
+const aiKilled = (): boolean => isEnabled("kill.ai_router");
+
+function guardClient(client: ChatCompletionsClient): ChatCompletionsClient {
+  return {
+    chat: {
+      completions: {
+        create: (args, options) => {
+          if (aiKilled()) return Promise.reject(new AiDisabledError());
+          return client.chat.completions.create(args, options);
+        },
+      },
+    },
+  };
+}
+
 /** Per-user daily cap — process-local (documented limitation; resets per pod). */
 function makeDailyCap(limit: number, now: () => number) {
   const counts = new Map<string, { day: string; n: number }>();
@@ -97,6 +140,14 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
   const now = deps.now ?? (() => Date.now());
   const dailyCap = makeDailyCap(CONCIERGE_PER_DAY_LIMIT, now);
   const log = deps.log ?? {};
+
+  /** The only way this router obtains a model client. */
+  const getClient = async (): Promise<ChatCompletionsClient> => {
+    if (aiKilled()) throw new AiDisabledError();
+    return guardClient(await deps.getClient());
+  };
+  const unavailableCode = (err: unknown): string =>
+    err instanceof AiDisabledError ? "ai_disabled" : "ai_not_configured";
 
   const minuteLimiter = rateLimit({
     windowMs: 60_000,
@@ -133,6 +184,17 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
     deps.availability ??
     createAvailabilityChecker(async () => (await deps.getClient()) as unknown as ModelsClient);
   router.get("/status", async (req, res) => {
+    // Switched off by an operator: say so without probing the provider.
+    if (aiKilled()) {
+      incCounter("concierge.status_unavailable.ai_disabled");
+      res.json({
+        available: false,
+        reason: "ai_disabled",
+        checkedAt: new Date(now()).toISOString(),
+        cached: false,
+      });
+      return;
+    }
     if (req.query["fresh"] === "1") availability.reset();
     const r = await availability.check(now());
     if (!r.available) {
@@ -212,10 +274,15 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
 
         let client: ChatCompletionsClient;
         try {
-          client = await deps.getClient();
+          client = await getClient();
         } catch (err) {
-          log.error?.({ err: (err as Error).message }, "concierge: AI client unavailable");
-          incCounter("concierge.ai_unavailable");
+          const code = unavailableCode(err);
+          if (code === "ai_disabled") {
+            incCounter("concierge.ai_disabled");
+          } else {
+            log.error?.({ err: (err as Error).message }, "concierge: AI client unavailable");
+            incCounter("concierge.ai_unavailable");
+          }
           const turn: AssistantTurn = {
             status: "unavailable",
             kind: "notice",
@@ -225,7 +292,7 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
             action: null,
             remember: null,
             sources: [],
-            code: "ai_not_configured",
+            code,
             audit: { model: null, gatePolicy: "concierge-gate-v1.0", attempts: 0 },
           };
           res.status(200).json({ conversationId: conversation.id, turn, duplicate: false });
@@ -292,8 +359,10 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
       }
       let client: ChatCompletionsClient;
       try {
-        client = await deps.getClient();
-      } catch {
+        client = await getClient();
+      } catch (err) {
+        const code = unavailableCode(err);
+        if (code === "ai_disabled") incCounter("concierge.ai_disabled");
         res.json({
           turn: {
             status: "unavailable",
@@ -304,7 +373,7 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
             action: null,
             remember: null,
             sources: [],
-            code: "ai_not_configured",
+            code,
             audit: { model: null, gatePolicy: "concierge-gate-v1.0", attempts: 0 },
           } satisfies AssistantTurn,
         });

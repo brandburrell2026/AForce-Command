@@ -19,6 +19,7 @@ import { z } from "zod";
 import rateLimit from "express-rate-limit";
 import { logger } from "../lib/logger";
 import { requireAuth } from "../middlewares/requireAuth";
+import { killSwitch } from "../middlewares/killSwitch";
 import { findBlockedConcept } from "../lib/claimsGate";
 import {
   ttsAudioCache,
@@ -49,7 +50,14 @@ const ttsLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-router.post("/voice/tts", requireAuth, ttsLimiter, async (req: Request, res: Response) => {
+router.post(
+  "/voice/tts",
+  requireAuth,
+  // Operator kill switch — refuses before the cache lookup and before any
+  // ElevenLabs call. Cached phrases are refused too: "off" means off.
+  killSwitch("kill.voice_overlay", { code: "tts_disabled" }),
+  ttsLimiter,
+  async (req: Request, res: Response) => {
   const apiKey = process.env["ELEVENLABS_API_KEY"];
   if (!apiKey) {
     res.status(503).json({ error: "tts_not_configured" });

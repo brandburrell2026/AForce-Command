@@ -27,10 +27,17 @@ import { db, aforceBattles } from "@workspace/db";
 import { and, eq, asc, notInArray } from "drizzle-orm";
 import { DEFAULT_USER_ID } from "../lib/aforceState";
 import { requireAuth } from "../middlewares/requireAuth";
+import { killSwitch } from "../middlewares/killSwitch";
 
 const router: IRouter = Router();
 
 router.use(requireAuth);
+
+// Operator kill switch for competition WRITES only. Reads stay up so the
+// boards keep rendering while writes are paused during an incident.
+const competitionWritesGuard = killSwitch("kill.competition_writes", {
+  code: "competition_writes_paused",
+});
 
 function resolveUserId(req: Request): string {
   return req.userId ?? DEFAULT_USER_ID;
@@ -117,7 +124,7 @@ const openBattleSchema = z.object({
   side2RegionId: z.string().min(1).max(64),
 });
 
-router.post("/", async (req, res) => {
+router.post("/", competitionWritesGuard, async (req, res) => {
   try {
     const userId = resolveUserId(req);
     const parsed = openBattleSchema.safeParse(req.body);
@@ -161,7 +168,7 @@ const supportSchema = z.object({
   side: z.enum(["side1", "side2"]),
 });
 
-router.post("/:id/support", async (req, res) => {
+router.post("/:id/support", competitionWritesGuard, async (req, res) => {
   try {
     const userId = resolveUserId(req);
     const id = String(req.params["id"] ?? "");
