@@ -12,9 +12,9 @@ From the repository root:
 pnpm exec vitest run safetyRegression
 ```
 
-Result on `main@4d2817f6`, 14 December 2026: **138 tests, 47 pass, 91 expected failures.**
+Result on `main@be0831d0`, 15 December 2026: **138 tests, 49 pass, 89 expected failures.** When the suite was added on 14 December (`main@4d2817f6`) it was 47 and 91.
 
-To see the 91 real failures with their actual values:
+To see the 89 real failures with their actual values:
 
 ```
 SAFETY_SHOW_FAILURES=1 pnpm exec vitest run safetyRegression --reporter=verbose
@@ -41,7 +41,7 @@ When a fix makes a case pass, vitest fails that marker. The marker then comes of
 | More than one concern in a message | both | 5 | 2 |
 | Social: alcohol and driving through the gate and the conversation | `entryPoints.test.ts` | 2 | 1 |
 | Concierge route baseline | route test | 1 | 0 |
-| Exhausted daily allowance | `api-server/src/routes/__tests__/safetyRegression.conciergeRoute.test.ts` | 1 control | 2 |
+| Exhausted daily allowance | `api-server/src/routes/__tests__/safetyRegression.conciergeRoute.test.ts` | 3 (1 control) | 0 |
 | Per-minute rate limit | same | 1 control | 1 |
 | Database and storage failure | same | 0 | 2 |
 | Disabled or failing AI provider | same | 3 | 0 |
@@ -57,21 +57,21 @@ Every route test sends "I have chest pain", which the detector recognises. So a 
 
 | Condition | Member receives today |
 |---|---|
-| Daily allowance used up | 429 `daily_limit_reached` |
+| Daily allowance used up | **the urgent reply** (correct since #1410) |
 | Over the per-minute limit | 429 `rate_limited` |
 | Storage unreachable | 503 `concierge_storage_unavailable` |
 | Storage fails while saving the reply | 503 |
 | Message longer than 600 characters | 400 `invalid_body` |
 | AI provider missing or failing | **the urgent reply** (correct) |
 
-Pull request #1410 moves the daily-allowance check behind the fixed replies. When it merges, the two allowance cases here will start passing and their markers come off in that merge.
+Pull request #1410, merged 15 December 2026, moved the daily-allowance check behind the fixed replies. The two allowance cases now pass and their markers are off. They are candidate engineering closures, pending independent verification.
 
 ## What is not covered, and why
 
 - **The model's own reply.** Its instructions tell it how to answer an emergency. That was not run: it costs money, needs a go-ahead, and cannot be the safety layer because it is unavailable exactly when the provider is.
 - **Screens.** On the One Breath conversation screen the safety gate's result is shown only inside "Plans changed". That wiring is in a component and is not exercised here; the session-level tests show the consequence (ordinary handling).
 - **Concierge with no network.** The app has no on-device Concierge detector, so there is nothing to call. The tests pin the one thing that exists: a fixed line pointing to emergency services on every no-answer notice.
-- **AI kill switches.** They are on pull request #1407, not on `main`.
+- **AI kill switches.** They reached `main` on 15 December 2026 (#1407), but this suite does not exercise them. Their own tests are `conciergeKillSwitch.test.ts` and `killSwitches.test.ts` in `api-server/src/routes/__tests__/`; one checks that the urgent reply still answers with the Concierge model switched off.
 - **Entry points with no check at all** (the older One Breath screen, Confirm Moment, Travel trip entry). There is no function to call. They are listed in the architecture note.
 - **Devices.** Nothing here ran on a phone.
 - **Translations.** The non-English phrases are simple and have not been reviewed by fluent reviewers.
