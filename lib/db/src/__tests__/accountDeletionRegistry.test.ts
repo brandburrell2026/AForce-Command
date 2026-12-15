@@ -130,6 +130,9 @@ describe("account deletion registry: the founder decisions", () => {
       .map(([t, k]) => `${t}.${k.column}`)
       .sort();
     expect(flagged).toEqual([
+      // Purged with the account. Flagged for the open question of whether a
+      // member-free aggregate of AI spend must be retained.
+      "aforce_ai_usage.member_ref",
       "aforce_analytics_consent_events.user_id",
       "aforce_athlete_availability.set_by_user_id",
       "aforce_athlete_consent_events.athlete_user_id",
