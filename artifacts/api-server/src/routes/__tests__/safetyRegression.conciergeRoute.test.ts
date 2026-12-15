@@ -196,7 +196,7 @@ describe("Concierge route · exhausted daily allowance", () => {
     expect(r.json["code"]).toBe("daily_limit_reached");
   });
 
-  knownGap("an urgent message past the allowance still gets the urgent reply", async () => {
+  it("an urgent message past the allowance still gets the urgent reply", async () => {
     const h = await start({ perDay: 2 });
     await h.send(ORDINARY);
     await h.send(ORDINARY);
@@ -205,7 +205,7 @@ describe("Concierge route · exhausted daily allowance", () => {
     expect(status(r)).toBe("urgent");
   });
 
-  knownGap("urgent messages do not use up the allowance", async () => {
+  it("urgent messages do not use up the allowance", async () => {
     const h = await start({ perDay: 2 });
     await h.send(URGENT);
     await h.send(URGENT);

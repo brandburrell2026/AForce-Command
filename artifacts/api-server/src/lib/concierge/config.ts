@@ -39,7 +39,29 @@ export const CONCIERGE_HISTORY_LIST_LIMIT = 30;
 
 /** Per-user request limits. In-memory per process (documented limitation). */
 export const CONCIERGE_PER_MINUTE_LIMIT = 20;
-export const CONCIERGE_PER_DAY_LIMIT = 150;
+/**
+ * Model-backed Concierge requests one member may make per UTC day, messages
+ * and briefings together.
+ *
+ * 25 is INTERIM cost protection (founder approval, Phase 1 / P1-A,
+ * 2026-12-14), down from 150.
+ *
+ * ESTIMATE, not a measurement: the prompt is about 4,400 input tokens
+ * (measured from the built messages) and a reply is assumed to be about 300
+ * output tokens, so one turn is roughly 0.6 to 1.6 cents at list price
+ * depending on how much of the prompt the provider serves from cache. A
+ * member who uses the whole allowance every day then costs an estimated
+ * $5 to $12 a month, against $28 to $70 at 150. A reply at the 900-token
+ * ceiling, or one that the safety gate sends back once, costs more.
+ *
+ * It is not the final design: this counter lives in one process's memory
+ * and restarts with it. A shared, database-backed budget is planned.
+ *
+ * The cap never applies to the fixed replies (urgent, clinician follow-up,
+ * medication referral, cross-account refusal). They are rules, call no model
+ * and cost nothing — see `routes/concierge.ts`.
+ */
+export const CONCIERGE_PER_DAY_LIMIT = 25;
 
 /** One regeneration attempt when the first reply fails a gate. */
 export const CONCIERGE_GATE_RETRIES = 1;
