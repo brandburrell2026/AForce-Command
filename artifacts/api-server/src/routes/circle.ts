@@ -53,6 +53,7 @@ import { and, eq, asc, desc, notInArray, inArray, ne } from "drizzle-orm";
 import { DEFAULT_USER_ID } from "../lib/aforceState";
 import { requireRealAuth } from "../middlewares/requireRealAuth";
 import { requireAuth } from "../middlewares/requireAuth";
+import { killSwitch } from "../middlewares/killSwitch";
 
 const router: IRouter = Router();
 
@@ -526,7 +527,11 @@ router.get("/challenges", async (req, res) => {
 });
 
 /* ─── POST /challenges/:id/accept ─────────────────────────────────────────── */
-router.post("/challenges/:id/accept", async (req, res) => {
+router.post(
+  "/challenges/:id/accept",
+  // Operator kill switch for competition writes (see routes/battles.ts).
+  killSwitch("kill.competition_writes", { code: "competition_writes_paused" }),
+  async (req, res) => {
   try {
     const userId = resolveUserId(req);
     const clientId = String(req.params["id"] ?? "");
