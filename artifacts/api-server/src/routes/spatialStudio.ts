@@ -23,6 +23,7 @@ import { serializeError } from "../lib/serializeError";
 import { EditRequestSchema, EditResultSchema, validateOps } from "../lib/spatialStudio/editOps";
 import { SYSTEM_PROMPT, buildMessages } from "../lib/spatialStudio/prompt";
 import { requireAuth } from "../middlewares/requireAuth";
+import { killSwitch } from "../middlewares/killSwitch";
 import { incCounter } from "../observability/metrics";
 import { anthropicCounts, fireAndForget, getAiUsageRecorder } from "../lib/aiUsage";
 
@@ -45,7 +46,13 @@ function getClient(): Anthropic {
   return client;
 }
 
-router.post("/spatial-studio/edit", requireAuth, editLimiter, async (req: Request, res: Response) => {
+router.post(
+  "/spatial-studio/edit",
+  requireAuth,
+  // Operator kill switch — refuses before any Anthropic call.
+  killSwitch("kill.ai_router", { code: "ai_unavailable" }),
+  editLimiter,
+  async (req: Request, res: Response) => {
   if (!process.env["ANTHROPIC_API_KEY"]) {
     sendApiError(req, res, 503, "ai_unavailable");
     return;
