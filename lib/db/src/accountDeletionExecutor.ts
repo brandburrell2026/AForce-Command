@@ -32,8 +32,9 @@ export interface DeletionStep {
   readonly table: string;
   readonly column: string;
   readonly kind: "purge" | "anonymise";
-  readonly match: "member_id" | "email" | "indirect";
+  readonly match: "member_id" | "email" | "indirect" | "derived";
   readonly via?: DeletionKey["via"];
+  readonly derivedFrom?: string;
 }
 
 /** The ordered statements full deletion runs. Pure; no database. */
@@ -50,6 +51,7 @@ export function buildAccountDeletionPlan(
         kind: key.action,
         match: key.match ?? "member_id",
         via: key.via,
+        derivedFrom: key.derivedFrom,
       });
     }
   }
@@ -62,13 +64,26 @@ export function buildAccountDeletionPlan(
     .map(({ s }) => s);
 }
 
-function statementFor(step: DeletionStep, userId: string, email: string | null): SQL | null {
+function statementFor(
+  step: DeletionStep,
+  userId: string,
+  email: string | null,
+  derived: readonly string[] | null = null,
+): SQL | null {
   const table = sql.identifier(step.table);
   const column = sql.identifier(step.column);
   let where: SQL;
   if (step.match === "email") {
     if (!email) return null;
     where = sql`lower(${column}) = lower(${email})`;
+  } else if (step.match === "derived") {
+    // Nothing supplied, or nothing to match: no statement. An empty IN list
+    // must never be built, and the member id itself is never the match.
+    if (!derived || derived.length === 0) return null;
+    where = sql`${column} in (${sql.join(
+      derived.map((v) => sql`${v}`),
+      sql`, `,
+    )})`;
   } else if (step.match === "indirect") {
     const via = step.via;
     if (!via) throw new Error(`account deletion: ${step.table}.${step.column} has no parent`);
@@ -90,8 +105,24 @@ export interface AccountDeletionResult {
   readonly anonymised: Readonly<Record<string, number>>;
   /** Registry tables that do not exist in this database. */
   readonly skippedTables: readonly string[];
+  /**
+   * Tables whose rows are matched by a caller-supplied value that was not
+   * supplied. Nothing was deleted from them. Never empty by silence: a
+   * caller that forgets to pass the values sees the table named here.
+   */
+  readonly unresolvedTables: readonly string[];
   /** False when no account row existed (already deleted, or never created). */
   readonly accountRowDeleted: boolean;
+}
+
+export interface AccountDeletionOptions {
+  /**
+   * Values for `derived` keys, by the name the registry gives them. Pass an
+   * empty list when the member provably has none (for example, the secret
+   * that produces them was never configured). Omit a name only by mistake:
+   * the table is then reported in `unresolvedTables`.
+   */
+  readonly derived?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** node-postgres reports `rowCount`; PGlite reports `affectedRows`. */
@@ -109,6 +140,7 @@ export async function executeAccountDeletion(
   dbx: Pick<NodePgDatabase<Record<string, unknown>>, "execute">,
   userId: string,
   registry: Readonly<Record<string, DeletionTableEntry>> = ACCOUNT_DELETION_REGISTRY,
+  options: AccountDeletionOptions = {},
 ): Promise<AccountDeletionResult> {
   if (typeof userId !== "string" || userId.trim() === "") {
     // An empty id must never reach a WHERE clause.
@@ -134,13 +166,23 @@ export async function executeAccountDeletion(
   const purged: Record<string, number> = {};
   const anonymised: Record<string, number> = {};
   const skipped = new Set<string>();
+  const unresolved = new Set<string>();
 
   for (const step of plan) {
     if (!present.has(step.table) || (step.via && !present.has(step.via.table))) {
       skipped.add(step.table);
       continue;
     }
-    const statement = statementFor(step, userId, email);
+    let derived: readonly string[] | null = null;
+    if (step.match === "derived") {
+      const supplied = step.derivedFrom ? options.derived?.[step.derivedFrom] : undefined;
+      if (!supplied) {
+        unresolved.add(step.table);
+        continue;
+      }
+      derived = supplied.filter((v) => typeof v === "string" && v !== "");
+    }
+    const statement = statementFor(step, userId, email, derived);
     if (!statement) continue;
     const result = (await dbx.execute(statement)) as Rows;
     const count = result.rowCount ?? result.affectedRows ?? 0;
@@ -153,6 +195,7 @@ export async function executeAccountDeletion(
     purged,
     anonymised,
     skippedTables: [...skipped].sort(),
+    unresolvedTables: [...unresolved].sort(),
     accountRowDeleted: (purged[ACCOUNT_TABLE] ?? 0) > 0,
   };
 }

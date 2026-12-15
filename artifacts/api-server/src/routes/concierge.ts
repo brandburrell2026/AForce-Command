@@ -37,6 +37,7 @@ import {
 } from "../lib/concierge/config";
 import { fixedReplyForMessage } from "../lib/concierge/fixedReplies";
 import { runConciergeTurn, type ChatCompletionsClient, type HistoryTurn } from "../lib/concierge/service";
+import { getAiUsageRecorder, meterChatClient, NO_AI_USAGE_RECORDER, type AiUsageRecorder } from "../lib/aiUsage";
 import { createAvailabilityChecker, type AvailabilityChecker, type ModelsClient } from "../lib/concierge/availability";
 import { serverFactsFromRow, type UserStateFactsRow } from "../lib/concierge/serverFacts";
 import {
@@ -52,6 +53,8 @@ export interface ConciergeRouterDeps {
   store: ConciergeStore;
   /** Resolves the OpenAI client; throws when the integration is not provisioned. */
   getClient: () => Promise<ChatCompletionsClient>;
+  /** AI usage ledger. Optional: absent means nothing is recorded. */
+  usage?: AiUsageRecorder;
   /** Reads the member's own user-state row for server facts; null when unavailable. */
   loadUserState: (userId: string) => Promise<UserStateFactsRow | null>;
   log?: { warn?: (o: unknown, msg?: string) => void; error?: (o: unknown, msg?: string) => void };
@@ -140,6 +143,7 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
   const now = deps.now ?? (() => Date.now());
   const dailyCap = makeDailyCap(CONCIERGE_PER_DAY_LIMIT, now);
   const log = deps.log ?? {};
+  const usage = deps.usage ?? NO_AI_USAGE_RECORDER;
 
   /** The only way this router obtains a model client. */
   const getClient = async (): Promise<ChatCompletionsClient> => {
@@ -312,7 +316,7 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
           facts,
           prefs,
           history,
-          client,
+          client: meterChatClient(client, { userId, feature: "concierge.message", provider: "openai" }, usage),
           log,
           now,
         });
@@ -393,7 +397,7 @@ export function buildConciergeRouter(deps: ConciergeRouterDeps): IRouter {
         prefs,
         history: [],
         briefing: true,
-        client,
+        client: meterChatClient(client, { userId, feature: "concierge.briefing", provider: "openai" }, usage),
         log,
         now,
       });
@@ -529,6 +533,7 @@ export function buildDefaultConciergeDeps(): ConciergeRouterDeps {
       return openai as unknown as ChatCompletionsClient;
     },
     loadUserState: async (userId) => (await getUserState(userId)) as unknown as UserStateFactsRow,
+    usage: getAiUsageRecorder(),
     log: logger,
   };
 }

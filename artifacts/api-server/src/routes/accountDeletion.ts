@@ -84,6 +84,7 @@ import {
   runAccountDeletionCascade,
   createAccountDeletionAuthStateDb,
   executeAccountDeletion,
+  AI_USAGE_MEMBER_REF,
   type AccountDeletionResult,
   type AccountDeletionCascadeTokenStore,
   type AccountDeletionCascadeAuthStateDb,
@@ -95,6 +96,7 @@ import {
   type DestructiveRouteDeps,
 } from "../middlewares/destructiveGuards";
 import { requireRealAuth } from "../middlewares/requireRealAuth";
+import { memberRefsForDeletion } from "../lib/aiUsage/pseudonym";
 import { clerkClient } from "@clerk/express";
 import { getUncachableStripeClient } from "../lib/stripeClient";
 import {
@@ -570,7 +572,21 @@ export function buildDefaultAccountDeletionDeps(
           },
           userId,
         );
-        return executeAccountDeletion(tx, userId);
+        // The AI usage ledger holds no member id, only a keyed pseudonym.
+        // Compute every pseudonym this member's rows could carry (current
+        // secret and any previous ones still configured) so the registry
+        // step can delete them in this same transaction. No secret
+        // configured means no row was ever written: an empty list.
+        const result = await executeAccountDeletion(tx, userId, undefined, {
+          derived: { [AI_USAGE_MEMBER_REF]: memberRefsForDeletion(userId) },
+        });
+        if (result.unresolvedTables.length > 0) {
+          log?.error(
+            { tables: result.unresolvedTables },
+            "account deletion: tables with caller-supplied keys were not resolved",
+          );
+        }
+        return result;
       }),
   };
 }

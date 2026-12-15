@@ -105,6 +105,7 @@ function depsFor(w: World): AccountDeletionDeps {
         purged: had > 0 ? { aforce_users: 1, aforce_intake_logs: had - 1 } : {},
         anonymised: {},
         skippedTables: [],
+  unresolvedTables: [],
         accountRowDeleted: had > 0,
       };
     },

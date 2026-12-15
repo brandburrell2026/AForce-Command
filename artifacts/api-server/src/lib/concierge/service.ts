@@ -44,7 +44,12 @@ export interface ChatCompletionsClient {
           response_format: { type: "json_schema"; json_schema: typeof MODEL_REPLY_JSON_SCHEMA };
         },
         options?: { signal?: AbortSignal },
-      ): Promise<{ choices: Array<{ message?: { content?: string | null } }> }>;
+      ): Promise<{
+        choices: Array<{ message?: { content?: string | null } }>;
+        /** Provider call id and token usage. Read only by the AI usage ledger. */
+        id?: string;
+        usage?: unknown;
+      }>;
     };
   };
 }
