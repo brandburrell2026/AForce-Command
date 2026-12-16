@@ -356,10 +356,9 @@ describe('one breath · a correction before the plan is complete', () => {
     expect(r.last.state.pendingPlan?.day).toBeUndefined();
   });
 
-  it('a calendar date is never read as a clock time', () => {
-    const r = run([say('Lift at 6:30 AM'), say('No, November 20')]);
-    expect(r.last.state.pendingPlan?.time).toBe('6:30 AM');
-    expect(r.last.state.pendingPlan?.title).toBe('Morning lift');
+  it('a calendar date answers the day and is never read as a clock time', () => {
+    const r = run([say('Lift at 6:30 AM'), say('No, November 28')]);
+    expect(r.last.state.pendingPlan).toMatchObject({ title: 'Morning lift', day: 'Sat, Nov 28', time: '6:30 AM' });
     const may = run([say('Lift at 6:30 AM'), say('May I go at 7 instead?'), say('No, 7')]);
     expect(may.last.state.pendingPlan).toMatchObject({ title: 'Morning lift', time: '7:00 AM' });
   });
@@ -386,5 +385,73 @@ describe('one breath · a correction before the plan is complete', () => {
     expect(drink.last.state.pendingPlan?.time).toBe('6:30 AM');
     const other = run([say('Lift tomorrow'), say('Dinner Saturday at 7 PM')]);
     expect(other.last.reply.outcome).toBe('read_back');
+  });
+});
+
+/**
+ * An answer or a correction can carry both a day and a time. The last one said
+ * is the one kept: the old one is never read back in its place (2026-12-16).
+ */
+describe('one breath · a day and a time in one answer', () => {
+  const plan = (...lines: string[]) => run(lines.map((l) => say(l)));
+
+  it('asked the day, "Saturday at 7" moves the time as well', () => {
+    const r = plan('Lift at 6:30 AM', 'Saturday at 7');
+    expect(r.last.reply.outcome).toBe('read_back');
+    expect(r.last.state.pendingPlan).toMatchObject({ day: 'Sat, Nov 21', time: '7:00 AM', title: 'Morning lift' });
+    expect(plan('Lift at 6:30 AM', 'Saturday at 5 PM').last.state.pendingPlan).toMatchObject({ time: '5:00 PM', title: 'Evening lift' });
+    expect(plan('Lift at 6:30 AM', 'Saturday').last.state.pendingPlan).toMatchObject({ day: 'Sat, Nov 21', time: '6:30 AM' });
+  });
+
+  it('a time that could be either is asked, and the old one is not kept', () => {
+    const r = plan('Lift at 6:30 AM', 'Saturday at 12');
+    expect(r.last.reply.choices).toEqual(['12:00 AM', '12:00 PM']);
+    expect(r.last.state.pendingPlan).toMatchObject({ day: 'Sat, Nov 21' });
+    expect(r.last.state.pendingPlan?.time).toBeUndefined();
+  });
+
+  it('asked the time, "Saturday at 7 AM" moves the day as well', () => {
+    expect(plan('Lift tomorrow', 'Saturday at 7 AM').last.state.pendingPlan).toMatchObject({ day: 'Sat, Nov 21', time: '7:00 AM' });
+    expect(plan('Lift tomorrow', '7 AM').last.state.pendingPlan).toMatchObject({ day: 'Fri, Nov 20', time: '7:00 AM' });
+  });
+
+  it('asked the time, a day on its own moves the day and never names the plan', () => {
+    for (const day of ['Saturday', 'on Saturday', 'November 21']) {
+      const r = plan('Lift tomorrow', day, '7 AM');
+      expect(r.turns[1].reply.text, day).toBe(ONE_BREATH_LINES.askTime);
+      expect(r.last.state.pendingPlan, day).toMatchObject({ title: 'Morning lift', day: 'Sat, Nov 21', time: '7:00 AM' });
+    }
+  });
+});
+
+describe('one breath · a calendar date in a correction', () => {
+  const LIFT = 'Lift tomorrow at 6:30 AM';
+  const after = (words: string) => run([say(LIFT), say(words)]);
+
+  it('moves the day and leaves the time alone', () => {
+    for (const words of ['No, November 28', 'Make it Nov 28', 'No, November 28th', 'Move it to the 28th of November', 'No, Saturday, November 28th']) {
+      const r = after(words);
+      expect(r.last.reply.outcome, words).toBe('read_back');
+      expect(r.last.state.pendingPlan, words).toMatchObject({ day: 'Sat, Nov 28', time: '6:30 AM' });
+    }
+  });
+
+  it('moves both when both are said', () => {
+    expect(after('No, November 28 at 7').last.state.pendingPlan).toMatchObject({ day: 'Sat, Nov 28', time: '7:00 AM' });
+    expect(after('No, 7 PM on November 28').last.state.pendingPlan).toMatchObject({ day: 'Sat, Nov 28', time: '7:00 PM' });
+  });
+
+  it('a date in another year is read back with its year', () => {
+    expect(after('No, January 4').last.reply.text).toContain('Mon, Jan 4, 2027 at 6:30 AM');
+    expect(after('No, November 28').last.reply.text).toContain('Sat, Nov 28 at 6:30 AM');
+  });
+
+  it('a date it cannot place is asked about; the plan is unchanged', () => {
+    for (const words of ['No, 11/28', 'Move it to 11/28', 'No, 11/28 at 7', 'No, 2026-11-28', 'No, November 31', 'No, Friday November 28', 'No, November 28 or November 29']) {
+      const r = after(words);
+      expect(r.last.reply.text, words).toBe(ONE_BREATH_LINES.askChange);
+      expect(r.last.state.pendingPlan, words).toMatchObject({ day: 'Fri, Nov 20', time: '6:30 AM' });
+      expect(writes(r.effects), words).toEqual([]);
+    }
   });
 });
