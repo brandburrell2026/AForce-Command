@@ -142,6 +142,33 @@ export function answerPlanQuestion(plan: PlanDraft, asking: PlanQuestion, words:
   return more ? { plan: next, asking: { ...more, base } } : { plan: next };
 }
 
+const DAY_NAMED = /\b(today|tonight|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/i;
+const MONTH_WORD = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+const CALENDAR_DATE = new RegExp(`\\b${MONTH_WORD}\\.?\\s+\\d|\\d(st|nd|rd|th)?\\s+(of\\s+)?${MONTH_WORD}\\b`, 'i');
+
+/**
+ * "No, Saturday" or "Can I go at 7 instead?" while the plan is still missing
+ * its day or time. It corrects the plan being made and never starts another;
+ * the open question is then asked again. Nothing is guessed: a day that cannot
+ * be placed is dropped, so it is asked for, and a time without AM or PM is asked.
+ */
+export function correctOpenPlan(plan: PlanDraft, asking: PlanQuestion, words: string, now: Date): Required<PlanStep> {
+  const base = asking.base ?? '';
+  const heard = [...plan.heard, words];
+  if (asking.need === 'time') {
+    const date = changedDate(words, now) ?? (DAY_NAMED.test(words) ? undefined : plan.date);
+    const which = suggestTimeQuestion(words.replace(/\binstead\b/gi, ' '));
+    return {
+      plan: withWhen({ ...plan, heard }, date, undefined),
+      asking: which ? { ...asking, question: which.question, options: [...which.options] } : asking,
+    };
+  }
+  // A calendar date ("November 20") is not a clock time.
+  const time = plan.time24 && !CALENDAR_DATE.test(words) ? changedTime(plan.time24, words) : null;
+  const time24 = time ?? plan.time24;
+  return { plan: withWhen({ ...plan, title: titleFor(base, time24), heard }, undefined, time24), asking };
+}
+
 /** "No, Saturday" or "Can I go at 7 instead?" on a complete plan. Null when no new day or time was named. */
 export function changePlan(plan: PlanDraft, words: string, now: Date): PlanDraft | null {
   if (!plan.date || !plan.time24) return null;

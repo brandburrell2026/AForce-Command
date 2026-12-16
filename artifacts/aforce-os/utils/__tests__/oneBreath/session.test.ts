@@ -307,3 +307,84 @@ describe('one breath · "seal it" before the plan is complete', () => {
     expect(r.last.state.pendingPlan).toBeTruthy();
   });
 });
+
+/**
+ * A correction said while One Breath is still asking for the day or the time
+ * belongs to the plan being made. It used to start a second plan: the name
+ * became "No" and the first plan was lost (found 2026-12-16).
+ */
+describe('one breath · a correction before the plan is complete', () => {
+  it('"No, Saturday" while asking the time moves the day and keeps the name', () => {
+    const r = run([say('Lift tomorrow'), say('No, Saturday'), say('7 AM')]);
+    expect(r.turns[1].reply).toMatchObject({ outcome: 'ask', text: ONE_BREATH_LINES.askTime });
+    expect(r.last.reply.outcome).toBe('read_back');
+    expect(r.last.state.pendingPlan).toMatchObject({ title: 'Morning lift', day: 'Sat, Nov 21', time: '7:00 AM' });
+    expect(r.last.state.pendingPlan?.heard).toEqual(['Lift tomorrow', 'No, Saturday', '7 AM']);
+    expect(writes(r.effects)).toEqual([]);
+  });
+
+  it('keeps the goal through the correction', () => {
+    const r = run([say('I want to lift tomorrow, legs need to be fresh'), say('No, Saturday'), say('7 AM')]);
+    expect(r.last.state.pendingPlan?.title).toBe('Morning lift');
+    expect(r.last.state.pendingPlan?.goal).toMatch(/legs fresh/i);
+  });
+
+  it('asks the same question again, with its choices', () => {
+    const r = run([say('Lift at 6:30'), say('No, Saturday'), say('6:30 AM')]);
+    expect(r.turns[1].reply.question).toBe(r.turns[0].reply.question);
+    expect(r.turns[1].reply.choices).toEqual(['6:30 AM', '6:30 PM']);
+    expect(r.last.state.pendingPlan).toMatchObject({ title: 'Morning lift', day: 'Sat, Nov 21', time: '6:30 AM' });
+  });
+
+  it('a new time while asking the day changes the time and still asks the day', () => {
+    const r = run([say('Lift at 6:30'), say('6:30 AM'), say('Can I go at 7 instead?'), say('Tomorrow')]);
+    expect(r.turns[2].reply).toMatchObject({ outcome: 'ask', text: ONE_BREATH_LINES.askDay });
+    expect(r.last.state.pendingPlan).toMatchObject({ title: 'Morning lift', day: 'Fri, Nov 20', time: '7:00 AM' });
+  });
+
+  it('a new time with no AM or PM asks which, and guesses nothing', () => {
+    const r = run([say('Lift at 6:30'), say('Can I go at 7 instead?')]);
+    expect(r.last.reply.choices).toEqual(['7:00 AM', '7:00 PM']);
+    expect(r.last.state.pendingPlan?.time).toBeUndefined();
+    expect(r.last.state.pendingPlan?.title).toBe('Lift');
+  });
+
+  it('a day it cannot place is asked for, never kept as the old one', () => {
+    const r = run([say('Lift tomorrow'), say('No, next Saturday'), say('7 AM')]);
+    expect(r.last.reply.text).toBe(ONE_BREATH_LINES.askDay);
+    expect(r.last.state.pendingPlan).toMatchObject({ title: 'Morning lift', time: '7:00 AM' });
+    expect(r.last.state.pendingPlan?.day).toBeUndefined();
+  });
+
+  it('a calendar date is never read as a clock time', () => {
+    const r = run([say('Lift at 6:30 AM'), say('No, November 20')]);
+    expect(r.last.state.pendingPlan?.time).toBe('6:30 AM');
+    expect(r.last.state.pendingPlan?.title).toBe('Morning lift');
+    const may = run([say('Lift at 6:30 AM'), say('May I go at 7 instead?'), say('No, 7')]);
+    expect(may.last.state.pendingPlan).toMatchObject({ title: 'Morning lift', time: '7:00 AM' });
+  });
+
+  it('a health mention in the correction stays out of the plan, and the clinician line is said', () => {
+    const r = run([say('Lift tomorrow'), say('No, Saturday, I had knee surgery'), say('7 AM')]);
+    expect(r.turns[1].reply.text).toBe(`${ONE_BREATH_LINES.safety} ${ONE_BREATH_LINES.askTime}`);
+    expect(r.last.state.pendingPlan).toMatchObject({ title: 'Morning lift', day: 'Sat, Nov 21', time: '7:00 AM' });
+    expect(JSON.stringify(r.last.state.pendingPlan)).not.toMatch(/surgery|knee/i);
+  });
+
+  it('once corrected, it seals one plan', () => {
+    const r = run([say('Lift tomorrow'), say('No, Saturday'), say('7 AM'), say('seal it'), say('seal it')]);
+    expect(r.of('save_moment')).toHaveLength(1);
+    expect(r.of('save_moment')[0].plan.title).toBe('Morning lift');
+  });
+
+  it('other requests and new plans are still answered as themselves', () => {
+    const upcoming = run([say('Lift tomorrow'), say("What's coming up this week?")]);
+    expect(upcoming.last.reply.request).toBe('upcoming');
+    expect(upcoming.last.state.pendingPlan?.title).toBe('Lift');
+    const drink = run([say('Lift at 6:30 AM'), say('No, log 8 oz of water')]);
+    expect(drink.last.reply.request).toBe('log_drink');
+    expect(drink.last.state.pendingPlan?.time).toBe('6:30 AM');
+    const other = run([say('Lift tomorrow'), say('Dinner Saturday at 7 PM')]);
+    expect(other.last.reply.outcome).toBe('read_back');
+  });
+});
