@@ -12,7 +12,7 @@
  */
 import { suggestMomentDraft, suggestTimeQuestion } from '@/services/oneBreathDraft';
 import type { PlanDraft } from './session';
-import { changedDate, changedTime } from './timeChange';
+import { changedDate, changedTime, namesDate, withoutDates } from './timeChange';
 
 export interface PlanQuestion {
   need: 'time' | 'day';
@@ -31,11 +31,11 @@ export interface PlanStep {
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "2026-11-21" → "Sat, Nov 21". Built from the parts, so it never shifts with a time zone. */
-export function dayLabel(date: string): string {
+/** "2026-11-21" → "Sat, Nov 21", with its year when `now` is in another one. Built from the parts, so it never shifts with a time zone. */
+export function dayLabel(date: string, now?: Date): string {
   const [y, m, d] = date.split('-').map(Number);
   const at = new Date(y!, m! - 1, d!);
-  return `${WEEKDAY[at.getDay()]}, ${MONTH[at.getMonth()]} ${at.getDate()}`;
+  return `${WEEKDAY[at.getDay()]}, ${MONTH[at.getMonth()]} ${at.getDate()}${now && now.getFullYear() !== y ? `, ${y}` : ''}`;
 }
 
 /** "07:00" → "7:00 AM". */
@@ -44,11 +44,11 @@ export function timeLabel(time24: string): string {
   return `${h! % 12 === 0 ? 12 : h! % 12}:${String(min).padStart(2, '0')} ${h! < 12 ? 'AM' : 'PM'}`;
 }
 
-const withWhen = (plan: PlanDraft, date?: string, time24?: string): PlanDraft => ({
+const withWhen = (plan: PlanDraft, now: Date, date?: string, time24?: string): PlanDraft => ({
   ...plan,
   date,
   time24,
-  day: date ? dayLabel(date) : undefined,
+  day: date ? dayLabel(date, now) : undefined,
   time: time24 ? timeLabel(time24) : undefined,
 });
 
@@ -99,6 +99,7 @@ export function planFromWords(words: string, now: Date, opts: { social: boolean;
       steps: [],
       heard: [said],
     },
+    now,
     draft.date || undefined,
     draft.time || undefined,
   );
@@ -122,31 +123,81 @@ function answeredTime(words: string, asking: PlanQuestion): string | null {
   return `${String(hour).padStart(2, '0')}:${m[2] ?? '00'}`;
 }
 
-/** Fills the one missing piece from an answer, or returns null when the words were not an answer. */
+const CLOCK_SAID = /\b(at|to)\s+\d|\d:\d\d|\d\s*[ap]\.?m\b|\b(noon|midnight)\b/i;
+const WEEKDAY_WORDS = /\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/gi;
+/** Only a day: "Saturday", "on Saturday", "November 21". */
+const dayAlone = (words: string): boolean =>
+  withoutDates(words).replace(WEEKDAY_WORDS, ' ').replace(/\b(today|tonight|tomorrow|on|the)\b/gi, ' ').replace(/[\s,.!]+/g, '') === '';
+
+/**
+ * Fills the one missing piece from an answer, or returns null when the words
+ * were not an answer. When the answer names the day and the time, both are
+ * taken: what was said last is never replaced by what was said before.
+ */
 export function answerPlanQuestion(plan: PlanDraft, asking: PlanQuestion, words: string, now: Date): PlanStep | null {
   const base = asking.base ?? '';
+  const heard = [...plan.heard, words];
   let date = plan.date;
   let time24 = plan.time24;
   if (asking.need === 'time') {
-    const time = answeredTime(words, asking);
-    if (!time) return null;
+    const time = answeredTime(withoutDates(words), asking);
+    const day = changedDate(words, now);
+    if (!time) return day && dayAlone(words) ? { plan: withWhen({ ...plan, heard }, now, day, undefined), asking } : null;
     time24 = time;
-    date = date ?? changedDate(words, now) ?? undefined;
+    date = day ?? date;
   } else {
     const day = changedDate(words, now);
     if (!day) return null;
     date = day;
+    const clock = withoutDates(words);
+    if (time24 && CLOCK_SAID.test(clock)) {
+      const time = changedTime(time24, clock);
+      if (!time) {
+        // A new time was said, but not which half of the day: ask, and drop the old one.
+        const which = suggestTimeQuestion(clock);
+        return {
+          plan: withWhen({ ...plan, heard }, now, date, undefined),
+          asking: { need: 'time', base, ...(which ? { question: which.question, options: [...which.options] } : {}) },
+        };
+      }
+      time24 = time;
+    }
   }
-  const next = withWhen({ ...plan, title: titleFor(base, time24), heard: [...plan.heard, words] }, date, time24);
+  const next = withWhen({ ...plan, title: titleFor(base, time24), heard }, now, date, time24);
   const more = nextQuestion(next, base);
   return more ? { plan: next, asking: { ...more, base } } : { plan: next };
+}
+
+const DAY_NAMED = /\b(today|tonight|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/i;
+
+/**
+ * "No, Saturday" or "Can I go at 7 instead?" while the plan is still missing
+ * its day or time. It corrects the plan being made and never starts another;
+ * the open question is then asked again. Nothing is guessed: a day that cannot
+ * be placed is dropped, so it is asked for, and a time without AM or PM is asked.
+ */
+export function correctOpenPlan(plan: PlanDraft, asking: PlanQuestion, words: string, now: Date): Required<PlanStep> {
+  const base = asking.base ?? '';
+  const heard = [...plan.heard, words];
+  if (asking.need === 'time') {
+    const date = changedDate(words, now) ?? (DAY_NAMED.test(words) || namesDate(words) ? undefined : plan.date);
+    const which = suggestTimeQuestion(withoutDates(words).replace(/\binstead\b/gi, ' '));
+    return {
+      plan: withWhen({ ...plan, heard }, now, date, undefined),
+      asking: which ? { ...asking, question: which.question, options: [...which.options] } : asking,
+    };
+  }
+  const time24 = (plan.time24 && changedTime(plan.time24, words)) ?? plan.time24;
+  return { plan: withWhen({ ...plan, title: titleFor(base, time24), heard }, now, undefined, time24), asking };
 }
 
 /** "No, Saturday" or "Can I go at 7 instead?" on a complete plan. Null when no new day or time was named. */
 export function changePlan(plan: PlanDraft, words: string, now: Date): PlanDraft | null {
   if (!plan.date || !plan.time24) return null;
   const date = changedDate(words, now);
-  const time = changedTime(plan.time24, words.replace(/\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/gi, ' '));
+  const time = changedTime(plan.time24, words.replace(WEEKDAY_WORDS, ' '));
   if (!date && !time) return null;
-  return withWhen({ ...plan, heard: [...plan.heard, words] }, date ?? plan.date, time ?? plan.time24);
+  // A date was said that cannot be placed ("11/20"): ask, rather than keep the old day in silence.
+  if (!date && namesDate(words)) return null;
+  return withWhen({ ...plan, heard: [...plan.heard, words] }, now, date ?? plan.date, time ?? plan.time24);
 }

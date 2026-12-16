@@ -91,7 +91,7 @@ const AIRLINE_CODES = new Set([
 ]);
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-const MONTH_RE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+export const MONTH_RE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
@@ -150,19 +150,19 @@ function airport(raw: string, role: 'Departure' | 'Arrival'): SaidAirport {
   return { unknown: said, note: `${role}: “${said}” isn’t an airport AFORCE knows by name. Type its three-letter code.` };
 }
 
-function date(text: string, now: Date): string | undefined {
+/**
+ * A calendar date said with its month ("November 20", "20th of November",
+ * "Nov 20, 2027") → "YYYY-MM-DD". `null` when none was said; `undefined` when
+ * one was said that is not a real date. One Breath reads dates with this too.
+ */
+export function saidCalendarDate(text: string, now: Date): string | null | undefined {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (/\btomorrow\b/.test(text)) {
-    const t = new Date(today); t.setDate(t.getDate() + 1);
-    return ymd(t.getFullYear(), t.getMonth() + 1, t.getDate());
-  }
-  if (/\btoday\b|\btonight\b/.test(text)) return ymd(today.getFullYear(), today.getMonth() + 1, today.getDate());
   const a = new RegExp(`\\b${MONTH_RE}\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`).exec(text);
   const b = a ? null : new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH_RE}(?:,?\\s+(\\d{4}))?\\b`).exec(text);
   const monthWord = a ? a[1]! : b ? b[2]! : null;
   const dayText = a ? a[2]! : b ? b[1]! : null;
   const yearText = a ? a[3] : b ? b[3] : undefined;
-  if (!monthWord || !dayText) return weekday(text, today).date;
+  if (!monthWord || !dayText) return null;
   const month = MONTHS.findIndex((m) => m.startsWith(monthWord.slice(0, 3))) + 1;
   const day = Number(dayText);
   if (yearText) return realDate(Number(yearText), month, day) ? ymd(Number(yearText), month, day) : undefined;
@@ -171,6 +171,17 @@ function date(text: string, now: Date): string | undefined {
     if (realDate(y, month, day) && new Date(y, month - 1, day) >= today) return ymd(y, month, day);
   }
   return undefined;
+}
+
+function date(text: string, now: Date): string | undefined {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (/\btomorrow\b/.test(text)) {
+    const t = new Date(today); t.setDate(t.getDate() + 1);
+    return ymd(t.getFullYear(), t.getMonth() + 1, t.getDate());
+  }
+  if (/\btoday\b|\btonight\b/.test(text)) return ymd(today.getFullYear(), today.getMonth() + 1, today.getDate());
+  const said = saidCalendarDate(text, now);
+  return said === null ? weekday(text, today).date : said;
 }
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];

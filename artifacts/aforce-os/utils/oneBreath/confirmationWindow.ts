@@ -94,6 +94,8 @@ const DAY = '(monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tom
 const TIME = '(\\d{1,2}(:\\d{2})?\\s*(am|pm|a\\.m\\.|p\\.m\\.)?|noon|midnight)';
 const HAS_DAY = new RegExp(`\\b${DAY}\\b`);
 const HAS_TIME = new RegExp(`\\b${TIME}\\b`);
+/** "the 20th", "November 20th": a day, like "Saturday". */
+const HAS_ORDINAL = /\b\d{1,2}(st|nd|rd|th)\b/;
 const CHANGE_VERB =
   /\b(make it|move it|change it|push it|switch it|shift it|bump it)\b|\bcan i (go|do it|lift|train|start)\b|\binstead\b/;
 const LEADING_CORRECTION = /^(no|nope|nah)\b/;
@@ -126,7 +128,7 @@ export function classifyUtterance(text: string, confidence?: number): Utterance 
   if (/\bsay '?(seal it|lock it in|send it|share it)\b/.test(t)) return { kind: 'unclear' };
   if (/^undo\b/.test(t)) return { kind: 'undo' };
   if (HEAR_AGAIN.test(t)) return { kind: 'hear_again' };
-  const names = HAS_DAY.test(t) || HAS_TIME.test(t);
+  const names = HAS_DAY.test(t) || HAS_TIME.test(t) || HAS_ORDINAL.test(t);
   if (names && (CHANGE_VERB.test(t) || LEADING_CORRECTION.test(t))) return { kind: 'change' };
   // Negation wins over a phrase: "don't seal it" must never seal.
   if (NEGATION.test(t)) return { kind: 'negation' };
