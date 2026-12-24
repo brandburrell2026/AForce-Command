@@ -150,3 +150,41 @@ Phase 7. Advanced Circle stays behind flags until U1 (54-section directive), SS-
 Today · Ambition · Playbook · Evidence · Circle · HydroScan · SkinIA · TravelGate · Clutch recording · Phantom · Coach · Sport registry · Guardian · Recovery · Reflect and Return. These are reference designs for Phases 3–8.
 
 Two of them belong in reviewer builds only, not the member app: the Cognitive Core reviewer view and the Sport Intelligence Registry (screenshot C22). See [visual reference map](VISUAL_REFERENCE_MAP.md).
+## 7. Added to the prototype after 9 December (NEW)
+
+Prototype version 1797995768-f9e6, published 22 December 2026. Source and feature map: [build package](../../specs/aforce-os-build/FEATURES.md). Code check of 24 December: [Step 1 audit](../../specs/aforce-os-build/STEP-1-AUDIT.md).
+
+**None of these is approved.** Each is recorded here so it has a disposition (M7). Anything that needs new architecture waits in the Parking Lot until after beta (M6). "Repo" is what the 24 December code check found on `origin/main`; nothing was run on a device.
+
+| ID | Feature | Repo (24 Dec) | Proposed disposition (M9) | Open before any build |
+|---|---|---|---|---|
+| F-L18 | Prepare Me: Change Moment, forecast, 1, 5 and 15-minute routines | Missing | DEFER | Founder choice |
+| F-H1 | Personal hydration target (range, not a flat 96 oz) | Missing | UPGRADE | Science approval; RA-N9 overdrinking rule; HydroState connection is a separate decision |
+| F-H6 | Morning check: weight, urine colour, thirst, by voice | Partial: urine colour and symptoms only | UPGRADE | Clinical review |
+| F-H7 | Urine colour by camera | Missing | DEFER | Clinical and privacy review |
+| F-H9 | GLP-1 support | Gentle hydration mode exists, flag off | COMBINE with the existing mode | Medical, legal and product approval |
+| F-C2 | Vital Core | Missing | DEFER (new architecture) | Decision log entry |
+| F-M1 | Four AI coaches (Rock, B, Ava, Zen), team, shared memory, handoffs | Missing. Rock, BB, Surge and Sage exist in code as voices and Concierge tones | Founder decision | Conflicts with M4 locked coaches; D1; likeness consent |
+| F-M2 | One Breath modes: Solo, Coach guided, Live coach | Missing | Founder decision | D1; One Breath spec update |
+| F-M3 | Coach invitations, weekly ritual summary, session recap | Missing | DEFER | Notification limits |
+| F-M4 | Coaching minutes, product code rewards | Missing | DEFER | Store and tax review |
+| F-M5 | Plans: Free, Performance+, Elite | Partial; code, prototype and directive each use different plan names | Founder decision | Conflicts with M4 locked membership |
+| F-I7 | Body Twin | Missing | DEFER (new architecture) | Privacy review for body scans |
+| F-I8 | Movement replay, record 3 squats | Missing | DEFER | Accuracy evidence |
+| F-I9 | Cascade: one change updates the plan, with Undo | Missing | DEFER; REUSE the command-event ledger | Architecture approval |
+| F-I10 | NEXUS view | Missing | Founder decision | "NEXUS" already names the engineering system (M1) |
+| F-I11 | Performance Age | On in the weekly report; its flag is read by no code | Founder decision | Science approval is recorded as pending while the feature is live |
+| F-I12 | "Live a day as them", engine view, guided demos | Internal only | KEEP internal | None |
+| F-V2 | Under-eye and SkinIA changes over time | Missing | Founder decision | Conflicts with two test-locked SkinIA rules: under-eye observation prohibited, images never stored |
+| F-V3 | Lab results | Missing | DEFER (new architecture) | Medical, privacy and security review |
+| F-V4 | Medication reminders, Compatibility Guard | Missing | DEFER (new architecture) | Pharmacist or medical review |
+| F-V5 | Mind: check-in, lighter day, Mental Recovery Mode | Missing | DEFER (new architecture) | Clinical review; crisis support first |
+| F-V6 | AFORCE Read | Missing | DEFER | Claims review |
+
+### Seen in the prototype with no feature ID yet
+
+Listed so they are not lost. Not scoped, not approved. The list is a floor: the largest prototype files were swept by keyword, not read line by line.
+
+Circle Faceoff challenges · Pause and Echo warm-up before a Moment · Moment intention note · lock-screen cards and "Hide details on lock screen" · profile pronouns, birthday note and body details · "Your first week" checklist · marketing opt-in and launch-updates signup · hair-loss private capture · ride-app links with saved Home · private health summary · Circle encouragement requests · Our Memories · coach performance report · coach notification types · free video trial and bonus minutes · member product discount, annual toggle and Restore purchases · HydroScan moment-fit insight, daily nutrient totals and side-by-side compare · two-week experiment · nudge and cheer · medication caregiver access.
+
+The 22 December package does not include the prototype's `hydro/skin/`, `hydro/lab/` or `hydro/precision/` folders, so SkinIA, labs, Eye Check, Light Lab, the Faceoff games and Pause have no source in the repository.
