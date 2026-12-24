@@ -352,6 +352,89 @@ describe('logging water: saved at once, Undo for six seconds', () => {
   });
 });
 
+describe('no connection, or a poor one', () => {
+  const water = { undoAfterLog: (categoryId: string) => categoryId === 'water' };
+  const offline = () => Promise.reject(new TypeError('Network request failed'));
+
+  it('a plan seals with nothing reachable: the save is on the phone', async () => {
+    const t = setup({ recordDrink: vi.fn(offline), logWater: vi.fn(async () => null), undoWater: vi.fn(async () => false) });
+    LIFT.forEach((w) => t.c.send(say(w)));
+    t.c.send(say('seal it'));
+    await t.c.settled();
+    expect(t.steps()).toEqual(['Sealed']);
+    expect(t.stored()).toHaveLength(1);
+  });
+
+  it('a drink the server never answered for is not shown as logged, and is not called "not saved" either', async () => {
+    const t = setup({ recordDrink: vi.fn(offline) });
+    t.c.send(say('Log a 12 oz coffee'));
+    await vi.advanceTimersByTimeAsync(6_100);
+    await t.c.settled();
+    expect(t.steps()).toEqual(['Not confirmed']);
+    const shown = JSON.stringify(t.view().items);
+    expect(shown).toContain('It may not have saved.');
+    expect(shown).not.toMatch(/Nothing was saved|Saved once|"Logged"/);
+    expect(t.view().items.some((i) => i.kind === 'undo')).toBe(false);
+    expect(t.owners.recordDrink).toHaveBeenCalledTimes(1);
+  });
+
+  it('a drink the server refused is plainly not logged', async () => {
+    const t = setup({ recordDrink: vi.fn(() => Promise.reject(new Error('POST /drinks → 422'))) });
+    t.c.send(say('Log a 12 oz coffee'));
+    await vi.advanceTimersByTimeAsync(6_100);
+    await t.c.settled();
+    expect(t.steps()).toEqual(['Not logged']);
+    expect(JSON.stringify(t.view().items)).toContain('Nothing was saved.');
+  });
+
+  it('saying it again after the connection is back logs it, as its own step', async () => {
+    const recordDrink = vi.fn<OneBreathOwners['recordDrink']>(offline);
+    const t = setup({ recordDrink });
+    t.c.send(say('Log a 12 oz coffee'));
+    await vi.advanceTimersByTimeAsync(6_100);
+    await t.c.settled();
+    recordDrink.mockImplementation(async () => ({ id: 7 }));
+    t.c.send(say('Log a 12 oz coffee'));
+    await vi.advanceTimersByTimeAsync(6_100);
+    await t.c.settled();
+    expect(t.steps()).toEqual(['Not confirmed', 'Logged']);
+    expect(recordDrink).toHaveBeenCalledTimes(2);
+    // The same drink both times, so the drink log's own once-only id covers the retry.
+    expect(recordDrink.mock.calls[1]![0]).toEqual(recordDrink.mock.calls[0]![0]);
+  });
+
+  it('water that could not be saved or queued is not logged, and nothing is offered to undo', async () => {
+    const t = setup({ logWater: vi.fn(async () => null) }, water);
+    t.c.send(say('Log 16 oz of water'));
+    await t.c.settled();
+    expect(t.steps()).toEqual(['Not logged']);
+    expect(JSON.stringify(t.view().items)).toContain('Nothing was saved.');
+    t.c.close();
+    expect(t.carried).toHaveLength(0);
+  });
+
+  it('taking back a drink with no connection leaves it logged and says so', async () => {
+    const t = setup({ recordDrink: vi.fn(async () => ({ id: 7 })), removeDrink: vi.fn(offline) as unknown as OneBreathOwners['removeDrink'] }, { undoAfterLog: () => true });
+    t.c.send(say('Log a 12 oz coffee'));
+    await t.c.settled();
+    expect(t.steps()).toEqual(['Logged']);
+    t.c.send(tap('undo'));
+    await t.c.settled();
+    expect(t.steps()).toEqual(['Logged', 'Still logged']);
+  });
+
+  it('a failed drink log does not hold up a seal asked for after it', async () => {
+    const t = setup({ recordDrink: vi.fn(offline) });
+    t.c.send(say('Log a 12 oz coffee'));
+    await vi.advanceTimersByTimeAsync(6_100);
+    LIFT.forEach((w) => t.c.send(say(w)));
+    t.c.send(say('seal it'));
+    await t.c.settled();
+    expect(t.steps()).toEqual(['Not confirmed', 'Sealed']);
+    expect(t.stored()).toHaveLength(1);
+  });
+});
+
 describe('Lock In', () => {
   const sealedMoment = (): Moment => ({
     id: 'm1', source: 'manual', title: 'Morning lift', type: 'training', importance: 'high',

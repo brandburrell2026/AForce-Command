@@ -38,7 +38,7 @@ import {
   type OneBreathTurn,
   type PlanDraft,
 } from "@/utils/oneBreath/session";
-import { lockInMoment, logDrink, reviewPlan, sealReviewed, undoableLogId, undoLoggedDrink, unsealMoment, type OneBreathOwners } from "./effects";
+import { OutcomeUnknownError, lockInMoment, logDrink, reviewPlan, sealReviewed, undoableLogId, undoLoggedDrink, unsealMoment, type OneBreathOwners } from "./effects";
 
 export interface ConversationSnapshot {
   entries: readonly ConversationEntry[];
@@ -46,6 +46,8 @@ export interface ConversationSnapshot {
   done: ReadonlySet<string>;
   failed: ReadonlySet<string>;
   queued: ReadonlySet<string>;
+  /** Failed with no answer from the owner: it may or may not have saved. A subset of `failed`. */
+  unsure: ReadonlySet<string>;
   /** The waiting plan's steps, exactly as a seal would save them. */
   planRows?: readonly PlanRow[];
   planNote?: string;
@@ -107,6 +109,7 @@ export function createOneBreathConversation(host: ConversationHost): OneBreathCo
   const done = new Set<string>();
   const failed = new Set<string>();
   const queued = new Set<string>();
+  const unsure = new Set<string>();
   /** Effect ids running or carried out. The once-only guard. */
   const claimed = new Set<string>();
   /** The reviewed Moment shown for a plan, by its seal id. */
@@ -157,6 +160,7 @@ export function createOneBreathConversation(host: ConversationHost): OneBreathCo
       done: new Set(done),
       failed: new Set(failed),
       queued: new Set(queued),
+      unsure: new Set(unsure),
       ...(steps ? { planRows: steps.map((s) => ({ at: clock(s.atIso), text: s.action })) } : {}),
       ...(steps && !steps.some((s) => s.commandId) ? { planNote: PLAN_NO_COMMAND_NOTE } : {}),
       ...(review?.error ? { planError: review.error } : {}),
@@ -231,9 +235,10 @@ export function createOneBreathConversation(host: ConversationHost): OneBreathCo
       try {
         await carryOut(effect, input, shownReview, key);
         done.add(key);
-      } catch {
+      } catch (err) {
         claimed.delete(effect.id);
         failed.add(key);
+        if (err instanceof OutcomeUnknownError) unsure.add(key);
         session = effectFailed(session, effect);
       }
       publish();

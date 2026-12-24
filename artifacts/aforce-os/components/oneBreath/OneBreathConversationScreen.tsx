@@ -41,7 +41,7 @@ import { evaluateMomentSafety } from "@/utils/intelligence/decisionGuard";
 import { changePlan } from "@/utils/oneBreath/planTurn";
 import { REPLAY_LINES, replayItems, replayTyping, type ReplayEditing } from "@/utils/oneBreath/replayItems";
 import { cleanReplayNote, type ReplayAnswer, type ReplayObstacle } from "@/utils/replayFollowUp";
-import { ONE_BREATH_LINES } from "@/utils/oneBreath/session";
+import { ONE_BREATH_LINES, ONE_BREATH_ON_DEVICE } from "@/utils/oneBreath/session";
 import { lockInOpensInMs } from "@/utils/oneBreath/lockInWindow";
 import { OPEN_PLAN_LINES, openOneBreathPlan, openPlanItems, contactNumber, openPlanPhase, planDraftFromMoment, resumableDraft, type OpenPlanMode, type PlanSafety } from "@/utils/oneBreath/openPlan";
 import { commitReviewedMoment, hydrateMoments, useMomentsStore } from "@/services/momentsStore";
@@ -126,8 +126,7 @@ export function OneBreathConversationScreen() {
             return held && openPlanPhase(held) !== "draft" ? { openPlanTitle: held.title } : {};
           })(),
           learningOn: false,
-          interpreterReachable: true,
-          networkUp: true,
+          ...ONE_BREATH_ON_DEVICE,
           // HydroState is worked out from what the member logged, so it is an estimate.
           ...(hasState
             ? { hydroState: { value: Math.max(0, Math.min(100, Math.round(e.score))), word: bandWord(e.performanceState?.level), estimated: true, source: "what you’ve logged" } }
@@ -370,7 +369,7 @@ export function OneBreathConversationScreen() {
     hear(said, "typed");
   };
 
-  const results = { done: snapshot.done, failed: snapshot.failed, queued: snapshot.queued };
+  const results = { done: snapshot.done, failed: snapshot.failed, queued: snapshot.queued, unsure: snapshot.unsure };
   const view = conversationView(snapshot.entries, results, {
     state: snapshot.session,
     planRows: snapshot.planRows,

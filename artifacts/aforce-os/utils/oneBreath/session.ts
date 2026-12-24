@@ -90,9 +90,13 @@ export interface OneBreathContext {
   /** A sealed Moment is inside its Lock In window right now. */
   momentInWindow: boolean;
   learningOn: boolean;
-  /** False simulates the interpreter or the network being unreachable. */
+  /**
+   * False when whatever turns words into a request cannot be reached. Today
+   * that is the on-device rules, which are always there: see
+   * `ONE_BREATH_ON_DEVICE`. Tests set it false to prove the words are kept.
+   */
   interpreterReachable: boolean;
-  /** False simulates the connection dropping while a send is in the outbox. */
+  /** False when the connection dropped while a send is in the outbox. Nothing reads it until sends are connected. */
   networkUp: boolean;
   /** The sealed Moment that is in its window, when there is one. Keys the Lock In effect so it happens once. */
   currentMomentId?: string;
@@ -247,6 +251,23 @@ export const planReadBack = (plan: PlanDraft, lead = ''): string =>
 
 /** Said when a new plan is asked for while one is still open. New wording, for Julius to review. */
 export const planStillOpenLine = (title: string) => `${title} is still open. One plan at a time.`;
+
+/**
+ * What a screen tells the engine about reachability while One Breath
+ * understands words with on-device rules (decision C3: no model, no network).
+ * Nothing has to be reached, so nothing can be unreachable, and a phone with
+ * no connection must not be told "I couldn't reach AFORCE".
+ *
+ * Saves are a separate matter and say for themselves whether they landed: a
+ * seal is stored on the phone, water is queued or refused by the hydration
+ * log, and any other drink reports "Not confirmed" when the server is silent.
+ *
+ * If C3 is reversed and a model interprets the words, `interpreterReachable`
+ * must come from that model call's real result, per request. If sends are
+ * connected, `networkUp` must come from the send's real result. Do not derive
+ * either from a general "is the phone online" check.
+ */
+export const ONE_BREATH_ON_DEVICE = { interpreterReachable: true, networkUp: true } as const;
 
 export const ONE_BREATH_LINES = {
   // The spec's line also offers "message your Circle". It is left out until messaging is built: the line must not promise it.
