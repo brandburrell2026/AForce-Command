@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AFORCE OS · Preview Prepare Me</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#090A0A;--panel:#121313;--panel2:#1B1A17;--bone:#F7F4EF;--muted:#AEAAA3;--dim:#8A867F;--line:#292A2A;--red:#E51E2A;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--ink);color:var(--bone);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input{font-family:inherit;color:inherit;font-size:inherit}
+button{cursor:pointer;background:none;border:0;-webkit-tap-highlight-color:transparent}
+img{max-width:100%;display:block}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase}
+.app{position:relative;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--ink)}
+/* top bar */
+.top{flex:none;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 8px;min-width:0}
+.back{min-height:36px;padding:0 12px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(247,244,239,.22);font-size:12.5px;font-weight:500;white-space:nowrap}
+.tag{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#D9BE86}
+.av{width:32px;height:32px;flex:none;border-radius:50%;background:#2a2a2a center/cover;box-shadow:inset 0 0 0 1px rgba(247,244,239,.2)}
+main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 14px 24px}
+.tabp{display:none}.tabp.on{display:block;animation:fi .35s var(--ease)}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* hero */
+.hero{position:relative;border-radius:24px;overflow:hidden;min-height:300px;background:#151517 center/cover;display:flex;flex-direction:column;justify-content:flex-end;padding:18px}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,10,10,.15) 0%,rgba(9,10,10,.35) 40%,rgba(9,10,10,.92) 100%)}
+.hero>*{position:relative}
+.hero .chg{position:absolute;top:14px;right:14px;min-height:34px;padding:0 12px;border-radius:999px;background:rgba(9,10,10,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(247,244,239,.25);font-size:12.5px}
+.hero .smp{position:absolute;top:14px;left:14px;padding:6px 9px;border-radius:999px;background:rgba(9,10,10,.5);color:#D9BE86;backdrop-filter:blur(10px)}
+.h1{font-size:30px;line-height:1.08;font-weight:600;letter-spacing:-.02em}
+.h2{font-size:21px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+.h3{font-size:16px;font-weight:600}
+.sub{font-size:14.5px;line-height:1.45;color:#D8D3CA}
+.note{font-size:12.5px;line-height:1.45;color:var(--muted)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border-radius:999px;background:var(--bone);color:#0B0B0C;font-size:16px;font-weight:600;transition:transform .15s}
+.btn:active{transform:scale(.98)}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 10px 40px rgba(229,30,42,.35)}
+.btn.ghost{background:none;color:var(--bone);box-shadow:inset 0 0 0 1px rgba(247,244,239,.25)}
+.btn.sm{min-height:42px;font-size:14px;width:auto;padding:0 16px;white-space:nowrap;flex:none}
+.btn.text{background:none;color:var(--muted);min-height:40px;font-weight:500;font-size:14px}
+.card{background:var(--panel);border-radius:20px;padding:16px;margin-top:12px;box-shadow:inset 0 0 0 1px rgba(247,244,239,.06);min-width:0}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.ey{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#C9C5BC}
+.lnk{color:var(--bone);font-size:13px;font-weight:500;min-height:32px;padding:0 4px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(247,244,239,.35)}
+.why{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(247,244,239,.14)}
+.why.on{display:block}
+.why li{margin:4px 0 0 16px}
+.bar{height:8px;border-radius:8px;background:#232322;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7FB6FF,#F7F4EF);border-radius:8px;transition:width .5s var(--ease)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(247,244,239,.2);font-size:13.5px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--bone);color:#0B0B0C;box-shadow:none}
+.loglist{margin-top:10px;display:grid;gap:6px}
+.loglist div{display:flex;justify-content:space-between;font-size:13px;color:#C9C5BC}
+.orbm{width:30px;height:30px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb69c,#ff2439 38%,#7a0316 78%);box-shadow:0 0 18px rgba(229,30,42,.55);animation:ambOrb 5s ease-in-out infinite}
+@keyframes ambOrb{50%{transform:scale(.88);box-shadow:0 0 8px rgba(229,30,42,.35)}}
+.obBar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px;padding:14px 16px;border-radius:20px;background:#151517;box-shadow:inset 0 0 0 1px rgba(229,30,42,.25)}
+.mini{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 0;border-top:1px solid rgba(247,244,239,.07)}
+.mini:first-of-type{border-top:0}
+.mini b{font-weight:600;font-size:14px;display:block}
+.mini span.t{flex:1;min-width:0}
+.mini small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.ch{color:var(--dim);font-size:18px}
+/* tab bar */
+nav.tabs{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(247,244,239,.08);background:rgba(9,10,10,.96)}
+nav.tabs button{min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;color:var(--dim);font-weight:500}
+nav.tabs button i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6}
+nav.tabs button[aria-selected=true]{color:var(--bone)}
+nav.tabs button[aria-selected=true] i{background:var(--red);opacity:1}
+/* sheets & full screens */
+.scrim{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:flex-end}
+.scrim.on{display:flex}
+.sheet{width:100%;max-height:88%;overflow-y:auto;overflow-x:hidden;background:#111212;border-radius:26px 26px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));animation:su .3s var(--ease)}
+@keyframes su{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.grab{width:40px;height:4px;border-radius:4px;background:#3a3a3a;margin:0 auto 14px}
+.mom{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;border-radius:18px;margin-top:8px;box-shadow:inset 0 0 0 1px rgba(247,244,239,.1)}
+.mom[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--bone)}
+.mom .ph{width:64px;height:64px;flex:none;border-radius:14px;background:#222 center/cover}
+.full{position:absolute;inset:0;z-index:50;display:none;flex-direction:column;background:var(--ink);overflow:hidden}
+.full.on{display:flex}
+.fTop{flex:none;display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 6px}
+.fBody{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 18px 18px;display:flex;flex-direction:column}
+.fFoot{flex:none;padding:10px 18px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:6px}
+.x{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(247,244,239,.2);font-size:18px;flex:none}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dots i{width:22px;height:4px;border-radius:4px;background:#2a2a2a;transition:background .3s}
+.dots i.on{background:var(--bone)}.dots i.cur{background:var(--red)}
+.dur{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.dur button{min-height:96px;border-radius:20px;box-shadow:inset 0 0 0 1px rgba(247,244,239,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.dur button b{font-size:30px;font-weight:600;letter-spacing:-.02em}
+.dur button small{font-size:11.5px;color:var(--muted)}
+.dur button[aria-pressed=true]{background:var(--bone);color:#0B0B0C}
+.dur button[aria-pressed=true] small{color:#4a4842}
+.steps{margin-top:16px;display:grid;gap:8px}
+.step{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:var(--panel);min-width:0}
+.step .n{width:28px;height:28px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 11px 'IBM Plex Mono',monospace;box-shadow:inset 0 0 0 1px rgba(247,244,239,.25)}
+.step.off{opacity:.4}
+.step .tt{min-width:0}
+.step b{display:block;font-size:15px}
+.step small{display:block;color:var(--muted);font-size:13px;line-height:1.4;margin-top:2px}
+.lockw{font-weight:700;letter-spacing:.04em;color:var(--red)}
+/* breathing orb */
+.orbStage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;gap:24px}
+.bigOrb{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#FFC9C4 0%,#F0525A 32%,#E51E2A 62%,#5C0A0E 100%);box-shadow:0 0 80px rgba(229,30,42,.4),inset -18px -22px 40px rgba(70,5,8,.35);transform:scale(.72)}
+.bigOrb.run{animation:breathe 10s ease-in-out infinite}
+@keyframes breathe{0%{transform:scale(.72)}40%{transform:scale(1.08)}50%{transform:scale(1.08)}100%{transform:scale(.72)}}
+.brLbl{font-size:22px;font-weight:500;letter-spacing:-.01em;min-height:28px}
+.big{font-size:56px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.lockBig{font-size:46px;font-weight:800;letter-spacing:.02em;color:var(--red);line-height:1}
+.toast{position:absolute;left:14px;right:14px;top:calc(58px + env(safe-area-inset-top,0px));z-index:80;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:#1E1E1D;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:13.5px;opacity:0;transform:translateY(-10px);pointer-events:none;transition:all .25s var(--ease)}
+.toast.on{opacity:1;transform:none;pointer-events:auto}
+.toast span{flex:1;min-width:0}
+.toast button{font-weight:600;color:#FF8A90;min-height:34px;padding:0 6px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center}
+.week div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.week i{width:100%;max-width:34px;aspect-ratio:1;border-radius:50%;background:#1d1d1c;box-shadow:inset 0 0 0 1px rgba(247,244,239,.1)}
+.week i.d{background:var(--bone)}.week i.today{box-shadow:inset 0 0 0 2px var(--red)}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat div{background:#171716;border-radius:14px;padding:12px 8px;text-align:center}
+.stat b{display:block;font-size:22px;font-weight:600}
+.stat small{font-size:11px;color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:90px;margin-top:14px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);min-width:0}
+.bars span{width:100%;border-radius:8px 8px 3px 3px;background:#3A3936}
+.bars span.hi{background:var(--bone)}
+.circ{display:flex;gap:-6px}
+.circ .av{margin-right:-8px;width:40px;height:40px;box-shadow:0 0 0 2px var(--panel)}
+.skin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.skin figure{border-radius:14px;overflow:hidden;background:#1a1a1a;aspect-ratio:3/4;position:relative}
+.skin img{width:100%;height:100%;object-fit:cover}
+.skin figcaption{position:absolute;left:8px;bottom:8px;padding:4px 8px;border-radius:999px;background:rgba(9,10,10,.6);font:600 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em}
+.scanBox{margin-top:12px;border-radius:18px;aspect-ratio:16/10;background:#151517 center/cover;position:relative;overflow:hidden}
+.scanBox::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--red);box-shadow:0 0 18px var(--red);animation:scan 2.4s ease-in-out infinite}
+@keyframes scan{50%{top:calc(100% - 2px)}}
+.scanBox .lbl{position:absolute;left:12px;right:12px;bottom:12px;padding:10px 12px;border-radius:12px;background:rgba(9,10,10,.72);backdrop-filter:blur(8px);font-size:13px}
+.bubble{padding:12px 14px;border-radius:18px;font-size:14.5px;line-height:1.45;margin-top:10px;max-width:92%}
+.bubble.me{margin-left:auto;background:#22211F}
+.bubble.ai{background:#151517;box-shadow:inset 0 0 0 1px rgba(229,30,42,.25)}
+.diff{margin-top:10px;display:grid;gap:6px;font-size:13.5px}
+.diff div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#1a1a19}
+.diff s{color:var(--dim)}
+.inp{display:flex;gap:8px;margin-top:12px}
+.inp input{flex:1;min-width:0;min-height:46px;border-radius:999px;border:0;background:#1B1B1A;padding:0 16px;font-size:15px;outline:none;box-shadow:inset 0 0 0 1px rgba(247,244,239,.12)}
+.sw{position:relative;width:48px;height:28px;border-radius:999px;background:#333;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked=true]{background:var(--red)}.sw[aria-checked=true]::after{transform:translateX(20px)}
+.fb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.fb button{min-height:78px;border-radius:18px;box-shadow:inset 0 0 0 1px rgba(247,244,239,.16);font-size:13.5px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.fb button span{font-size:22px}
+.fb button[aria-pressed=true]{background:var(--bone);color:#0B0B0C}
+.pill{display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(217,190,134,.14);color:#D9BE86}
+.disc{text-align:center;margin:18px 0 4px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <header class="top">
+  <button class="back" id="backOrig" aria-label="Back to the original prototype">‹ Original</button>
+  <span class="mono tag">Preview · sample data</span>
+  <span class="av" style="background-image:url('w/me_sample.jpg')" aria-label="Signed in (simulated)"></span>
+ </header>
+ <main id="main">
+  <!-- HOME -->
+  <section class="tabp on" data-tab="home">
+   <div class="hero" id="hero">
+    <span class="mono smp">Sample</span>
+    <button class="chg" data-open="moment">Change Moment</button>
+    <div class="ey" id="hEy" style="color:#E8E3DA">Next Moment · in 10 min</div>
+    <div class="h1" id="hTitle" style="margin-top:8px">Investor presentation</div>
+    <p class="sub" id="hSub" style="margin-top:6px">Conference Room B · 10:30 AM</p>
+   </div>
+   <div style="margin-top:14px"><button class="btn red" id="prepBtn" style="min-height:60px;font-size:17px">Prepare Me</button></div>
+   <p class="note" id="prepHint" style="text-align:center;margin-top:8px">Pause, hydrate, LOCK-IN, perform. As short as 1 minute.</p>
+
+   <div class="card">
+    <div class="row"><span class="ey">Forecast · next hour</span><span class="mono pill" style="margin-left:auto">Sample</span></div>
+    <div class="h3" id="fcT" style="margin-top:10px;line-height:1.35">You’re a little behind your usual water pace before presentations.</div>
+    <button class="lnk" id="whyBtn" aria-expanded="false" style="margin-top:6px;padding-left:0">Why?</button>
+    <div class="why" id="why"><p class="note">Sample reasons the forecast uses:</p><ul class="note" id="whyList"></ul><p class="note" style="margin-top:8px">A planning nudge from your own patterns. Not medical advice.</p></div>
+   </div>
+
+   <div class="card">
+    <div class="row"><span class="ey">Water today</span><span class="mono" id="wTot" style="margin-left:auto;color:var(--bone)">40 / 80 oz</span></div>
+    <div class="bar"><i id="wBar"></i></div>
+    <div class="chips"><button class="chip" data-w="8">+ 8 oz</button><button class="chip" data-w="12">+ 12 oz</button><button class="chip" data-w="16">+ 16 oz</button></div>
+    <div class="loglist" id="wLog"></div>
+   </div>
+
+   <button class="obBar" data-open="ob"><span class="orbm" aria-hidden="true"></span><span style="flex:1;min-width:0"><span class="ey" style="color:#E8E3DA">One Breath</span><span style="display:block;font-size:14.5px;margin-top:3px">Ask to change your plan</span></span><span class="ch">›</span></button>
+
+   <div class="card" style="padding:6px 16px">
+    <button class="mini" data-tabgo="insights"><span class="orbm" style="width:10px;height:10px;animation:none;box-shadow:none"></span><span class="t"><b>Your patterns</b><small>Pauses before presentations · sample</small></span><span class="ch">›</span></button>
+    <button class="mini" data-tabgo="replay"><span class="orbm" style="width:10px;height:10px;animation:none;box-shadow:none;background:#F7F4EF"></span><span class="t"><b>Weekly Replay</b><small id="miniReplay">3 of 5 sessions done this week</small></span><span class="ch">›</span></button>
+   </div>
+   <p class="note disc">Preview with sample data. Nothing is saved or sent.</p>
+  </section>
+
+  <!-- INSIGHTS -->
+  <section class="tabp" data-tab="insights">
+   <div class="h2" style="margin-top:6px">Insights</div><p class="note" style="margin-top:4px">Optional. All sample data.</p>
+   <div class="card">
+    <span class="ey">Personal pattern</span>
+    <div class="h3" style="margin-top:8px;line-height:1.35">Your presentations rated better on days you paused first.</div>
+    <div class="bars"><div><span style="height:38px"></span>No pause</div><div><span class="hi" style="height:72px"></span>With pause</div><div><span style="height:46px"></span>1 min</div><div><span class="hi" style="height:66px"></span>5 min</div></div>
+    <p class="note" style="margin-top:8px">Your own ratings after 9 sample sessions. Patterns, not proof.</p>
+   </div>
+   <div class="card">
+    <div class="row"><span class="ey">Experiment · 2 weeks</span><span class="mono pill" style="margin-left:auto" id="expS">Not joined</span></div>
+    <div class="h3" style="margin-top:8px">1-minute vs 5-minute prep before workouts</div>
+    <p class="note" style="margin-top:4px">Alternate days, rate each session. You can stop anytime.</p>
+    <div class="bar"><i id="expBar" style="width:0%"></i></div>
+    <div style="margin-top:12px"><button class="btn ghost sm" id="expBtn">Join experiment</button></div>
+   </div>
+   <div class="card">
+    <div class="row"><span class="ey">Travel adjustment</span><button class="sw" role="switch" aria-checked="true" id="travSw" aria-label="Travel adjustment" style="margin-left:auto"></button></div>
+    <div class="h3" style="margin-top:8px">Flight JFK → MIA · tomorrow 7:40 AM</div>
+    <p class="note" style="margin-top:4px" id="travTx">On: Prepare Me adds an extra water step for cabin air and moves your pause to the gate.</p>
+   </div>
+  </section>
+
+  <!-- CIRCLE -->
+  <section class="tabp" data-tab="circle">
+   <div class="h2" style="margin-top:6px">Circle</div><p class="note" style="margin-top:4px">Private. Only people you invite. Sample.</p>
+   <div class="card">
+    <div class="row"><div class="circ"><span class="av" style="background-image:url('w/av_an.jpg')"></span><span class="av" style="background-image:url('w/av_bb.jpg')"></span><span class="av" style="background-image:url('w/av_dv.jpg')"></span></div><span class="mono" style="margin-left:auto">Founders · 4</span></div>
+    <p class="sub" style="margin-top:12px">Circle sees only what you share: <b>completed sessions</b>. Never your notes, water or scans.</p>
+    <div class="loglist" style="margin-top:12px"><div><span>Ana · Prepared for a pitch</span><span>2h</span></div><div><span>Dev · Workout, 5 min</span><span>5h</span></div><div><span id="circMe">You · nothing shared yet</span><span id="circMeT"></span></div></div>
+    <div class="chips"><button class="chip" data-circ="nudge">Send a nudge</button><button class="chip" data-circ="cheer">Cheer Ana</button></div>
+   </div>
+   <div class="card"><div class="row"><span class="h3">Share my completions</span><button class="sw" role="switch" aria-checked="true" id="shareSw" aria-label="Share completions" style="margin-left:auto"></button></div><p class="note" style="margin-top:6px">Turn off anytime. Preview only, nothing is sent.</p></div>
+  </section>
+
+  <!-- SCAN -->
+  <section class="tabp" data-tab="scan">
+   <div class="h2" style="margin-top:6px">Scan</div><p class="note" style="margin-top:4px">Optional. Sample results only, camera not used.</p>
+   <div class="card">
+    <span class="ey">HydroScan · sample</span>
+    <div class="scanBox" style="background-image:url('hydro/img/aforce-watermelon.webp')"><div class="lbl"><b>AFORCE Watermelon · 16 oz</b><br><span class="note">Sample read of a bottle label</span></div></div>
+    <div class="row" style="margin-top:12px;gap:8px"><button class="btn sm" id="scanLog">Log 16 oz</button><button class="btn text" id="scanSkip">Don’t log</button></div>
+   </div>
+   <div class="card">
+    <span class="ey">Skin observations · sample</span>
+    <div class="skin"><figure><img src="hydro/skin/img/earlier.webp" alt="Sample earlier photo"><figcaption>3 WEEKS AGO</figcaption></figure><figure><img src="hydro/skin/img/today.webp" alt="Sample photo today"><figcaption>TODAY</figcaption></figure></div>
+    <p class="sub" style="margin-top:12px">Observation: less surface shine in today’s sample photo, similar lighting.</p>
+    <p class="note" style="margin-top:6px">Compared only with yourself. An observation, not a diagnosis. Ask a dermatologist about any concern.</p>
+   </div>
+  </section>
+
+  <!-- REPLAY -->
+  <section class="tabp" data-tab="replay">
+   <div class="h2" style="margin-top:6px">Weekly Replay</div><p class="note" style="margin-top:4px">Dec 14 – 20 · sample week plus what you do here</p>
+   <div class="card">
+    <div class="h3" id="rpHead">3 of 5 planned sessions done</div>
+    <div class="week" id="week"></div>
+    <div class="stat"><div><b id="stDone">3</b><small>Sessions</small></div><div><b id="stMin">13</b><small>Minutes</small></div><div><b id="stFeel">2</b><small>Felt sharper</small></div></div>
+   </div>
+   <div class="card"><span class="ey">Sessions</span><div class="loglist" id="rpList"></div></div>
+   <div class="card"><span class="ey">Remembered preferences</span><div class="loglist" id="prefList"></div></div>
+  </section>
+ </main>
+ <nav class="tabs" role="tablist" aria-label="Preview tabs">
+  <button role="tab" aria-selected="true" data-tab="home"><i></i>Home</button>
+  <button role="tab" aria-selected="false" data-tab="insights"><i></i>Insights</button>
+  <button role="tab" aria-selected="false" data-tab="circle"><i></i>Circle</button>
+  <button role="tab" aria-selected="false" data-tab="scan"><i></i>Scan</button>
+  <button role="tab" aria-selected="false" data-tab="replay"><i></i>Replay</button>
+ </nav>
+
+ <!-- Moment picker -->
+ <div class="scrim" id="momSheet"><div class="sheet" role="dialog" aria-label="Change Moment"><div class="grab"></div><div class="h2">What’s next?</div><p class="note" style="margin-top:4px">Pick a sample Moment. Prepare Me tailors to it.</p><div id="momList"></div><button class="btn text" data-close style="margin-top:8px">Close</button></div></div>
+
+ <!-- One Breath sheet -->
+ <div class="scrim" id="obSheet"><div class="sheet" role="dialog" aria-label="One Breath"><div class="grab"></div>
+  <div class="row"><span class="orbm"></span><span class="ey" style="color:#E8E3DA">One Breath · plan changes need your OK</span></div>
+  <div id="obChat"></div>
+  <div class="chips" id="obChips"></div>
+  <form class="inp" id="obForm"><input id="obIn" placeholder="Ask One Breath…" autocomplete="off" aria-label="Ask One Breath"><button class="btn sm" type="submit">Send</button></form>
+  <button class="btn text" data-close style="margin-top:6px">Close</button>
+ </div></div>
+
+ <!-- Prepare Me -->
+ <div class="full" id="pm" role="dialog" aria-label="Prepare Me">
+  <div class="fTop"><button class="x" id="pmX" aria-label="Exit Prepare Me">×</button><span class="mono" id="pmLbl" style="color:var(--muted)">Prepare Me</span><div class="dots" id="pmDots"><i></i><i></i><i></i><i></i></div></div>
+  <div class="fBody" id="pmBody"></div>
+  <div class="fFoot" id="pmFoot"></div>
+ </div>
+
+ <div class="toast" id="toast" role="status" aria-live="polite"><span></span><button hidden>Undo</button></div>
+</div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const EMBED=location.hash.includes('embed')||window.parent!==window;
+/* ---------- sample data ---------- */
+const MOM={
+ presentation:{t:'Investor presentation',when:'in 10 min',where:'Conference Room B · 10:30 AM',img:'w/presentation.jpg',
+  fc:'You’re a little behind your usual water pace before presentations.',
+  why:['Sample: 16 oz behind your usual pace for this time of day','Three back-to-back meetings this morning (sample calendar)','Your ratings were higher after a pause first (4 of 5 sample presentations)'],
+  goals:['Open slow','Land the ask','Own the silence'],oz:{1:4,5:8,15:12}},
+ workout:{t:'Strength workout',when:'in 45 min',where:'Equinox · Legs · 6:30 PM',img:'w/gym.jpg',
+  fc:'Warm afternoon and a light water morning. Start sipping now.',
+  why:['Sample: 24 oz logged so far today','Indoor gym, sample forecast 74°F outside','You skipped prep before your last two lifts and rated them lower'],
+  goals:['Clean first set','Steady tempo','Finish strong'],oz:{1:6,5:12,15:16}},
+ flight:{t:'Flight to Miami',when:'in 2 h',where:'JFK Terminal 4 · Gate B32',img:'w/travel.jpg',
+  fc:'Cabin air is dry. Front-load water before boarding.',
+  why:['Sample: 3 h flight, cabin air is usually dry','You land 30 min before a dinner meeting (sample)','Travel adjustment is on in Insights'],
+  goals:['Arrive rested','Settle quickly','One task in flight'],oz:{1:8,5:12,15:16}}
+};
+const S={mom:'presentation',dur:5,water:40,log:[{oz:12,t:'8:10 AM'},{oz:16,t:'9:02 AM'},{oz:12,t:'9:40 AM'}],
+ cfg:{hydrate:true,extraBreath:false},step:0,goal:'',drink:null,feel:null,
+ done:[{d:'Mon',m:'Workout',min:5,f:'Sharper'},{d:'Tue',m:'Presentation',min:5,f:'Sharper'},{d:'Thu',m:'Workout',min:1,f:'Same'}],
+ prefs:[{k:'Mornings: water reminder at 8 AM',s:'sample'}],exp:0,trav:true,share:true};
+/* ---------- toast with undo ---------- */
+let tT;function toast(msg,undo){const t=$('#toast');t.querySelector('span').textContent=msg;const b=t.querySelector('button');b.hidden=!undo;b.onclick=()=>{undo&&undo();t.classList.remove('on')};t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),undo?5000:2600)}
+const now=()=>{const d=new Date();let h=d.getHours(),m=d.getMinutes();const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap};
+/* ---------- tabs ---------- */
+function tab(n){$$('.tabp').forEach(p=>p.classList.toggle('on',p.dataset.tab===n));$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===n));$('#main').scrollTop=0;if(n==='replay')drawReplay()}
+$$('nav.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+document.addEventListener('click',e=>{const g=e.target.closest('[data-tabgo]');if(g)tab(g.dataset.tabgo)});
+/* ---------- home ---------- */
+function drawHome(){const m=MOM[S.mom];$('#hero').style.backgroundImage=`url('${m.img}')`;$('#hEy').textContent='Next Moment · '+m.when;$('#hTitle').textContent=m.t;$('#hSub').textContent=m.where;$('#fcT').textContent=m.fc;
+ $('#whyList').innerHTML=m.why.map(x=>`<li>${x}</li>`).join('')+(S.mom==='flight'&&!S.trav?'<li>Travel adjustment is off</li>':'');
+ $('#prepHint').textContent=`${S.dur} min plan ready · pause, ${S.cfg.hydrate?'hydrate, ':''}LOCK-IN, perform`}
+function drawWater(){$('#wTot').textContent=S.water+' / 80 oz';$('#wBar').style.width=Math.min(100,S.water/80*100)+'%';$('#wLog').innerHTML=S.log.slice().reverse().slice(0,4).map(l=>`<div><span>${l.oz} oz${l.src?' · '+l.src:''}</span><span>${l.t}</span></div>`).join('')}
+function addWater(oz,src){const e={oz,t:now(),src};S.log.push(e);S.water+=oz;drawWater();toast(`Logged ${oz} oz${src?' · '+src:''}`,()=>{const i=S.log.indexOf(e);if(i>-1){S.log.splice(i,1);S.water-=oz;drawWater();toast('Removed. Nothing logged.')}})}
+$$('[data-w]').forEach(b=>b.onclick=()=>addWater(+b.dataset.w));
+$('#whyBtn').onclick=()=>{const w=$('#why'),o=!w.classList.contains('on');w.classList.toggle('on',o);$('#whyBtn').setAttribute('aria-expanded',o);$('#whyBtn').textContent=o?'Hide why':'Why?'};
+/* ---------- sheets ---------- */
+function openSheet(id){$(id).classList.add('on')}function closeSheets(){$$('.scrim').forEach(s=>s.classList.remove('on'))}
+$$('.scrim').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets()}));
+document.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(!o)return;if(o.dataset.open==='moment'){drawMom();openSheet('#momSheet')}if(o.dataset.open==='ob'){obReset();openSheet('#obSheet')}});
+function drawMom(){$('#momList').innerHTML=Object.entries(MOM).map(([k,m])=>`<button class="mom" data-mom="${k}" aria-pressed="${k===S.mom}"><span class="ph" style="background-image:url('${m.img.replace('w/','w/t_')}')"></span><span style="min-width:0"><b style="display:block;font-size:15px">${m.t}</b><small class="note">${m.when} · ${m.where}</small></span></button>`).join('');
+ $$('#momList [data-mom]').forEach(b=>b.onclick=()=>{S.mom=b.dataset.mom;S.goal='';drawHome();closeSheets();toast('Moment changed · '+MOM[S.mom].t)})}
+/* ---------- One Breath: plan change needs confirmation ---------- */
+const OBCH=['Make it 1 minute and skip the drink','Add an extra breath round','Make it 15 minutes'];
+function obReset(){$('#obChat').innerHTML=`<div class="bubble ai">Your plan: <b>${MOM[S.mom].t}</b>, ${S.dur} min${S.cfg.hydrate?'':' (no drink step)'}. What should change?</div>`;$('#obChips').innerHTML=OBCH.map(c=>`<button class="chip" data-obc="${c}">${c}</button>`).join('');$$('[data-obc]').forEach(b=>b.onclick=()=>obAsk(b.dataset.obc))}
+function obParse(t){t=t.toLowerCase();const p={dur:S.dur,hydrate:S.cfg.hydrate,extraBreath:S.cfg.extraBreath};
+ const m=t.match(/\b(1|one|5|five|15|fifteen)\b\s*(min|minute)/);if(m)p.dur={one:1,five:5,fifteen:15}[m[1]]||+m[1];
+ if(/skip|no|without|drop/.test(t)&&/drink|water|hydrat/.test(t))p.hydrate=false;if(/add|keep|with/.test(t)&&/drink|water|hydrat/.test(t))p.hydrate=true;
+ if(/extra|another|more/.test(t)&&/breath/.test(t))p.extraBreath=true;return p}
+function obAsk(text){const c=$('#obChat');c.insertAdjacentHTML('beforeend',`<div class="bubble me">${text.replace(/</g,'&lt;')}</div>`);$('#obChips').innerHTML='';
+ const p=obParse(text),rows=[];if(p.dur!==S.dur)rows.push(['Length',`${S.dur} min`,`${p.dur} min`]);if(p.hydrate!==S.cfg.hydrate)rows.push(['Drink step',S.cfg.hydrate?'On':'Off',p.hydrate?'On':'Off']);if(p.extraBreath!==S.cfg.extraBreath)rows.push(['Breath rounds',S.cfg.extraBreath?'2':'1',p.extraBreath?'2':'1']);
+ setTimeout(()=>{if(!rows.length){c.insertAdjacentHTML('beforeend',`<div class="bubble ai">I couldn’t find a plan change in that. Try “make it 1 minute” or “skip the drink”.</div>`);obReset2();return}
+  c.insertAdjacentHTML('beforeend',`<div class="bubble ai">Here’s the change. Nothing moves until you confirm.<div class="diff">${rows.map(r=>`<div><span>${r[0]}</span><span><s>${r[1]}</s> → <b>${r[2]}</b></span></div>`).join('')}</div><div class="row" style="margin-top:12px;gap:8px"><button class="btn sm" id="obOk">Confirm change</button><button class="btn text" id="obNo">Keep current</button></div></div>`);
+  $('#obOk').onclick=()=>{S.dur=p.dur;S.cfg.hydrate=p.hydrate;S.cfg.extraBreath=p.extraBreath;drawHome();c.insertAdjacentHTML('beforeend',`<div class="bubble ai">Done. Plan updated because you confirmed.</div>`);$('#obOk').closest('.row').remove();toast('Plan updated · you confirmed');obReset2()};
+  $('#obNo').onclick=()=>{c.insertAdjacentHTML('beforeend',`<div class="bubble ai">Kept your current plan. Nothing changed.</div>`);$('#obNo').closest('.row').remove();obReset2()};
+  c.lastElementChild.scrollIntoView({block:'nearest'})},450)}
+function obReset2(){$('#obChips').innerHTML=OBCH.map(c=>`<button class="chip" data-obc="${c}">${c}</button>`).join('');$$('[data-obc]').forEach(b=>b.onclick=()=>obAsk(b.dataset.obc))}
+$('#obForm').onsubmit=e=>{e.preventDefault();const v=$('#obIn').value.trim();if(!v)return;$('#obIn').value='';obAsk(v)};
+/* ---------- Prepare Me journey ---------- */
+const PH=['pause','hydrate','lock','perform'];
+function plan(){const m=MOM[S.mom],d=S.dur,trav=S.mom==='flight'&&S.trav;const br={1:'3 slow breaths',5:'6 breaths, then a body scan',15:'2 minutes of slow breathing, then a body scan'}[d]+(S.cfg.extraBreath?' + an extra round':'');
+ return [{k:'pause',n:'Pause',s:br},{k:'hydrate',n:'Hydrate',s:S.cfg.hydrate?`${m.oz[d]+(trav?4:0)} oz water${trav?' · +4 oz for cabin air':''}`:'Off (you changed this in One Breath)',off:!S.cfg.hydrate},{k:'lock',n:'LOCK-IN',s:d===1?'Pick one goal':'Pick one goal and say it once out loud'},{k:'perform',n:'Perform',s:`Go to ${m.t.toLowerCase()}`}]}
+let pmBreathT;
+function pm(view){clearInterval(pmBreathT);const B=$('#pmBody'),F=$('#pmFoot'),m=MOM[S.mom],pl=plan();
+ const dots=i=>$$('#pmDots i').forEach((x,k)=>x.className=k<i?'on':k===i?'cur':'');
+ $('#pmDots').style.visibility=view==='run'?'visible':'hidden';
+ if(view==='time'){$('#pmLbl').textContent='Prepare Me · '+m.t;
+  B.innerHTML=`<div class="ey" style="margin-top:12px">${m.when} · sample</div><div class="h1" style="margin-top:10px">How much time do you have?</div><div class="dur">${[1,5,15].map(d=>`<button data-dur="${d}" aria-pressed="${d===S.dur}"><b>${d}</b><small>min</small></button>`).join('')}</div>
+  <div class="h3" style="margin-top:22px">Your routine</div><div class="steps">${pl.map((s,i)=>`<div class="step ${s.off?'off':''}"><span class="n">${i+1}</span><span class="tt"><b class="${s.k==='lock'?'lockw':''}">${s.n}</b><small>${s.s}</small></span></div>`).join('')}</div>
+  <p class="note" style="margin-top:12px">Tailored to ${m.t.toLowerCase()}${S.mom==='flight'&&S.trav?' with travel adjustment':''}. Change steps any time in One Breath.</p>`;
+  F.innerHTML=`<button class="btn red" id="pmGo">Start · ${S.dur} min</button>`;
+  $$('[data-dur]').forEach(b=>b.onclick=()=>{S.dur=+b.dataset.dur;drawHome();pm('time')});$('#pmGo').onclick=()=>{S.step=0;S.drink=null;pm('run')};return}
+ if(view==='run'){let i=S.step;while(pl[i]&&pl[i].off)i++;S.step=i;const s=pl[i];if(!s){pm('fb');return}dots(i);$('#pmLbl').textContent=`Step ${i+1} of 4 · ${s.n}`;
+  const nextLbl=i===3?'Finish':'Next';
+  if(s.k==='pause'){B.innerHTML=`<div class="orbStage"><div class="bigOrb run" aria-hidden="true"></div><div class="brLbl" id="brL">Breathe in…</div><p class="note" style="text-align:center">${s.s}. Follow the orb.</p></div>`;
+   let t=0;pmBreathT=setInterval(()=>{t=(t+1)%10;const l=$('#brL');if(l)l.textContent=t<4?'Breathe in…':t<5?'Hold':'Breathe out…'},1000)}
+  if(s.k==='hydrate'){B.innerHTML=`<div class="orbStage" style="gap:14px"><div class="ey">Hydrate</div><div class="big">${s.s.split(' ')[0]} oz</div><p class="sub" style="text-align:center">${s.s.replace(/^\d+ oz /,'')}</p>
+   <div class="card" style="width:100%"><span class="ey">Optional drink check</span><p class="sub" style="margin-top:6px">Did you drink it?</p><div class="chips"><button class="chip" data-dk="yes" aria-pressed="${S.drink==='yes'}">Yes, log it</button><button class="chip" data-dk="part" aria-pressed="${S.drink==='part'}">Some</button><button class="chip" data-dk="no" aria-pressed="${S.drink==='no'}">Not now</button></div></div></div>`;
+   $$('[data-dk]').forEach(b=>b.onclick=()=>{const was=S.drink;S.drink=b.dataset.dk;$$('[data-dk]').forEach(x=>x.setAttribute('aria-pressed',x===b));const oz=parseInt(s.s);if(S.drink==='yes'&&was!=='yes')addWater(oz,'Prepare Me');if(S.drink==='part'&&was!=='part')addWater(Math.round(oz/2),'Prepare Me')})}
+  if(s.k==='lock'){B.innerHTML=`<div class="orbStage" style="gap:16px"><div class="lockBig">LOCK-IN</div><p class="sub" style="text-align:center">One goal for ${m.t.toLowerCase()}.</p><div class="chips" style="justify-content:center">${m.goals.map(g=>`<button class="chip" data-goal="${g}" aria-pressed="${S.goal===g}">${g}</button>`).join('')}</div>
+   <form class="inp" id="gForm" style="width:100%"><input id="gIn" placeholder="Or write your own" value="${m.goals.includes(S.goal)?'':S.goal}" aria-label="Your goal"></form><p class="note" id="gSay" style="text-align:center;min-height:18px">${S.goal?`Say it once: “${S.goal}.”`:''}</p></div>`;
+   $$('[data-goal]').forEach(b=>b.onclick=()=>{S.goal=b.dataset.goal;$$('[data-goal]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#gIn').value='';$('#gSay').textContent=`Say it once: “${S.goal}.”`});
+   $('#gIn').oninput=e=>{S.goal=e.target.value.trim();$$('[data-goal]').forEach(x=>x.setAttribute('aria-pressed','false'));$('#gSay').textContent=S.goal?`Say it once: “${S.goal}.”`:''};$('#gForm').onsubmit=e=>e.preventDefault()}
+  if(s.k==='perform'){B.innerHTML=`<div class="orbStage" style="gap:14px;background:linear-gradient(180deg,rgba(9,10,10,.2),rgba(9,10,10,.95)),url('${m.img}') center/cover;border-radius:24px;padding:24px"><div class="ey" style="color:#E8E3DA">Perform</div><div class="h1" style="text-align:center">You’re set. Go.</div>${S.goal?`<p class="sub" style="text-align:center">Goal: <b>${S.goal}</b></p>`:''}<p class="note" style="text-align:center;color:#D8D3CA">${m.t} · ${m.when}</p></div>`}
+  F.innerHTML=`<button class="btn ${i===3?'red':''}" id="pmNext">${nextLbl}</button><button class="btn text" id="pmSkip">${i===3?'Back':'Skip this step'}</button>`;
+  $('#pmNext').onclick=()=>{S.step=i+1;pm(i===3?'fb':'run')};$('#pmSkip').onclick=()=>{if(i===3){S.step=2;pm('run');return}S.step=i+1;pm('run')};return}
+ if(view==='fb'){$('#pmLbl').textContent='Done · '+S.dur+' min';$$('#pmDots i').forEach(x=>x.className='on');
+  B.innerHTML=`<div class="ey" style="margin-top:16px">Prepare Me complete</div><div class="h1" style="margin-top:10px">How did that feel?</div><div class="fb">${[['Sharper','↑'],['Same','='],['Not for me','↓']].map(([f,ic])=>`<button data-fb="${f}" aria-pressed="${S.feel===f}"><span>${ic}</span>${f}</button>`).join('')}</div>
+  <div class="card" style="margin-top:18px"><div class="row"><span class="h3" style="flex:1;min-width:0">Remember ${S.dur} min${S.cfg.hydrate?'':', no drink'} for ${S.mom==='flight'?'flights':S.mom+'s'}?</span></div><p class="note" style="margin-top:4px">Optional. You can forget it any time in Replay.</p><div class="chips"><button class="chip" data-rm="yes">Remember</button><button class="chip" data-rm="no" aria-pressed="true">Don’t remember</button></div></div>`;
+  F.innerHTML=`<button class="btn" id="pmDone">See my Replay</button><button class="btn text" id="pmHome">Back to Home</button>`;
+  let rem=false;$$('[data-fb]').forEach(b=>b.onclick=()=>{S.feel=b.dataset.fb;$$('[data-fb]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $$('[data-rm]').forEach(b=>b.onclick=()=>{rem=b.dataset.rm==='yes';$$('[data-rm]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  const fin=to=>{const label={presentation:'Presentation',workout:'Workout',flight:'Flight'}[S.mom];S.done.push({d:'Sat',m:label,min:S.dur,f:S.feel||'No rating',now:true,goal:S.goal});
+   if(rem){const k=`${label}s: ${S.dur} min${S.cfg.hydrate?'':', no drink'}`;if(!S.prefs.some(p=>p.k===k))S.prefs.push({k})}
+   if(S.share){$('#circMe').textContent=`You · Prepared (${label.toLowerCase()})`;$('#circMeT').textContent='now'}
+   $('#pm').classList.remove('on');tab(to);toast(rem?'Session saved to Replay · preference remembered':'Session saved to Replay')};
+  $('#pmDone').onclick=()=>fin('replay');$('#pmHome').onclick=()=>fin('home')}
+}
+$('#prepBtn').onclick=()=>{$('#pm').classList.add('on');S.feel=null;pm('time')};
+$('#pmX').onclick=()=>{clearInterval(pmBreathT);$('#pm').classList.remove('on');toast('Prepare Me closed · nothing saved')};
+/* ---------- Replay ---------- */
+function drawReplay(){const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],done=S.done,planned=5+done.filter(x=>x.now).length;
+ $('#rpHead').textContent=`${done.length} of ${Math.max(planned,done.length)} planned sessions done`;
+ $('#week').innerHTML=days.map(d=>`<div><i class="${done.some(x=>x.d===d)?'d':''} ${d==='Sat'?'today':''}"></i>${d[0]}</div>`).join('');
+ $('#stDone').textContent=done.length;$('#stMin').textContent=done.reduce((a,b)=>a+b.min,0);$('#stFeel').textContent=done.filter(x=>x.f==='Sharper').length;
+ $('#rpList').innerHTML=done.slice().reverse().map(x=>`<div><span>${x.d} · ${x.m} · ${x.min} min${x.now?' <span class="pill mono">New</span>':''}</span><span>${x.f}</span></div>`).join('');
+ $('#prefList').innerHTML=S.prefs.length?S.prefs.map((p,i)=>`<div><span>${p.k}${p.s?' · sample':''}</span><button class="lnk" data-forget="${i}">Forget</button></div>`).join(''):'<div><span>Nothing remembered.</span></div>';
+ $$('[data-forget]').forEach(b=>b.onclick=()=>{const p=S.prefs.splice(+b.dataset.forget,1)[0];drawReplay();toast('Forgotten',()=>{S.prefs.push(p);drawReplay()})});
+ $('#miniReplay').textContent=`${done.length} of ${Math.max(planned,done.length)} sessions done this week`}
+/* ---------- Insights / Circle / Scan ---------- */
+$('#expBtn').onclick=()=>{S.exp=S.exp?0:1;$('#expS').textContent=S.exp?'Day 1 of 14':'Not joined';$('#expBar').style.width=S.exp?'7%':'0%';$('#expBtn').textContent=S.exp?'Leave experiment':'Join experiment';toast(S.exp?'Joined · sample experiment started':'Left the experiment')};
+$('#travSw').onclick=e=>{S.trav=!S.trav;e.currentTarget.setAttribute('aria-checked',S.trav);$('#travTx').textContent=S.trav?'On: Prepare Me adds an extra water step for cabin air and moves your pause to the gate.':'Off: Prepare Me uses your usual routine for flights.';drawHome()};
+$('#shareSw').onclick=e=>{S.share=!S.share;e.currentTarget.setAttribute('aria-checked',S.share);if(!S.share){$('#circMe').textContent='You · sharing off';$('#circMeT').textContent=''}toast(S.share?'Sharing completions with Circle':'Sharing off · Circle sees nothing new')};
+$$('[data-circ]').forEach(b=>b.onclick=()=>toast(b.dataset.circ==='nudge'?'Preview only · no nudge was sent':'Preview only · cheer not sent'));
+$('#scanLog').onclick=()=>addWater(16,'HydroScan');$('#scanSkip').onclick=()=>toast('Not logged');
+/* ---------- back to original ---------- */
+$('#backOrig').onclick=()=>{if(EMBED){try{parent.postMessage({af:1,type:'pm-close'},location.origin)}catch(e){}}else location.href='index.html'};
+drawHome();drawWater();drawReplay();
+})();
+</script>
+</body>
+</html>

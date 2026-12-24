@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFORCE OS · Guided tour</title>
+<meta name="claude:search" content="Hands-free guided tour of the AFORCE OS prototype that plays HydroScan, SkinIA Light Lab, Eyes, One Breath and Precision demos one after another with captions.">
+<style>
+:root{--red:#E51E2A;--ink:#090A0A;--bone:#F7F4EF;--faint:#8D8A84;--gold:#E6C47A;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050505;color:var(--bone);font:15px/1.45 Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.stage{min-height:100%;display:grid;place-items:center;padding:20px}
+.phone{position:relative;width:min(390px,100%);height:min(844px,calc(100vh - 40px));border-radius:46px;background:var(--ink);overflow:hidden;box-shadow:0 0 0 1.5px #262626,0 30px 80px rgba(0,0,0,.6)}
+body.emb .stage{padding:0}body.emb .phone{width:100%;height:100vh;border-radius:0;box-shadow:none}
+@media (max-width:440px){.stage{padding:0}.phone{width:100%;height:100vh;height:100svh;border-radius:0;box-shadow:none}}
+iframe{position:absolute;left:0;right:0;top:0;bottom:0;width:100%;height:100%;border:0;background:var(--ink)}
+.bar{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:20px;background:rgba(14,14,13,.94);box-shadow:inset 0 0 0 1px rgba(230,196,122,.35),0 10px 30px rgba(0,0,0,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.bar .t{flex:1;min-width:0}.bar b{display:block;font:600 10px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.bar span{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .pr{height:3px;border-radius:2px;background:#2A2926;margin-top:6px;overflow:hidden}.bar .pr i{display:block;height:100%;width:0;background:var(--bone)}
+.bar button{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px #33312D}
+.bar button.x{background:var(--bone);color:var(--ink);box-shadow:none}
+.start{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;padding:28px 22px 30px;background:radial-gradient(120% 70% at 50% 20%,#1a1817,#090A0A)}
+.start h1{font-size:34px;line-height:1.05;font-weight:650;letter-spacing:-.025em;margin-top:10px}
+.start ol{list-style:none;margin:18px 0 22px;counter-reset:n}.start li{counter-increment:n;display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #232322;font-size:14px;color:#C9C5BC}
+.start li::before{content:counter(n,decimal-leading-zero);font:600 11px/1.6 var(--mono);color:var(--faint)}
+.k{font:600 11px/1.3 var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
+.go{height:54px;border-radius:999px;background:var(--bone);color:var(--ink);font-weight:650;font-size:16px;width:100%}
+.lnk{min-height:44px;color:#B9B5AD;font-size:14px;width:100%;margin-top:6px}
+[hidden]{display:none!important}
+.nn{display:inline-flex;align-items:center;font-weight:300;line-height:1}.nn .b{display:inline-block;width:.4em;height:.07em;background:currentColor;margin:0 .06em}.nn .f{display:inline-block;transform:scaleX(-1)}
+</style>
+</head>
+<body>
+<script>if(/embed/.test(location.hash))document.body.classList.add('emb')</script>
+<div class="stage"><div class="phone">
+ <iframe id="fr" title="Demo" allow="camera; microphone" src="about:blank"></iframe>
+ <div class="start" id="start">
+  <span class="k"><b style="color:var(--red);font:500 15px/1 Inter,sans-serif;letter-spacing:0"><span class="nn" aria-label="AFORCE"><span>N</span><span class="b"></span><span class="f">N</span></span></b>&nbsp; Guided tour · about 6 minutes</span>
+  <h1>Ava's connected day, hands-free.</h1>
+  <ol id="list"></ol>
+  <button class="go" id="go">Play the tour</button>
+  <p style="font-size:12px;color:#8D8A84;margin-top:10px;text-align:center">Runs on a fresh sample record. Your own is set aside and put back when the tour ends.</p>
+  <button class="lnk" id="close">Close</button>
+ </div>
+ <div class="bar" id="bar" hidden><div class="t"><b id="bk"></b><span id="bt"></span><div class="pr"><i id="bp"></i></div></div><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button><button class="x" id="stop" aria-label="Stop the tour">■</button></div>
+</div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const E=document.body.classList.contains('emb')?'embed&':'';
+const STEPS=[
+ ['Ava · 1–4','Adds a lab report, fixes a unit, confirms it',`hydro/precision/index.html#${E}auto=add`,36],
+ ['Ava · 5–6','Scans a Gatorade with her lab context',`hydro/index.html#${E}scenario=L`,21],
+ ['Ava · 7','Scans collagen, confirms her routine',`hydro/index.html#${E}scenario=C`,19],
+ ['Ava · 8','Compares SkinIA check-ins',`hydro/lab/index.html#${E}demo=evo`,24],
+ ['Ava · 9','Eye Check, Eye Reset, Evolution, Foresight',`hydro/lab/index.html#${E}demo=eyes`,64],
+ ['Ava · 10','Asks One Breath about labs, drinks and her run',`hydro/lab/index.html#${E}demo=breath`,56],
+ ['Ava · 11–12','Revokes lab access, deletes it, verifies',`hydro/precision/index.html#${E}auto=end`,24],
+ ['HydroScan','Same drink, four moments',`hydro/index.html#${E}scenario=A`,24],
+ ['HydroScan','A full day of caffeine, added up',`hydro/index.html#${E}scenario=B`,19],
+ ['HydroScan','Mixed drinks: water counted once',`hydro/index.html#${E}scenario=E`,18],
+ ['HydroScan','Side by side, same rules for every brand',`hydro/index.html#${E}scenario=D`,13],
+ ['SkinIA Light Lab','Screen-light capture and optical maps',`hydro/lab/index.html#${E}demo=maps`,28]];
+$('#list').innerHTML=STEPS.map(s=>`<li><span><b style="color:#F7F4EF;font-weight:600">${s[0]}</b> · ${s[1]}</span></li>`).join('');
+let i=-1,T=0,t0=0,raf=0;
+function show(n){i=n;clearTimeout(T);cancelAnimationFrame(raf);if(i<0)i=0;if(i>=STEPS.length){end();return}
+ const s=STEPS[i];
+ $('#fr').src=s[2].replace('#','?r='+Date.now().toString(36)+'#');/* a fresh query forces a real reload; a hash-only change would not restart the demo */$('#bk').textContent=`${i+1} of ${STEPS.length} · ${s[0]}`;$('#bt').textContent=s[1];
+ t0=performance.now();const dur=s[3]*1000;const tick=n=>{const p=Math.min(1,(n-t0)/dur);$('#bp').style.width=p*100+'%';if(p<1)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
+ T=setTimeout(()=>show(i+1),dur)}
+/* the tour runs on a clean record; the member's own record is set aside first and put back when the tour ends */
+const BK='aforce.core.v1.beforeTour';
+const MINE=k=>/^aforce\./.test(k)&&k!==BK&&!/\.tour$/.test(k);
+function snapshot(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(MINE(k))o[k]=localStorage.getItem(k)}return o}
+/* the tour plays on its own clean record; every one of the member's own keys is set aside first and put back exactly when the tour ends, closes, the page is left, or after a crash on the next visit */
+function restore(){try{const b=localStorage.getItem(BK);if(b==null)return;const t=localStorage.getItem('aforce.core.v1');if(t!=null)localStorage.setItem('aforce.core.v1.tour',t);
+ const keep=JSON.parse(b);Object.keys(snapshot()).forEach(k=>localStorage.removeItem(k));Object.entries(keep).forEach(([k,v])=>localStorage.setItem(k,v));localStorage.removeItem(BK)}catch(e){}}
+restore();
+addEventListener('pagehide',restore);
+function end(){clearTimeout(T);cancelAnimationFrame(raf);restore();$('#bar').hidden=true;$('#fr').src='about:blank';$('#start').hidden=false;$('#go').textContent='Play it again'}
+$('#go').onclick=()=>{try{if(localStorage.getItem(BK)==null)localStorage.setItem(BK,JSON.stringify(snapshot()));Object.keys(snapshot()).forEach(k=>localStorage.removeItem(k))}catch(e){}$('#start').hidden=true;$('#bar').hidden=false;show(0)};
+$('#next').onclick=()=>show(i+1);$('#prev').onclick=()=>show(i-1);$('#stop').onclick=end;
+$('#close').onclick=()=>{restore();try{parent!==window&&parent.postMessage({af:1,type:'tour-close'},location.origin)}catch(e){}if(parent===window)history.back()};
+/* an inner demo can finish early */
+addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data;if(d&&d.af===1&&d.type==='demo-done'&&e.source===$('#fr').contentWindow){clearTimeout(T);T=setTimeout(()=>show(i+1),1500)}});
+if(/[?&#]play\b/.test(location.hash))setTimeout(()=>$('#go').click(),300);
+}
+</script>
+</body>
+</html>
