@@ -63,6 +63,8 @@ export interface EffectResults {
   done: ReadonlySet<string>;
   failed: ReadonlySet<string>;
   queued?: ReadonlySet<string>;
+  /** Failed with no answer from the owner, so it may or may not have saved. */
+  unsure?: ReadonlySet<string>;
 }
 
 /** The key for one attempt at an effect: the turn it came from, and its id. */
@@ -87,9 +89,14 @@ const WRITE_STEP: Partial<Record<OneBreathEffect['kind'], { label: string; savin
   undo_drink: { label: 'Removed', saving: 'Removing', failed: 'Still logged' },
 };
 
+/** A write whose owner never answered. Not "Logged", and not "Not logged" either. */
+const UNSURE_LABEL = 'Not confirmed';
+
 /** What a step says once its owner has answered. */
-function stepText(effect: OneBreathEffect, state: 'done' | 'failed' | 'saving'): string {
+function stepText(effect: OneBreathEffect, state: 'done' | 'failed' | 'saving', unsure = false): string {
   const what = effectText(effect);
+  // No answer came back: "Nothing was saved" would be a guess.
+  if (state === 'failed' && unsure && effect.kind === 'log_drink') return `That didn’t go through. ${what} It may not have saved.`;
   if (effect.kind === 'undo_moment') return state === 'done' ? 'Your plan is waiting.' : state === 'failed' ? 'That didn’t go through. Your plan is still sealed.' : '';
   if (effect.kind === 'undo_drink') return state === 'done' ? 'Removed from today.' : state === 'failed' ? 'That didn\u2019t go through. It is still in your log.' : '';
   if (effect.kind === 'lock_in') return state === 'failed' ? 'That didn’t go through. Nothing changed.' : '';
@@ -149,6 +156,7 @@ export function conversationView(entries: readonly ConversationEntry[], results:
       const words = WRITE_STEP[effect.kind]!;
       const k = effectKey(i, effect.id);
       const state = results.done.has(k) ? 'done' : results.failed.has(k) ? 'failed' : 'saving';
+      const unsure = state === 'failed' && effect.kind === 'log_drink' && !!results.unsure?.has(k);
       step += 1;
       const by = input.kind === 'say' ? `By you · ${input.via}` : 'By you';
       items.push({
@@ -156,9 +164,9 @@ export function conversationView(entries: readonly ConversationEntry[], results:
         key: `${key}-${effect.id}`,
         line: {
           n: step,
-          label: results.queued?.has(k) ? 'Saved on device' : state === 'done' ? words.label : state === 'failed' ? words.failed : words.saving,
+          label: results.queued?.has(k) ? 'Saved on device' : state === 'done' ? words.label : unsure ? UNSURE_LABEL : state === 'failed' ? words.failed : words.saving,
           note: by,
-          text: results.queued?.has(k) ? `Waiting to sync when you reconnect. ${effectText(effect)}` : stepText(effect, state),
+          text: results.queued?.has(k) ? `Waiting to sync when you reconnect. ${effectText(effect)}` : stepText(effect, state, unsure),
           // What the hydration rules say about credit, repeated only once the log is real.
           ...(state === 'done' && effect.kind === 'log_drink' && creditNote(reply.text, effect) ? { detail: creditNote(reply.text, effect) } : {}),
           tone: state === 'done' ? 'accent' : 'waiting',

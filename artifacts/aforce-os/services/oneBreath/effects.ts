@@ -24,6 +24,7 @@ import type { Moment, MomentPreparation, MomentType } from "@/types/moments";
 import { drinkRoute } from "@/utils/hydration/drinkRoute";
 import { evaluateMomentSafety } from "@/utils/intelligence/decisionGuard";
 import type { OneBreathEffect, PlanDraft } from "@/utils/oneBreath/session";
+import { isDefinitiveRejection } from "@/services/drinkLogIdempotency";
 
 export type Command = { id: string; action: string };
 
@@ -161,6 +162,17 @@ export function saveReplay(
   return owners.commitMoment({ ...saved, preparation: { ...saved.preparation, ...answer, transactionId: transaction() } }, saved);
 }
 
+/**
+ * The owner never answered, so whether the write landed is not known. The
+ * screen must not say "Logged", and must not say "Nothing was saved" either.
+ */
+export class OutcomeUnknownError extends Error {
+  constructor() {
+    super("No answer.");
+    this.name = "OutcomeUnknownError";
+  }
+}
+
 /** One drink, down the rail its kind belongs to. Only plain water can move HydroState. */
 export async function logDrink(owners: OneBreathOwners, effect: Extract<OneBreathEffect, { kind: "log_drink" }>): Promise<string | undefined> {
   const name = effect.name ?? "";
@@ -178,6 +190,10 @@ export async function logDrink(owners: OneBreathOwners, effect: Extract<OneBreat
     displayName: `${known ? formatDrinkDisplayName({ categoryId: route.categoryId as DrinkCategoryId, name }) : name || "Drink"} · ${effect.oz} oz`,
     ozAmount: route.oz,
     entrySource: "manual",
+  }).catch((err: unknown) => {
+    // The drink log is on the server. A refusal means nothing was saved; no
+    // answer at all (no connection, a timeout, a 5xx) means nobody can say.
+    throw isDefinitiveRejection(err) ? err : new OutcomeUnknownError();
   });
   // The drink log's own id for this entry, so Undo removes exactly this one.
   const id = (saved as { id?: unknown } | null | undefined)?.id;

@@ -15,7 +15,7 @@ import { interpretByRules } from '@/services/oneBreath/rulesInterpreter';
 import type { Moment } from '@/types/moments';
 import { lockInWindow } from './lockInWindow';
 import { dayLabel, timeLabel } from './planTurn';
-import { emptyOneBreathState, ONE_BREATH_LINES, oneBreathTurn, screenNamed, type OneBreathContext } from './session';
+import { emptyOneBreathState, ONE_BREATH_LINES, ONE_BREATH_ON_DEVICE, oneBreathTurn, screenNamed, type OneBreathContext } from './session';
 
 export type ScreenAnswer =
   /** A line to show in place. */
@@ -94,8 +94,7 @@ export function screenAnswer(
       social: args.social,
       momentInWindow: false,
       learningOn: false,
-      interpreterReachable: true,
-      networkUp: true,
+      ...ONE_BREATH_ON_DEVICE,
       upcoming: upcomingForOneBreath(args.moments, args.nowMs),
     });
     return { kind: 'text', request: 'upcoming', text: turn.reply.text };

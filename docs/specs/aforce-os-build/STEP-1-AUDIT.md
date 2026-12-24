@@ -68,7 +68,7 @@ Confidence: **V** = verified by reading the code. **G** = part of the row is a g
 | F-L16 | On, five languages flagged | The five flagged locale files are English copies, and a flag flip does not add them to the selector. Six languages are live. Quiet hours are fixed constants | `spec_language_*` false | Real | `profileV71.render.test.tsx` | UPGRADE | V flags. G: no Quiet-hours setting, by search |
 | F-L17 | Missing | Confirmed | n/a | n/a | none | UPGRADE (inventory lists it for beta) | V by search |
 | F-L18 | Missing | Confirmed. "Prepare My Day" is a different screen | n/a | n/a | none | DEFER, Founder choice | V by search |
-| F-L19 | Partial | Weaker than it reads. The conversation screen hardcodes `interpreterReachable: true` and `networkUp: true`, so the offline branch CB10 tests cannot fire there. No "too noisy" copy | As F-L4 | Real | CB10, `session.test.ts` | UPGRADE | V |
+| F-L19 | Partial | Corrected 24 Dec: the conversation understands words with on-device rules (no model, no network), so `interpreterReachable: true` is accurate and CB10's branch has nothing to fire on until a model is added. The offline risk is in saves: a seal is stored on the phone, water is queued or refused, and other drinks go to the server. No "too noisy" copy | As F-L4 | Real | CB10, `session.test.ts` | UPGRADE | V |
 | F-L20 | Partial | `useFoldableState` has no consumers. `useReducedMotion` is used in 21 files | None | n/a | `a11yContrastAndTargets.test.ts` | UPGRADE | V |
 
 ### Wave 3. Hydration and scanning
@@ -207,7 +207,7 @@ Sub-parts that sit inside an existing ID but are not written in it: the One Brea
 
 1. **This branch, docs only.** The package, this audit and the inventory update.
 2. **F-H1, PR 1.** The hydration target engine and its tests behind `hydration_target_v1_enabled`, default false. Pure functions, no screen changes, nothing written to `ozTarget`.
-3. **F-L19.** Feed real network and interpreter state into the One Breath conversation screen, so the offline path CB10 tests can happen on the screen.
+3. **F-L19.** Test and fix the real offline save paths in the One Breath conversation. (Corrected 24 Dec: the first wording, "feed real network state into the screen", would have made One Breath refuse requests that work offline.)
 4. **F-S5.** Member data export. Deletion is already built and waits on its server switch.
 5. **F-S6.** Block and report on the server and in the Circle panel. The largest of the five and the most urgent, because of finding 1.
 

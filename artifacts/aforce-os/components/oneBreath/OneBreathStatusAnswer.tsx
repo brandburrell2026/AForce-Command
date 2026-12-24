@@ -15,7 +15,7 @@ import { countRealHistoryEntries, resolveHomeEvidence } from "@/components/home/
 import { normalizeBand } from "@/components/home/homePresentation";
 import { useBootstrapSlice, useEngineSlice, useHistorySlice, useUserSlice } from "@/store/slices";
 import { preparationTokens as T } from "@/theme/DESIGN-TOKENS";
-import { emptyOneBreathState, ONE_BREATH_LINES, oneBreathTurn } from "@/utils/oneBreath/session";
+import { emptyOneBreathState, ONE_BREATH_LINES, ONE_BREATH_ON_DEVICE, oneBreathTurn } from "@/utils/oneBreath/session";
 import { ResultCard } from "./kit";
 
 /** "DEPLETED" → "Depleted": the app's own band name, in sentence case. */
@@ -39,8 +39,7 @@ export function statusAnswer(args: { ready: boolean; score: number; level: strin
     social: args.social,
     momentInWindow: false,
     learningOn: false,
-    interpreterReachable: true,
-    networkUp: true,
+    ...ONE_BREATH_ON_DEVICE,
     // HydroState is worked out from what the member logged, so it is an estimate.
     hydroState: { value, word, estimated: true, source: "what you’ve logged" },
   });
