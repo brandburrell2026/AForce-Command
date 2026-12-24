@@ -583,6 +583,12 @@ export interface FeatureFlags {
   /** Gentle in-app banner eligibility; dark until explicit review approval. */
   gentle_hydration_prompts_enabled: boolean;
   /**
+   * F-H1: personal daily hydration target (display and suggestions only).
+   * Must stay false while HYDRATION_TARGET_STATUS is 'proposed'. It never
+   * changes the HydroState score, ozTarget or dailyTarget.
+   */
+  hydration_target_v1_enabled: boolean;
+  /**
    * Wave-2 PR6: per-user local data isolation. ON → ClerkAuthBridge scopes
    * every durable personal store to the Clerk userId (plus one-shot legacy
    * migration, WHOOP-token wipe and scoped-notification cancel on account
