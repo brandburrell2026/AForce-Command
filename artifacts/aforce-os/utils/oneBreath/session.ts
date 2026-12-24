@@ -24,7 +24,7 @@ import { interpretByRules } from '@/services/oneBreath/rulesInterpreter';
 import { ONE_BREATH_DRINK_UNDO_MS, ONE_BREATH_SEAL_UNDO_MS } from '@/config/hydroStateModel';
 import { drinkNamed, ouncesSaid, type NamedDrink } from './drinkWords';
 import { classifyUtterance, sayPhrasePrompt } from './confirmationWindow';
-import { answerPlanQuestion, changePlan, planComplete, planFromWords, planSealId, type PlanQuestion } from './planTurn';
+import { answerPlanQuestion, changePlan, correctOpenPlan, planComplete, planFromWords, planSealId, type PlanQuestion } from './planTurn';
 
 export type OneBreathStatus = 'standby' | 'listening' | 'operating' | 'responding' | 'quiet';
 
@@ -645,6 +645,14 @@ export function oneBreathTurn(
     // One open plan at a time: the open one is finished or cancelled first.
     if (context.openPlanTitle && !kept.pendingPlan) return answer('limit', 'plan_moment', planStillOpenLine(context.openPlanTitle));
     const safety = heard.outcome === 'safety';
+    // A correction belongs to the plan still being made: it never starts a second one.
+    if (pending && kept.asking && said.kind === 'change') {
+      const corrected = correctOpenPlan(pending, kept.asking, input.words, now);
+      if (!safety) return ask(corrected.plan, corrected.asking);
+      // Timing only: the health detail stays out of the plan, and the clinician line is said.
+      const turn = ask({ ...corrected.plan, heard: pending.heard }, corrected.asking);
+      return { ...turn, reply: { ...turn.reply, text: `${ONE_BREATH_LINES.safety} ${turn.reply.text}` } };
+    }
     const started = planFromWords(input.words, now, { social: context.social, timingOnly: safety });
     if (started.asking) return ask(started.plan, started.asking);
     return safety ? readBack(started.plan, 'safety', `${ONE_BREATH_LINES.safety} `) : readBack(started.plan);
