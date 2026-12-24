@@ -56,6 +56,8 @@ export * from "./healthRecordsRepo";
 export * from "./accountDeletionCascade";
 export * from "./accountDeletionRegistry";
 export * from "./accountDeletionExecutor";
+export * from "./accountExportRegistry";
+export * from "./accountExportExecutor";
 export * from "./trainerRepo";
 export * from "./trainerDocsRepo";
 export * from "./trainerRtpRepo";
