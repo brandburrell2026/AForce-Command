@@ -69,6 +69,9 @@ export const DEFAULT_FLAGS: FeatureFlags = {
   // It never changes a hydration target, score, reminder or Circle payload.
   gentle_hydration_mode_enabled: false,
   gentle_hydration_prompts_enabled: false,
+  // F-H1 personal hydration target. Off everywhere, "unlock all" included,
+  // until the scientific approver signs the proposed values.
+  hydration_target_v1_enabled: false,
   per_user_storage_isolation_enabled: false,
   // Lock §7 / RC-L11 — profile server rehydration + reconnect flush. OFF
   // until the physical-device reinstall gate passes (PASS-3 plan, slice 2).
@@ -510,6 +513,9 @@ export const DEMO_ALL_ON_FLAGS: FeatureFlags = {
   // Generic demo is not authorization for this private health-adjacent mode.
   gentle_hydration_mode_enabled: false,
   gentle_hydration_prompts_enabled: false,
+  // F-H1 personal hydration target. Off everywhere, "unlock all" included,
+  // until the scientific approver signs the proposed values.
+  hydration_target_v1_enabled: false,
   per_user_storage_isolation_enabled: true,
   // Hydration restore is safe to demo (deterministic, never overwrites), but
   // keep it OFF here too until the reinstall release-gate passes — demo builds
