@@ -2,7 +2,7 @@
 
 Status: built and **closed**. One-time boxes of 20 sticks. **Price: not set**, pending the final pre-sale strategy. The current draft says orders ship by February 28, 2027 and can be cancelled any time before shipping. Cans and AutoPilot are not offered.
 
-While closed, the shop page shows the same flavor carousel with a waitlist button and no quantities, price, ship date or checkout.
+While closed, the shop page shows the same flavor carousel with a waitlist button and no quantities, price, ship date or checkout. A Sticks / Cans switch shows both formats; cans are display-only and always lead to the waitlist, including after pre-sale opens.
 
 Preview: `/shop?presale=preview` (checkout is disabled in preview).
 

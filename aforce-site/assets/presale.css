@@ -17,6 +17,20 @@ html[data-presale="open"] [data-when="closed"]{display:none!important}
 .ps-item[data-pos="0"]{z-index:3;cursor:default}
 .ps-item[data-pos="1"]{z-index:2;transform:translate(200%,-5%) scale(.68);filter:blur(3px);opacity:.75}
 .ps-item[data-pos="2"]{z-index:1;transform:translate(-200%,-5%) scale(.68);filter:blur(3px);opacity:.75}
+/* Sticks / Cans switch */
+@media(min-width:801px){
+ [data-format="cans"] .ps-item[data-pos="1"]{transform:translate(160%,-5%) scale(.68)}
+ [data-format="cans"] .ps-item[data-pos="2"]{transform:translate(-160%,-5%) scale(.68)}
+}
+.ps-panel p.ps-unit[data-only="cans"]{margin-top:16px}
+#preorder-form[data-format="sticks"] [data-only="cans"],
+#preorder-form[data-format="cans"] [data-only="sticks"]{display:none!important}
+.ps-formats{display:inline-flex;margin:20px 0 14px;border:1px solid #817b70;border-radius:2px}
+.ps-formats button{min-height:44px;min-width:92px;padding:0 20px;border:0;background:transparent;color:#171715;font:600 14px/1 Inter,Arial,sans-serif;cursor:pointer}
+.ps-formats button[aria-pressed="true"]{background:#171715;color:#f3efe6}
+.ps-view [data-only]{animation:ps-in .5s ease both}
+.ps-item img[data-only="cans"]{height:92%;align-self:flex-end}
+@keyframes ps-in{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:none}}
 .ps-panels{display:grid}
 .ps-panel{grid-area:1/1;visibility:hidden;opacity:0;filter:blur(8px);transition:opacity .35s ease,filter .35s ease,visibility 0s .35s}
 .ps-panel[data-current]{visibility:visible;opacity:1;filter:none;transition:opacity .45s ease .15s,filter .45s ease .15s,visibility 0s}
@@ -52,4 +66,4 @@ html[data-presale="open"] [data-when="closed"]{display:none!important}
  .ps-nav{order:2;margin:14px 0 26px}.ps-panels{order:3}
  .ps-summary{grid-template-columns:1fr;padding:22px;margin-top:28px}.ps-summary .pv-button{width:100%}
 }
-@media(prefers-reduced-motion:reduce){.ps-item,.ps-panel,.ps-panel[data-current]{transition:none}}
+@media(prefers-reduced-motion:reduce){.ps-item,.ps-panel,.ps-panel[data-current]{transition:none}.ps-view [data-only]{animation:none}}
