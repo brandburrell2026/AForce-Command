@@ -84,6 +84,14 @@
       });
     }
     form.addEventListener('click', function (e) {
+      var format = e.target.closest('[data-format-to]');
+      if (format) {
+        form.dataset.format = format.dataset.formatTo;
+        form.querySelectorAll('[data-format-to]').forEach(function (el) {
+          el.setAttribute('aria-pressed', String(el === format));
+        });
+        return;
+      }
       var go = e.target.closest('[data-go]');
       var turn = e.target.closest('[data-turn]');
       if (go) { if (!swiped) show(Number(go.dataset.go)); swiped = false; return; }
