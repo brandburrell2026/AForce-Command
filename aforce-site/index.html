@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-presale="closed">
 <head>
 <meta charset="UTF-8">
 <!-- deploy marker: 2026-07-08 — force a fresh production build (homepage studio image) -->
@@ -592,7 +592,8 @@
 <link rel="stylesheet" href="/assets/home-interactions.css">
 <link rel="stylesheet" href="/assets/pause-direction.css">
 <link rel="stylesheet" href="/assets/community-reviews.css">
-<link rel="stylesheet" href="/assets/site-refinements.css"></head>
+<link rel="stylesheet" href="/assets/site-refinements.css"><link rel="stylesheet" href="/assets/presale.css">
+</head>
 <body class="pv-existing">
 <a href="#main" class="skip-link">Skip to main content</a>
 <div class="grain" aria-hidden="true"></div>
@@ -648,10 +649,12 @@
     <h1>Before your next move,<br>take a pause.</h1>
     <p class="pause-promise">Electrolyte hydration in cans and portable sticks, built around your daily preparation ritual.</p>
     <div class="cta-row">
-      <a href="#founding" class="btn btn-primary">Join the launch waitlist <span aria-hidden="true">→</span></a>
+      <a href="#founding" class="btn btn-primary" data-when="closed">Join the launch waitlist <span aria-hidden="true">→</span></a>
+      <a href="/shop#preorder" class="btn btn-primary" data-when="open">Pre-order sticks <span aria-hidden="true">→</span></a>
       <a href="/shop" class="btn btn-ghost">Explore hydration</a>
     </div>
-    <p class="pv-availability">Coming soon · Join free for launch updates</p>
+    <p class="pv-availability" data-when="closed">Coming soon · Join free for launch updates</p>
+    <p class="pv-availability" data-when="open">Pre-orders ship by February 28, 2027</p>
     <p class="pause-sequence">Pause. Hydrate. <span class="pause-lockin">Lock-In.</span> Perform.</p>
   </div>
   <a class="scroll-cue" href="#ritual"><span>Preparation begins here</span><span class="line" aria-hidden="true"></span></a>
@@ -660,7 +663,7 @@
 <section class="products" id="products">
   <div class="eyebrow-label fade-in" style="color:var(--red);">The Hydration</div>
   <h2 class="section-title fade-in">Hydration with a place in your ritual.</h2>
-  <p class="product-launch-note">Cans for the everyday. Sticks for wherever you go. Products are coming soon; explore the range and join the waitlist for ordering updates.</p>
+  <p class="product-launch-note">Cans for the everyday. Sticks for wherever you go. <span data-when="closed">Products are coming soon; explore the range and join the waitlist for ordering updates.</span><span data-when="open">Sticks are open for pre-order. Cans are coming soon.</span></p>
   <div class="product-layout">
     <a class="product-featured fade-in" href="/shop" data-sku="red" aria-label="Explore Watermelon Surge & Chlorella">
       <div class="frame"><img src="/assets/can-red-12oz.png" alt="AFORCE Watermelon Surge & Chlorella" loading="lazy" decoding="async"></div>
@@ -685,7 +688,7 @@
     <a class="stick fade-in" href="/shop" aria-label="Explore on-the-go stick — Berry"><img src="/assets/stick-blue.png" alt="AFORCE stick pack berry" loading="lazy" decoding="async"><div class="label">On-the-go stick · Berry</div></a>
     <a class="stick fade-in" href="/shop" aria-label="Explore on-the-go stick — Soursop"><img src="/assets/stick-green.png" alt="AFORCE stick pack soursop" loading="lazy" decoding="async"><div class="label">On-the-go stick · Soursop</div></a>
   </div>
-  <div class="products-shop fade-in"><a href="#founding" class="btn btn-primary">Join the launch waitlist <span class="arw">→</span></a></div>
+  <div class="products-shop fade-in"><a href="/shop#preorder" class="btn btn-primary" data-when="open">Pre-order sticks <span class="arw">→</span></a><a href="#founding" class="btn btn-primary" data-when="closed">Join the launch waitlist <span class="arw">→</span></a></div>
 </section>
 
 <section class="founder-story" aria-labelledby="founderStoryTitle">
@@ -773,7 +776,8 @@
 </section>
 
 <section class="pv-section pv-faq" id="launch-questions"><div class="pv-wrap"><p class="pv-eyebrow">Before you join</p><h2>A few things,<br>answered plainly.</h2><div class="pv-faq-grid">
-<details><summary>Can I order AFORCE yet?</summary><p>Products are coming soon. Join the launch waitlist to hear when ordering opens.</p></details>
+<details data-when="open"><summary>Can I order AFORCE yet?</summary><p>Sticks are open for pre-order and ship by February 28, 2027. Cans are coming soon.</p></details>
+<details data-when="closed"><summary>Can I order AFORCE yet?</summary><p>Products are coming soon. Join the launch waitlist to hear when ordering opens.</p></details>
 <details><summary>Does joining the waitlist cost anything?</summary><p>No purchase is required to join the launch waitlist.</p></details>
 <details><summary>What is AFORCE OS?</summary><p>A preparation app in development. The current preview shows how you could describe an upcoming moment, review a plan and reflect afterward. Features and access details will be confirmed at launch.</p></details>
 <details><summary>How is Founding 250 different?</summary><p>The general waitlist is for launch updates. Founding 250 is a proposed early-member program associated with the Brickell, Miami launch.</p></details>
