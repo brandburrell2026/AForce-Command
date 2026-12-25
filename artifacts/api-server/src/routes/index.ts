@@ -12,6 +12,7 @@ import cruiseRouter from "./cruise";
 import battlesRouter from "./battles";
 import circleRouter from "./circle";
 import privacyRouter from "./privacy";
+import { buildAccountExportRouter, buildDefaultAccountExportDeps } from "./accountExport";
 import {
   buildAccountDeletionRouter,
   buildDefaultAccountDeletionDeps,
@@ -202,6 +203,9 @@ router.use(
   "/account",
   buildAccountDeletionRouter(buildDefaultAccountDeletionDeps(db, logger)),
 );
+// Member data export (SS-04 stage 5). Always mounted and switched off: it
+// answers 503 unless ACCOUNT_DATA_EXPORT_ENABLED is exactly "true".
+router.use("/account", buildAccountExportRouter(buildDefaultAccountExportDeps(db, logger)));
 router.use(voiceTtsRouter);
 // AForce Concierge (Section 64 conversational surface). Always mounted; every
 // route is behind requireAuth and the client keeps it dark behind
