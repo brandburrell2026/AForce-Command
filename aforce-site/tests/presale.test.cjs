@@ -30,3 +30,7 @@ test("pre-sale cannot open while the nutrition panels are missing", () => {
   const shop = read("shop/index.html");
   if (state(shop) === "open") assert.doesNotMatch(shop, /PRESALE-BLOCKER/);
 });
+test("while closed, every ordering element is marked open-only", () => {
+  const shop = read("shop/index.html");
+  for (const tag of shop.match(/<[^>]*class="(?:ps-qty|ps-summary)"[^>]*>/g)) assert.match(tag, /data-when="open"/);
+});

@@ -26,6 +26,7 @@ html[data-presale="open"] [data-when="closed"]{display:none!important}
 .ps-panel p.ps-price{font:700 26px/1.2 Inter,Arial,sans-serif;letter-spacing:-.02em;margin:22px 0 4px}
 .ps-panel p.ps-price[hidden]+.ps-unit{margin-top:16px}
 .ps-panel p.ps-price[hidden]{display:none}
+.ps-join{margin-top:26px}
 .ps-qty{display:flex;align-items:center;margin-top:24px}
 .ps-qty button,.ps-arrows button{width:48px;height:48px;border:1px solid #817b70;background:#fffdf8;color:#171715;font:500 22px/1 Inter,Arial,sans-serif;cursor:pointer;border-radius:2px;padding:0}
 .ps-qty button:disabled{opacity:.4;cursor:default}
