@@ -34,7 +34,7 @@ export function Layout({ children, basePath }: LayoutProps) {
     { label: "Territory", href: "/territory", icon: Flag },
     { label: "Performance Age", href: "/performance-age", icon: Hourglass },
     { label: "Referrals", href: "/referrals", icon: Gift },
-    { label: "AI", href: "/ai", icon: Cpu },
+    { label: "AFORCE INTELLIGENCE™", href: "/ai", icon: Cpu },
     { label: "Marketing", href: "/marketing", icon: BarChart2 },
     { label: "Board", href: "/board", icon: Users },
     { label: "Guardian", href: "/guardian", icon: ShieldCheck },
