@@ -212,6 +212,31 @@
     "confirmation": "Conferma ultimo comando"
   },
   "profile": {
+    "download_data": {
+      "row_label": "Scarica i miei dati",
+      "row_sub": "Ricevi una copia di ciò che AFORCE conserva su di te",
+      "row_a11y_hint": "Apre una schermata in cui puoi preparare un file con i tuoi dati",
+      "title": "Scarica i miei dati",
+      "body": "AFORCE preparerà un file con le informazioni che conserva su di te sui suoi server e su questo telefono.",
+      "includes": "Include il tuo profilo, ciò che hai registrato, la cronologia HydroState, le tue scelte di consenso e le date del tuo piano.",
+      "left_out": "Chiavi di accesso, dati della carta e informazioni di altre persone non sono mai inclusi. Il file elenca tutto il resto che è stato escluso e il motivo.",
+      "private_title": "Tieni questo file privato",
+      "private_body": "Il file non è protetto. Chiunque lo riceva da te, e qualsiasi app in cui lo salvi, può leggerlo. AFORCE non ne conserva una copia e non lo invia per email.",
+      "confirm_button": "Prepara il mio file",
+      "working": "Preparazione del file…",
+      "cancel": "Non ora",
+      "done": "OK",
+      "try_again": "Riprova",
+      "result_handed_over_title": "Il tuo file è pronto",
+      "result_handed_over_body": "Il menu di condivisione si è chiuso. Se hai scelto dove inviare o salvare il file, ora si trova lì. La copia temporanea su questo telefono è stata eliminata.",
+      "result_cannot_share": "Questo dispositivo non può condividere un file, quindi non è stato preparato nulla.",
+      "result_unavailable": "Il download dei tuoi dati non è disponibile al momento. Non è stato preparato nulla.",
+      "result_rate_limited": "Hai raggiunto il limite per ora. Riprova tra circa 10 minuti. Non è stato preparato nulla.",
+      "result_signed_out": "Accedi di nuovo per scaricare i tuoi dati. Non è stato preparato nulla.",
+      "result_failed": "Qualcosa è andato storto e non è stato preparato alcun file. Controlla la connessione e riprova.",
+      "result_share_failed": "Non è stato possibile condividere il file. La copia temporanea su questo telefono è stata eliminata.",
+      "result_cleanup_failed": "Non è stato possibile eliminare la copia temporanea su questo telefono. Verrà rimossa la prossima volta che apri il Profilo."
+    },
     "delete_account": {
       "row_label": "Elimina account",
       "row_sub": "Elimina il tuo account e i suoi dati",

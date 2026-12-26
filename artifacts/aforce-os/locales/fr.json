@@ -212,6 +212,31 @@
     "confirmation": "Confirmation de la dernière commande"
   },
   "profile": {
+    "download_data": {
+      "row_label": "Télécharger mes données",
+      "row_sub": "Reçois une copie de ce qu'AFORCE détient sur toi",
+      "row_a11y_hint": "Ouvre un écran où tu peux préparer un fichier de tes données",
+      "title": "Télécharger mes données",
+      "body": "AFORCE va préparer un fichier avec les informations qu'il détient sur toi sur ses serveurs et sur ce téléphone.",
+      "includes": "Il contient ton profil, ce que tu as enregistré, ton historique HydroState, tes choix de consentement et les dates de ton abonnement.",
+      "left_out": "Les clés de connexion, les données de carte et les informations d'autres personnes ne sont jamais incluses. Le fichier indique tout ce qui a été laissé de côté, et pourquoi.",
+      "private_title": "Garde ce fichier privé",
+      "private_body": "Le fichier n'est pas verrouillé. Toute personne à qui tu l'envoies, et toute application où tu l'enregistres, peut le lire. AFORCE n'en garde pas de copie et ne l'envoie pas par e-mail.",
+      "confirm_button": "Préparer mon fichier",
+      "working": "Préparation de ton fichier…",
+      "cancel": "Pas maintenant",
+      "done": "OK",
+      "try_again": "Réessayer",
+      "result_handed_over_title": "Ton fichier a été préparé",
+      "result_handed_over_body": "Le menu de partage s'est fermé. Si tu as choisi où envoyer ou enregistrer le fichier, il s'y trouve maintenant. La copie temporaire sur ce téléphone a été supprimée.",
+      "result_cannot_share": "Cet appareil ne peut pas partager de fichier, donc rien n'a été préparé.",
+      "result_unavailable": "Le téléchargement de tes données n'est pas disponible pour le moment. Rien n'a été préparé.",
+      "result_rate_limited": "Tu as atteint la limite pour le moment. Réessaie dans environ 10 minutes. Rien n'a été préparé.",
+      "result_signed_out": "Reconnecte-toi pour télécharger tes données. Rien n'a été préparé.",
+      "result_failed": "Un problème est survenu et aucun fichier n'a été préparé. Vérifie ta connexion et réessaie.",
+      "result_share_failed": "Ton fichier n'a pas pu être partagé. La copie temporaire sur ce téléphone a été supprimée.",
+      "result_cleanup_failed": "La copie temporaire sur ce téléphone n'a pas pu être supprimée. Elle sera retirée la prochaine fois que tu ouvriras le profil."
+    },
     "delete_account": {
       "row_label": "Supprimer le compte",
       "row_sub": "Supprime ton compte et ses données",

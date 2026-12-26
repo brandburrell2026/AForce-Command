@@ -31,7 +31,7 @@ describe('the three Profile sections', () => {
     expect(profileBlocksIn('performance')).toEqual([
       'hydrationHeader', 'gentleEntry', 'performanceProfileBlock', 'protocolToolsCard', 'identityBlock',
     ]);
-    for (const b of ['subscriptionBlock', 'privacyCard', 'privacyBlock', 'settingsBlock', 'deleteAccountRow', 'legalBlock'] as const) {
+    for (const b of ['subscriptionBlock', 'privacyCard', 'privacyBlock', 'settingsBlock', 'downloadDataRow', 'deleteAccountRow', 'legalBlock'] as const) {
       expect(profileSectionOf(b), b).toBe('account');
     }
   });

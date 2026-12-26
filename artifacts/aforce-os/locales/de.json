@@ -212,6 +212,31 @@
     "confirmation": "Letzte Befehlsbestätigung"
   },
   "profile": {
+    "download_data": {
+      "row_label": "Meine Daten herunterladen",
+      "row_sub": "Erhalte eine Kopie der Daten, die AFORCE über dich hat",
+      "row_a11y_hint": "Öffnet einen Bildschirm, auf dem du eine Datei mit deinen Daten erstellen kannst",
+      "title": "Meine Daten herunterladen",
+      "body": "AFORCE erstellt eine Datei mit den Informationen, die es auf seinen Servern und auf diesem Telefon über dich hat.",
+      "includes": "Sie enthält dein Profil, deine Einträge, deinen HydroState-Verlauf, deine Einwilligungen und die Daten deines Plans.",
+      "left_out": "Anmeldeschlüssel, Kartendaten und Informationen über andere Personen sind nie enthalten. Die Datei nennt alles Weitere, was ausgelassen wurde, und den Grund dafür.",
+      "private_title": "Halte diese Datei privat",
+      "private_body": "Die Datei ist nicht gesperrt. Jede Person, der du sie sendest, und jede App, in der du sie speicherst, kann sie lesen. AFORCE behält keine Kopie und verschickt sie nicht per E-Mail.",
+      "confirm_button": "Meine Datei erstellen",
+      "working": "Deine Datei wird erstellt…",
+      "cancel": "Nicht jetzt",
+      "done": "OK",
+      "try_again": "Erneut versuchen",
+      "result_handed_over_title": "Deine Datei wurde erstellt",
+      "result_handed_over_body": "Das Teilen-Menü wurde geschlossen. Wenn du einen Ort zum Senden oder Speichern gewählt hast, ist die Datei jetzt dort. Die temporäre Kopie auf diesem Telefon wurde gelöscht.",
+      "result_cannot_share": "Dieses Gerät kann keine Datei teilen, daher wurde nichts erstellt.",
+      "result_unavailable": "Das Herunterladen deiner Daten ist gerade nicht verfügbar. Es wurde nichts erstellt.",
+      "result_rate_limited": "Du hast das Limit vorerst erreicht. Versuch es in etwa 10 Minuten erneut. Es wurde nichts erstellt.",
+      "result_signed_out": "Melde dich erneut an, um deine Daten herunterzuladen. Es wurde nichts erstellt.",
+      "result_failed": "Etwas ist schiefgelaufen und es wurde keine Datei erstellt. Prüfe deine Verbindung und versuch es erneut.",
+      "result_share_failed": "Deine Datei konnte nicht geteilt werden. Die temporäre Kopie auf diesem Telefon wurde gelöscht.",
+      "result_cleanup_failed": "Die temporäre Kopie auf diesem Telefon konnte nicht gelöscht werden. Sie wird entfernt, sobald du das Profil das nächste Mal öffnest."
+    },
     "delete_account": {
       "row_label": "Konto löschen",
       "row_sub": "Dein Konto und seine Daten löschen",

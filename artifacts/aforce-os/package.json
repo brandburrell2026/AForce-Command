@@ -97,6 +97,7 @@
     "expo-calendar": "~15.0.8",
     "expo-camera": "~17.0.10",
     "expo-document-picker": "~14.0.8",
+    "expo-file-system": "~19.0.24",
     "expo-localization": "~17.0.9",
     "expo-print": "~15.0.8",
     "expo-sharing": "~14.0.8",

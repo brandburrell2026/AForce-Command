@@ -254,6 +254,31 @@
     "confirmation": "Last command confirmation"
   },
   "profile": {
+    "download_data": {
+      "row_label": "Download my data",
+      "row_sub": "Get a copy of what AFORCE holds about you",
+      "row_a11y_hint": "Opens a screen where you can prepare a file of your data",
+      "title": "Download my data",
+      "body": "AFORCE will prepare one file with the information it holds about you on its servers and on this phone.",
+      "includes": "It includes your profile, what you logged, your HydroState history, your consent choices and your plan dates.",
+      "left_out": "Sign-in keys, card details and other people's information are never included. The file lists anything else that was left out, and why.",
+      "private_title": "Keep this file private",
+      "private_body": "The file is not locked. Anyone you send it to, and any app you save it in, can read it. AFORCE does not keep a copy and does not email it.",
+      "confirm_button": "Prepare my file",
+      "working": "Preparing your file…",
+      "cancel": "Not now",
+      "done": "OK",
+      "try_again": "Try again",
+      "result_handed_over_title": "Your file was prepared",
+      "result_handed_over_body": "The share sheet has closed. If you chose somewhere to send or save the file, it is there now. The temporary copy on this phone has been deleted.",
+      "result_cannot_share": "This device cannot share a file, so nothing was prepared.",
+      "result_unavailable": "Downloading your data is not available right now. Nothing was prepared.",
+      "result_rate_limited": "You have reached the limit for now. Try again in about 10 minutes. Nothing was prepared.",
+      "result_signed_out": "Sign in again to download your data. Nothing was prepared.",
+      "result_failed": "Something went wrong and no file was prepared. Check your connection and try again.",
+      "result_share_failed": "Your file could not be shared. The temporary copy on this phone has been deleted.",
+      "result_cleanup_failed": "The temporary copy on this phone could not be deleted. It will be removed the next time you open Profile."
+    },
     "delete_account": {
       "row_label": "Delete account",
       "row_sub": "Delete your account and its data",

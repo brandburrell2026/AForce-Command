@@ -49,6 +49,7 @@ import {
 } from './profileTabs';
 import { AFSegmentedControl } from '@/components/ui/AFSegmentedControl';
 import { DeleteAccountRow } from './DeleteAccountRow';
+import { DownloadMyDataRow } from './DownloadMyDataRow';
 import { renderDeveloperSections } from './panes/DeveloperPane';
 
 import { AFInlineErrorRow, AFStatPair } from '@/components/ui';
@@ -1236,6 +1237,8 @@ export function ProfileScreenV2() {
                 </Text>
               </>
             );
+            // Renders nothing unless the server offers the export (D4).
+            blocks.downloadDataRow = <DownloadMyDataRow />;
             // Renders nothing unless the server offers deletion (D4).
             blocks.deleteAccountRow = <DeleteAccountRow />;
             blocks.hydrationHeader = gentleEntry ? <SectionHeader label="HYDRATION" /> : null;
