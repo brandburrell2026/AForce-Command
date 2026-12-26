@@ -156,6 +156,15 @@ const DEVICE_GLOBAL_ALLOWLIST: ReadonlyArray<{
       'or writes one, and it removes only keys ending in that member’s id (plus the ' +
       'legacy shared keys while isolation is off).',
   },
+  {
+    file: 'services/localMemberData.ts',
+    keys: [],
+    why:
+      'Data export (SS-04 stage 5): reads the EXPORTING member’s own keys, which the ' +
+      'facade cannot list. It enumerates and reads only; it never writes or removes, ' +
+      'and it reads only keys ending in that member’s id. While isolation is off it ' +
+      'reads nothing, because the shared keys cannot be shown to be that member’s.',
+  },
 ];
 
 const ALLOWED_FILES = new Set(DEVICE_GLOBAL_ALLOWLIST.map((e) => e.file));

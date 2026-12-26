@@ -82,14 +82,25 @@ describe('One switch look (D4: Soursop Green, switches only)', () => {
 describe('Rows with nothing behind them are not drawn (D3)', () => {
   it('the page order holds no demo-only rows', () => {
     for (const name of PROFILE_PAGE_ORDER) {
-      expect(name).not.toMatch(/reset|download|captions|autopilot|heat|quiet|tomorrow|reducedMotion|worlds|photoPreference|conditions/i);
+      expect(name).not.toMatch(/reset|captions|autopilot|heat|quiet|tomorrow|reducedMotion|worlds|photoPreference|conditions/i);
     }
+  });
+  // Download my data is built (SS-04 stage 5): it has a server behind it,
+  // and the row draws only when that server says the export is on (D4).
+  it('Download my data sits after settings and sign-out, and only the real row offers it', () => {
+    const at = PROFILE_PAGE_ORDER.indexOf('downloadDataRow');
+    expect(PROFILE_PAGE_ORDER[at - 1]).toBe('settingsBlock');
+    expect(PROFILE_PAGE_ORDER.filter((n) => /download|export/i.test(n))).toEqual(['downloadDataRow']);
+    const row = readFileSync(join(__dirname, '..', 'DownloadMyDataRow.tsx'), 'utf8');
+    expect(row).toContain('if (!userId || !available) return null;');
+    // Hidden until the server answers yes: the row never starts out shown.
+    expect(row).toContain('const [available, setAvailable] = useState(false);');
   });
   // Delete account is built (SS-04 stage 4): it has a server behind it, and
   // the row draws only when that server says deletion is available (D4).
-  it('Delete account sits after settings and sign-out, and only the real row offers it', () => {
+  it('Delete account sits after settings, sign-out and the data download, and only the real row offers it', () => {
     const at = PROFILE_PAGE_ORDER.indexOf('deleteAccountRow');
-    expect(PROFILE_PAGE_ORDER[at - 1]).toBe('settingsBlock');
+    expect(PROFILE_PAGE_ORDER.slice(at - 2, at)).toEqual(['settingsBlock', 'downloadDataRow']);
     expect(PROFILE_PAGE_ORDER.filter((n) => /delete/i.test(n))).toEqual(['deleteAccountRow']);
     const row = readFileSync(join(__dirname, '..', 'DeleteAccountRow.tsx'), 'utf8');
     expect(row).toContain('if (!userId || !preview?.available) return null;');

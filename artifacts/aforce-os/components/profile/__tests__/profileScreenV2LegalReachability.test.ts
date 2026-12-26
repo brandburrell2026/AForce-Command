@@ -90,8 +90,8 @@ describe('ProfileScreenV2 — legal/support is reachable without developer contr
 
   it('hosts legal/support in the Account section, after the settings and sign-out block', () => {
     const at = PROFILE_PAGE_ORDER.indexOf('legalBlock');
-    // Delete account (when the server offers it) sits between them.
-    expect(PROFILE_PAGE_ORDER.slice(at - 2, at)).toEqual(['settingsBlock', 'deleteAccountRow']);
+    // Download my data and Delete account (when the server offers them) sit between them.
+    expect(PROFILE_PAGE_ORDER.slice(at - 3, at)).toEqual(['settingsBlock', 'downloadDataRow', 'deleteAccountRow']);
     expect(PROFILE_PAGE_ORDER).toContain('subscriptionBlock');
   });
 
