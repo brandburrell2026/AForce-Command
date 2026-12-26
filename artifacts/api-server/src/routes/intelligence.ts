@@ -128,9 +128,13 @@ async function change(db:Tx,b:any,actor:string,sync?:{cfg:typeof defaults,lines:
     case "sync":case "csv":{
       if(sync)check(JSON.stringify(sync.cfg)===JSON.stringify(c)&&sync.previous===sales?.sync,"Refresh and retry");
       const incoming=sync?sync.lines:parseSales(b.csv,c);
+      if(sync){
+        const ids=new Set(incoming.map(l=>l.id));
+        check((sales?.shopIds??[]).every((id:string)=>ids.has(id)),"Shopify history incomplete. Review prior orders before syncing.");
+      }
       const lines=reconcile(sales?.lines??[],incoming,Boolean(sync));
       metrics(lines,c,now().day);
-      await put(db,"sales","current",{lines,source:sync?"Shopify":"CSV / manual",sync:new Date().toISOString()});
+      await put(db,"sales","current",{lines,shopIds:sync?incoming.map(l=>l.id):(sales?.shopIds??[]),source:sync?"Shopify":"CSV / manual",sync:new Date().toISOString()});
       break;
     }
     case "lead":{

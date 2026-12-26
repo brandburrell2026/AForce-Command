@@ -90,10 +90,12 @@ export default function Intelligence(){
       "Brand mentions":findings.filter((x:any)=>x.channel==="Listening").length,"Creator leads":findings.filter((x:any)=>x.channel==="Creators").length,"Competitor alerts":findings.filter((x:any)=>x.channel==="Competitors").length})}
       <button onClick={()=>run({op:"scan",channel:"Sales"})}>Run sales intelligence scan</button>
       <h3>Latest executive briefing</h3><pre>{data.briefs[0]?.body||"No briefing generated."}</pre>
+      <h3>Risk alerts</h3>{cards(findings.filter((f:any)=>f.risk==="high").slice(0,3))}
       <h3>Priority actions</h3>{cards(rows.filter((x:any)=>active.includes(x)).slice(0,5))}
       <h3>Recent intelligence</h3>{cards(findings.slice(0,4))}
     </>}
     {tab==="Presale"&&<>
+      <p>Gross target {money(goal*c.price)} · Sellout {money(c.inventory*c.price)} · {s?Math.max(0,goal-s.boxes)+" boxes to target":"Awaiting sales data"}</p>
       <p>Presale {c.launch} · {days(c.launch)>0?days(c.launch)+" days to launch":"Launch date reached"} / Planned shipping {c.ship} · {days(c.ship)} days</p>
       {s&&kpis({"Orders":s.orders,Gross:money(s.gross/100),Discounts:money(s.discount/100),Refunds:money(s.refund/100),"Net per active order":s.orders?money(s.net/100/s.orders):null,"Boxes per order":s.orders?(s.boxes/s.orders).toFixed(2):null,"Boxes/day":s.velocity.toFixed(1),"Needed/day":s.needed,Berry:s.units[0],Watermelon:s.units[1],Soursop:s.units[2],Collections:s.units[3]})}
       <article><h3>Reconcile orders</h3>
@@ -133,7 +135,7 @@ export default function Intelligence(){
       {[0,3,10].map(i=><button key={i} onClick={()=>{num(34);buy(3);sell(i)}}>3 + {i} · {money(34*(3+i)*c.price)}</button>)}
       <p>Use F01–F34 for referrals and F01-SELF through F34-SELF for personal purchases. No identities enter research.</p>
       {kpis(Object.fromEntries(["Invited","Contacted","Participating"].map(k=>[k,investors.filter((x:any)=>x.stage===k).length])))}
-      <button onClick={()=>draft("[investor name]")}>Prepare invitation</button>
+      <button onClick={()=>{draft("[investor name]");compose(x=>x+"\n\nIf you enjoy the collection, would you introduce us to two people who might also want to try it?")}}>Prepare invitation</button>
       {Array.from({length:34},(_,i)=>{
         const id="F"+String(i+1).padStart(2,"0"),r=investors.find((x:any)=>x.id===id);
         return <form key={id+(r?.updated??"")} onSubmit={e=>{e.preventDefault();run({op:"investor",id,...Object.fromEntries(new FormData(e.currentTarget))})}}>
@@ -147,7 +149,7 @@ export default function Intelligence(){
     </>}
     {tab==="Approvals"&&<>
       <p>Internal drafts only. No email or social delivery.</p>
-      <button onClick={()=>draft("[name]")}>Collection template</button>
+      {["Customer","Corporate buyer","Gym owner","Running club","Creator","Athlete","Retail buyer","Partner"].map((t,i)=><button key={t} onClick={()=>{draft("[name]");compose(x=>x.replace("Would you like to explore it together?",["May I share the reservation link?","Could we put together a collection for your team?","Could we discuss a sampling day at your gym?","Could we join one of your upcoming runs?","Would you be interested in tasting all three flavors?","Would you like to try the collection at your next training session?","Could we schedule a brief assortment review?","Would you be open to a joint tasting?"][i]!))}}>{t}</button>)}
       <textarea aria-label="New outreach" value={body} onChange={e=>compose(e.target.value)}/>
       <button disabled={!body.trim()||!c.verified} onClick={()=>run({op:"draft",body,stage:"Draft"})}>Save draft</button>
       {data.drafts.map((r:any)=><article key={r.id+r.updated}><h3>{r.stage}</h3>

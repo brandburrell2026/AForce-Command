@@ -29,7 +29,7 @@ export function decode(payload:any){
   check(Array.isArray(data)&&data.length<=8);
   const results=[];
   for(const row of data){
-    if(!row||!citations.has(row.url)||!publicSource(row.url))continue;
+    if(!row||!["low","medium","high"].includes(row.confidence)||!["high","normal"].includes(row.risk)||!citations.has(row.url)||!publicSource(row.url))continue;
     const fields=["title","url","published","category","location","evidence","implication","action","confidence","risk"];
     if(!fields.every(k=>typeof row[k]==="string"&&row[k].length<1600)||!row.title.trim()||!row.evidence.trim())continue;
     results.push(Object.fromEntries(fields.map(k=>[k,row[k]])));
@@ -54,21 +54,22 @@ export const shopReady=()=>Boolean(env.SHOPIFY_ADMIN_TOKEN&&/^[a-z0-9-]+\.myshop
 export async function shopify(c:typeof defaults){
   check(shopReady()&&c.verified,"Configure Shopify and verify SKU mapping");
   const query=`query Sales($after:String,$filter:String!){
-    orders(first:25,after:$after,query:$filter,sortKey:CREATED_AT){
+    orders(first:12,after:$after,query:$filter,sortKey:CREATED_AT){
       pageInfo{hasNextPage endCursor}
       nodes{id createdAt cancelledAt test displayFinancialStatus
-        lineItems(first:60){pageInfo{hasNextPage} nodes{sku quantity currentQuantity originalTotalSet{shopMoney{amount currencyCode}} discountedTotalSet(withCodeDiscounts:true){shopMoney{amount}}}}
-        refunds{refundLineItems(first:60){pageInfo{hasNextPage} nodes{lineItem{sku} subtotalSet{shopMoney{amount}}}}}
+        lineItems(first:20){pageInfo{hasNextPage} nodes{sku quantity currentQuantity originalTotalSet{shopMoney{amount currencyCode}} discountedTotalSet(withCodeDiscounts:true){shopMoney{amount}}}}
+        refunds{refundLineItems(first:20){pageInfo{hasNextPage} nodes{lineItem{sku} subtotalSet{shopMoney{amount}}}}}
       }
     }
   }`;
   const lines:string[]=[header];
   let after:string|null=null;
-  for(let page=0;page<200;page++){
+  for(let page=0;page<420;page++){
+    if(page>0)await new Promise(resolve=>setTimeout(resolve,650));
     const res=await fetch("https://"+env.SHOPIFY_STORE_DOMAIN+"/admin/api/"+env.SHOPIFY_API_VERSION+"/graphql.json",
       {method:"POST",redirect:"error",signal:AbortSignal.timeout(20000),
       headers:{"X-Shopify-Access-Token":env.SHOPIFY_ADMIN_TOKEN!,"Content-Type":"application/json"},
-      body:JSON.stringify({query,variables:{after,filter:"created_at:>="+c.launch+" created_at:<="+c.ship}})});
+      body:JSON.stringify({query,variables:{after,filter:"created_at:>="+c.launch+"T00:00:00Z created_at:<"+new Date(Date.parse(c.ship)+172800000).toISOString()}})});
     if(!res.ok)throw Error("Shopify unavailable");
     const payload:any=await res.json();
     if(payload.errors||!payload.data?.orders)throw Error("Shopify query failed");
@@ -78,15 +79,18 @@ export async function shopify(c:typeof defaults){
       check(!o.lineItems.pageInfo.hasNextPage && !o.refunds.some((r:any)=>r.refundLineItems.pageInfo.hasNextPage),"Large order requires manual reconciliation");
       const date=clock(new Date(o.createdAt)).day;
       if(date<c.launch||date>c.ship)continue;
-      const rows=o.lineItems.nodes.filter((l:any)=>c.skus.includes(l.sku));
+      const all=o.lineItems.nodes;
+      const rows=all.filter((l:any)=>c.skus.includes(l.sku));
       check(!rows.some((l:any)=>l.sku===c.skus[3])||rows.length===1,"Mixed collection requires manual reconciliation");
+      const refunds=o.refunds.flatMap((r:any)=>r.refundLineItems.nodes);
+      check(!rows.length||o.displayFinancialStatus==="PAID"||refunds.length>0&&refunds.every((r:any)=>r.lineItem?.sku),"Unallocated refund requires manual review");
       for(const l of rows){
         const gross=l.originalTotalSet.shopMoney;
         check(gross.currencyCode==="USD","Only USD supported");
-        const refund=o.refunds.flatMap((r:any)=>r.refundLineItems.nodes).filter((r:any)=>r.lineItem?.sku===l.sku)
+        const refund=refunds.filter((r:any)=>r.lineItem?.sku===l.sku)
           .reduce((s:number,r:any)=>s+Number(r.subtotalSet.shopMoney.amount),0);
         const discounted=Number(l.discountedTotalSet.shopMoney.amount);
-        check(o.displayFinancialStatus==="PAID"||refund>0,"Unallocated refund requires manual review");
+        check(!o.cancelledAt||refund>=discounted,"Cancelled order needs reconciliation");
         lines.push([o.id.split("/").pop(),date,l.sku,l.quantity,o.cancelledAt?l.quantity:l.quantity-l.currentQuantity,
           gross.amount,(Number(gross.amount)-discounted).toFixed(2),refund.toFixed(2),""].join(","));
       }

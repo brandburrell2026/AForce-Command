@@ -72,3 +72,16 @@ test("repeated order updates replace counts and preserve attribution on sync",()
   assert.equal(updated[0]?.referral,"F01");
   assert.equal(metrics(updated,cfg,today).boxes,0);
 });
+test("Shopify reconciles paid collection line and item refund",async t=>{
+  const saved={...process.env};
+  Object.assign(process.env,{SHOPIFY_ADMIN_TOKEN:"fixture",SHOPIFY_STORE_DOMAIN:"example.myshopify.com",SHOPIFY_API_VERSION:"2026-10"});
+  t.after(()=>{for(const k of ["SHOPIFY_ADMIN_TOKEN","SHOPIFY_STORE_DOMAIN","SHOPIFY_API_VERSION"])if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k]});
+  const bag=(amount:string)=>({shopMoney:{amount,currencyCode:"USD"}});
+  const pageInfo={hasNextPage:false};
+  const order={id:"gid://shopify/Order/555",createdAt:"2026-12-28T13:00:00Z",displayFinancialStatus:"PARTIALLY_REFUNDED",
+    lineItems:{pageInfo,nodes:[{sku:"C",quantity:2,currentQuantity:1,originalTotalSet:bag("420"),discountedTotalSet:bag("420")}]},
+    refunds:[{refundLineItems:{pageInfo,nodes:[{lineItem:{sku:"C"},subtotalSet:bag("210")}]}}]};
+  t.mock.method(globalThis,"fetch",async()=>Response.json({data:{orders:{pageInfo,nodes:[order]}}}));
+  const m=metrics(await shopify(cfg),cfg,today);
+  assert.equal(m.boxes,3);assert.equal(m.net,21000);
+});
