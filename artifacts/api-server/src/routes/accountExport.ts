@@ -7,6 +7,12 @@
  *     (`@workspace/db`). The document is sent to the member and nowhere
  *     else: nothing is written, stored, queued or emailed.
  *
+ *   GET /api/account/export/status
+ *     Answers `{ available }`: whether the export is switched on for this
+ *     signed-in member. Reads no member data. It has its own rate-limit
+ *     bucket, so asking never uses one of the member's export attempts. The
+ *     app asks this before it shows the "Download my data" row.
+ *
  * SWITCHED OFF. It answers 503 unless `ACCOUNT_DATA_EXPORT_ENABLED` is
  * exactly "true", and that variable is set nowhere. It stays off until
  * counsel has reviewed the export registry (what is included, and the
@@ -36,6 +42,8 @@ export interface AccountExportDeps extends DestructiveRouteDeps {
   runExportReadOnly?: (userId: string) => Promise<AccountExportDocument>;
   /** Whether the endpoint is switched on. Defaults to `accountDataExportEnabled`. */
   exportEnabled?: () => boolean;
+  /** Test seam: the status route's own limiter. Never shared with `/export`. */
+  statusRateLimit?: { limit?: number; windowMs?: number };
 }
 
 /** `GET /export` stays OFF until this is set to exactly "true". */
@@ -47,6 +55,28 @@ const errName = (err: unknown): string => (err instanceof Error ? err.name : "un
 
 export function buildAccountExportRouter(deps: AccountExportDeps): IRouter {
   const router: IRouter = Router();
+  const available = (): boolean =>
+    (deps.exportEnabled ?? accountDataExportEnabled)() && deps.runExportReadOnly !== undefined;
+
+  router.get(
+    "/export/status",
+    // Same origin and sign-in checks as the export. A separate limiter
+    // instance, so a status check is never counted as an export attempt.
+    ...destructiveGuards({
+      scope: "account_export_status",
+      limit: deps.statusRateLimit?.limit ?? 60,
+      windowMs: deps.statusRateLimit?.windowMs ?? 60_000,
+      auth: deps.destructiveAuth,
+    }),
+    (req, res): void => {
+      if (!req.userId) {
+        res.status(401).json({ error: "unauthorized" });
+        return;
+      }
+      res.setHeader("cache-control", "no-store");
+      res.status(200).json({ available: available() });
+    },
+  );
 
   router.get(
     "/export",
@@ -64,7 +94,7 @@ export function buildAccountExportRouter(deps: AccountExportDeps): IRouter {
         res.status(401).json({ error: "unauthorized" });
         return;
       }
-      if (!(deps.exportEnabled ?? accountDataExportEnabled)() || !deps.runExportReadOnly) {
+      if (!available() || !deps.runExportReadOnly) {
         res.status(503).json({ error: "account_export_unavailable" });
         return;
       }
