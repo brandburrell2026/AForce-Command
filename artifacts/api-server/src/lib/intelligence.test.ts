@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaults, settings, header, parseSales, metrics, scenario, allowed, score, transition, clock, publicSource } from "./presale";
+import { defaults, reconcile, settings, header, parseSales, metrics, scenario, allowed, score, transition, clock, publicSource } from "./presale";
 import { decode, research, shopify } from "./intelligenceProviders";
 
 const cfg=settings({...defaults,verified:true,skus:["B","W","S","C"]});
@@ -64,4 +64,11 @@ test("Shopify request is read only, excludes test orders and customer data",asyn
     return Response.json({data:{orders:{pageInfo:{hasNextPage:false},nodes:[{test:true}]}}});
   });
   assert.deepEqual(await shopify(cfg),[]);
+});
+test("repeated order updates replace counts and preserve attribution on sync",()=>{
+  const old=parse(line);
+  assert.equal(reconcile(old,parse(line),false).length,1);
+  const updated=reconcile(old,parse(line.replace("F01","").replace("2,1","2,2")),true);
+  assert.equal(updated[0]?.referral,"F01");
+  assert.equal(metrics(updated,cfg,today).boxes,0);
 });

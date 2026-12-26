@@ -35,6 +35,7 @@ function Card({r,save,stages,draft}:any){
 export default function Intelligence(){
   const [data,setData]=useState<any>(),[tab,go]=useState("Overview"),[busy,wait]=useState(false),[error,fail]=useState("");
   const [cfg,edit]=useState<any>(),[csv,input]=useState(stub),[q,ask]=useState(""),[filter,find]=useState("");
+  const [valueMin,setMin]=useState(0),[table,showTable]=useState(false);
   const [body,compose]=useState(""),[board,toggle]=useState(false),[min,limit]=useState(0);
   const [n,num]=useState(34),[own,buy]=useState(3),[refer,sell]=useState(3);
   async function run(payload?:any){
@@ -61,7 +62,7 @@ export default function Intelligence(){
     compose("Hi "+name+",\n\nJulius and I are introducing The First Collection from AForce Hydration. Would you like to explore it together?\n\nBerry Blast + Dulse, Watermelon Surge + Chlorella and Soursop Edge + Sea Moss. Each box includes 20 sticks at "+money(c.price)+". The three-flavor collection is "+money(c.price*3)+".\n\nPresale opens "+c.launch+". Planned shipping "+c.ship+".\n\nBrandon Burrell\nPerformance Is Non-Negotiable™");
     go("Approvals");
   }
-  const rows=leads.filter((l:any)=>matches(l)&&l.points>=min).sort((a:any,b:any)=>b.points-a.points);
+  const rows=leads.filter((l:any)=>matches(l)&&l.points>=min&&l.qty*c.price>=valueMin).sort((a:any,b:any)=>b.points-a.points);
   const scan=data.channels.includes(tab)?tab:"Sales";
   const kpis=(items:any)=> <div className="tiles">{Object.entries(items).map(([k,v])=><article key={k}><small>{k}</small><h3>{String(v??"—")}</h3></article>)}</div>;
   const days=(d:string)=>Math.round((Date.parse(d)-Date.parse(data.day))/86400000);
@@ -111,6 +112,10 @@ export default function Intelligence(){
       <p>Web and X · partial coverage. Findings require source review.</p>
       <input placeholder="Search name, category, date, city or owner" value={filter} onChange={e=>find(e.target.value)}/>
       {tab==="Sales"&&<><h3>Pipeline</h3><label>Minimum score<input type="number" value={min} onChange={e=>limit(+e.target.value)}/></label>
+      <label>Minimum estimated value<input type="number" min={0} value={valueMin} onChange={e=>setMin(+e.target.value)}/></label>
+      <button onClick={()=>showTable(!table)}>Toggle table</button>
+      {table&&<div style={{overflowX:"auto"}}><table><thead><tr>{["Name","Stage","Score","Estimate","Owner","Follow up"].map(x=><th key={x}>{x}</th>)}</tr></thead>
+      <tbody>{rows.map((l:any)=><tr key={l.id}><td>{l.title}</td><td>{l.stage}</td><td>{l.points}</td><td>{money(l.qty*c.price)}</td><td>{l.owner}</td><td>{l.follow}</td></tr>)}</tbody></table></div>}
       <button onClick={()=>toggle(!board)}>{board?"List":"Kanban"}</button>
       {board?<div className="board">{data.stages.map((stage:string)=><div key={stage}><h3>{stage}</h3>{cards(rows.filter((l:any)=>l.stage===stage))}</div>)}</div>:cards(rows)}
       <h3>Discovered prospects</h3></>}
@@ -127,10 +132,14 @@ export default function Intelligence(){
       <label>Referred boxes<input type="number" min={0} value={refer} onChange={e=>sell(+e.target.value)}/></label>
       {[0,3,10].map(i=><button key={i} onClick={()=>{num(34);buy(3);sell(i)}}>3 + {i} · {money(34*(3+i)*c.price)}</button>)}
       <p>Use F01–F34 for referrals and F01-SELF through F34-SELF for personal purchases. No identities enter research.</p>
+      {kpis(Object.fromEntries(["Invited","Contacted","Participating"].map(k=>[k,investors.filter((x:any)=>x.stage===k).length])))}
+      <button onClick={()=>draft("[investor name]")}>Prepare invitation</button>
       {Array.from({length:34},(_,i)=>{
         const id="F"+String(i+1).padStart(2,"0"),r=investors.find((x:any)=>x.id===id);
         return <form key={id+(r?.updated??"")} onSubmit={e=>{e.preventDefault();run({op:"investor",id,...Object.fromEntries(new FormData(e.currentTarget))})}}>
           <b>{id}</b> · Personal {s?s.referrals[id+"-SELF"]??0:"—"} · Referred {s?s.referrals[id]??0:"—"}
+          {s&&money(((s.referralRevenue[id]??0)+(s.referralRevenue[id+"-SELF"]??0))/100)}
+          {c.landing&&<a target="_blank" rel="noreferrer" href={c.landing+(c.landing.includes("?")?"&":"?")+"utm_source=founding34&utm_content="+id}>Referral link ↗</a>}
           <select name="stage" aria-label={id+" status"} defaultValue={r?.stage||""} required><option value="">Unassigned</option><option>Invited</option><option>Contacted</option><option>Participating</option></select>
           <input aria-label="Follow up" type="date" name="follow" defaultValue={r?.follow}/><button>Save</button>
         </form>
@@ -152,6 +161,7 @@ export default function Intelligence(){
       {kpis({"Daily":money(u.spent)+" / "+money(u.daily),"Monthly":money(u.month)+" / "+money(u.monthly),"Remaining":money(u.monthly-u.month),"Projected":money(u.projected),"Requests today":u.today,"This month":u.count,"Input tokens":u.input,"Output tokens":u.output,"Search calls":u.searches})}
       {u.byFeature.map((x:any)=><span key={x.channel}>{x.channel} {money(x.cost)}　</span>)}
       <h3>Campaign settings</h3>
+      <label>Presale landing URL (optional)<input type="url" value={cfg.landing} onChange={e=>edit({...cfg,landing:e.target.value,verified:false})}/></label>
       {["price","inventory","target","launch","ship","deadline"].map(k=>{
         const isNum=typeof cfg[k]==="number";
         return <label key={k}>{k}<input type={isNum?"number":"date"} value={cfg[k]} onChange={e=>edit({...cfg,[k]:isNum?+e.target.value:e.target.value,verified:false})}/></label>
@@ -160,6 +170,10 @@ export default function Intelligence(){
       {["competitors","mentions"].map(k=><label key={k}>{k} · public terms only<textarea value={cfg[k]} maxLength={500} onChange={e=>edit({...cfg,[k]:e.target.value})}/></label>)}
       <label><input type="checkbox" checked={cfg.verified} onChange={e=>edit({...cfg,verified:e.target.checked})}/>I verified dates, inventory, price and all four SKUs</label>
       <button onClick={()=>run({op:"settings",c:cfg})}>Save configuration</button>
+      <details><summary>Remove stored research or drafts</summary>
+      {Object.entries({lead:leads,finding:findings,scan:scans,draft:data.drafts,brief:data.briefs,investor:investors}).map(([kind,list])=><details key={kind}><summary>{kind}</summary>
+      {list.map((r:any)=><p key={r.id}>{r.title||r.question||r.body?.slice(0,60)||r.id} · {date(r.updated)}
+      <button onClick={()=>{if(window.confirm("Permanently remove this "+kind+" record? Separate copies remain until removed."))run({op:"remove",kind,id:r.id,confirm:true})}}>Remove</button></p>)}</details>)}</details>
       <h3>Recent actions</h3>{data.audit.map((r:any)=><p key={r.id}>{date(r.updated)} · {r.actor} · {r.action} {r.stage}</p>)}
     </>}
     </fieldset>

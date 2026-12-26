@@ -3,7 +3,7 @@ import { getAuth } from "@clerk/express";
 import { pool } from "@workspace/db";
 import { createHash, randomUUID } from "node:crypto";
 import { requireFounder } from "../middlewares/requireFounder";
-import { defaults, check, clock, allowed, settings, score, stages, transition, metrics, parseSales, validDate, type Line } from "../lib/presale";
+import { defaults, reconcile, check, clock, allowed, settings, score, stages, transition, metrics, parseSales, validDate, type Line } from "../lib/presale";
 import { decode, promptFor, research, shopify, shopReady, channels } from "../lib/intelligenceProviders";
 
 const env=process.env;
@@ -128,13 +128,7 @@ async function change(db:Tx,b:any,actor:string,sync?:{cfg:typeof defaults,lines:
     case "sync":case "csv":{
       if(sync)check(JSON.stringify(sync.cfg)===JSON.stringify(c)&&sync.previous===sales?.sync,"Refresh and retry");
       const incoming=sync?sync.lines:parseSales(b.csv,c);
-      const map=new Map<string,Line>((sales?.lines??[]).map((l:Line)=>[l.id,l]));
-      for(const line of incoming){
-        const old=map.get(line.id);
-        if(sync&&old)line.referral=old.referral;
-        map.set(line.id,line);
-      }
-      const lines=[...map.values()];
+      const lines=reconcile(sales?.lines??[],incoming,Boolean(sync));
       metrics(lines,c,now().day);
       await put(db,"sales","current",{lines,source:sync?"Shopify":"CSV / manual",sync:new Date().toISOString()});
       break;
@@ -145,15 +139,18 @@ async function change(db:Tx,b:any,actor:string,sync?:{cfg:typeof defaults,lines:
       check(f&&id&&stages.includes(b.stage)&&Number.isInteger(b.qty)&&b.qty>=0&&b.qty<=1000000);
       const follow=str(b.follow);
       check(!follow||validDate(follow));
-      const key=digest(f.title.toLowerCase().replace(/[^a-z0-9]/g,""));
-      if(!existing)check(!await get(db,"lead",key),"Already in pipeline");
+      const key=digest(f.title.toLowerCase().replace(/[^\p{L}\p{N}]/gu,""));
+      if(!existing){
+        const match=await db.query("SELECT id FROM founder_intelligence WHERE kind='lead' AND (id=$1 OR body->>'url'=$2) LIMIT 1",[key,f.url]);
+        check(!match.rows.length,"Already in pipeline");
+      }
       const owner=str(b.owner,80),notes=str(b.notes,2000);
       await put(db,"lead",key,{...f,qty:b.qty,owner,notes,follow,stage:b.stage,verified:b.verified===true,
         signals:b.signals,...score(b.signals)});
       break;
     }
     case "investor":{
-      check(/^F(0[1-9]|[12]\d|3[0-4])$/.test(id)&&["Invited","Contacted","Participating"].includes(b.stage));
+      check((!b.follow||validDate(b.follow))&&/^F(0[1-9]|[12]\d|3[0-4])$/.test(id)&&["Invited","Contacted","Participating"].includes(b.stage));
       await put(db,"investor",id,{stage:b.stage,follow:str(b.follow,10)});break;
     }
     case "draft":{
@@ -166,6 +163,10 @@ async function change(db:Tx,b:any,actor:string,sync?:{cfg:typeof defaults,lines:
       }else check(!id&&b.stage==="Draft");
       await put(db,"draft",id||randomUUID(),{body,stage:b.stage,receipt,actor});
       break;
+    }
+    case "remove":{
+      check(["lead","scan","finding","draft","investor","brief"].includes(b.kind)&&id&&b.confirm===true);
+      await db.query("DELETE FROM founder_intelligence WHERE kind=$1 AND id=$2",[b.kind,id]);break;
     }
     case "brief":await brief(db,randomUUID(),"Founder briefing");break;
     default:throw new RangeError("Unknown action");
@@ -198,11 +199,22 @@ router.all(path,requireFounder,async(req,res)=>{
     res.status(503).json({error:"Intelligence unavailable. Check migration, provider status and configuration."});
   }
 });
+async function monitor(){
+  const {day,hour}=now();
+  const title=slots[hour];
+  if(title)await transaction(db=>brief(db,day+"-"+hour,title));
+  if(env.INTELLIGENCE_MONITOR_ENABLED!=="true"||!configured())return;
+  const channel=({6:"Sales",9:"Market",11:"Competitors",14:"Creators",16:"Listening"} as Record<number,string>)[hour];
+  if(!channel)return;
+  const key=day+"-"+hour;
+  const run=await transaction(async db=>{
+    if(await get(db,"job",key)||!(await budget(db)).available)return false;
+    await put(db,"job",key,{channel});
+    return true;
+  });
+  if(run)await scan(channel,"","scheduler");
+}
 if(env.INTELLIGENCE_SCHEDULES_ENABLED==="true"){
-  setInterval(()=>{
-    const {day,hour}=now();
-    const title=slots[hour];
-    if(title)void transaction(db=>brief(db,day+"-"+hour,title)).catch(()=>console.warn("Intelligence briefing unavailable"));
-  },60000).unref();
+  setInterval(()=>void monitor().catch(()=>console.warn("Intelligence job unavailable")),60000).unref();
 }
 export default router;

@@ -1,7 +1,7 @@
 export const flavors = ["Berry", "Watermelon", "Soursop", "Collection"];
 export const defaults = {
   inventory:2075, price:70, target:90, launch:"2026-12-28", ship:"2027-02-28",
-  deadline:"", skus:["","","",""], verified:false,
+  deadline:"", landing:"", skus:["","","",""], verified:false,
   competitors:"Liquid I.V., LMNT, AG1, PRIME, Gatorade, BODYARMOR, Bloom Nutrition, Waterboy, Cure Hydration, Nuun, DripDrop, Skratch Labs, Pedialyte, Ultima Replenisher",
   mentions:"AFORCE, AForce Hydration, AForce OS, Alkaline Force, Berry Blast + Dulse, Watermelon Surge + Chlorella, Soursop Edge + Sea Moss"
 };
@@ -13,7 +13,7 @@ export function validDate(s:string){
     Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
 }
 export function settings(x:typeof defaults){
-  check(x && Number.isSafeInteger(x.inventory) && x.inventory>0 && x.inventory<=10000000 &&
+  check(x && (x.landing===""||publicSource(x.landing)) && Number.isSafeInteger(x.inventory) && x.inventory>0 && x.inventory<=10000000 &&
     Number.isInteger(x.target)&& x.target>0 && x.target<=100 &&
     Number.isSafeInteger(x.price)&&x.price>0&&x.price<10000 &&
     validDate(x.launch)&&validDate(x.ship)&&x.launch<=x.ship &&
@@ -36,7 +36,7 @@ export function parseSales(csv:string,cfg:typeof defaults){
     const [order="",date="",sku="",q="",r="",g="",d="",f="",referral=""]=fields;
     const id=order+":"+sku;
     check(fields.length===9 && /^[A-Za-z0-9_-]{1,64}$/.test(order) &&
-      validDate(date)&&date>=cfg.launch&&cfg.skus.includes(sku)&&
+      validDate(date)&&date>=cfg.launch&&date<=cfg.ship&&cfg.skus.includes(sku)&&
       [q,r].every(n=>/^\d{1,6}$/.test(n))&&+q>0&&+r<=+q&&
       [g,d,f].every(n=>/^\d{1,8}(\.\d\d?)?$/.test(n))&&
       /^[A-Za-z0-9_-]{0,50}$/.test(referral)&&!seen.has(id),"Check row "+(i+2));
@@ -47,6 +47,7 @@ export function parseSales(csv:string,cfg:typeof defaults){
   });
 }
 export function metrics(lines:Line[],c:typeof defaults,today:string){
+  const referralRevenue:Record<string,number>=Object.create(null);
   const units=[0,0,0,0], orders=new Set<string>(), referrals:Record<string,number>=Object.create(null);
   let gross=0,discount=0,refund=0,boxes=0;
   for(const l of lines){
@@ -57,13 +58,14 @@ export function metrics(lines:Line[],c:typeof defaults,today:string){
     boxes+=count;
     if(n) orders.add(l.order);
     gross+=l.gross; discount+=l.discount; refund+=l.refund;
+    if(l.referral) referralRevenue[l.referral]=(referralRevenue[l.referral]??0)+l.gross-l.discount-l.refund;
     if(l.referral) referrals[l.referral]=(referrals[l.referral]??0)+count;
   }
   const goal=Math.ceil(c.inventory*c.target/100),net=gross-discount-refund;
   const days=(a:string,b:string)=>1+(Date.parse(b)-Date.parse(a))/86400000;
   const left=c.deadline?days(today<c.launch?c.launch:today,c.deadline):0;
   return {gross,discount,refund,net,orders:orders.size,boxes,goal,remaining:c.inventory-boxes,
-    units,referrals,percent:100*boxes/c.inventory,velocity:boxes/Math.max(1,days(c.launch,today)),
+    units,referrals,referralRevenue,percent:100*boxes/c.inventory,velocity:boxes/Math.max(1,days(c.launch,today)),
     needed:left>0?Math.ceil(Math.max(0,goal-boxes)/left):null,
     milestones:[10,25,50,75,90,100].map(p=>Math.ceil(p*c.inventory/100))};
 }
@@ -94,4 +96,13 @@ export function clock(now=new Date(),zone="America/New_York"){
   const fmt=new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"});
   const parts=fmt.formatToParts(now);
   return {day:fmt.format(now).slice(0,10),hour:Number(parts.find(p=>p.type==="hour")?.value)};
+}
+export function reconcile(previous:Line[],incoming:Line[],shop:boolean){
+  const map=new Map<string,Line>(previous.map(l=>[l.id,l]));
+  for(const line of incoming){
+    const old=map.get(line.id);
+    if(old&&shop)line.referral=old.referral;
+    map.set(line.id,line);
+  }
+  return [...map.values()];
 }
