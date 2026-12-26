@@ -72,6 +72,7 @@ interface Opts {
   auth?: RequestHandler;
   enabled?: boolean | "env";
   limit?: number;
+  statusLimit?: number;
   run?: ((userId: string) => Promise<AccountExportDocument>) | null;
 }
 
@@ -91,6 +92,7 @@ async function harness(opts: Opts = {}) {
     exportEnabled: opts.enabled === "env" ? undefined : () => opts.enabled ?? true,
     destructiveAuth: opts.auth,
     destructiveRateLimit: opts.limit ? { limit: opts.limit } : undefined,
+    statusRateLimit: opts.statusLimit ? { limit: opts.statusLimit } : undefined,
   };
   const app = express();
   app.use(express.json());
@@ -106,7 +108,9 @@ async function harness(opts: Opts = {}) {
   const port = typeof addr === "object" && addr ? addr.port : 0;
   const call = (init: RequestInit & { query?: string } = {}) =>
     fetch(`http://127.0.0.1:${port}/account/export${init.query ?? ""}`, init);
-  return { call, exportedFor, logged, close: () => new Promise<void>((r) => server.close(() => r())) };
+  const status = (init: RequestInit & { query?: string } = {}) =>
+    fetch(`http://127.0.0.1:${port}/account/export/status${init.query ?? ""}`, init);
+  return { call, status, exportedFor, logged, close: () => new Promise<void>((r) => server.close(() => r())) };
 }
 
 describe("GET /account/export is off unless switched on", () => {
@@ -273,6 +277,120 @@ describe("GET /account/export: what it never reveals", () => {
       expect(res.status).toBe(500);
       expect(await res.json()).toEqual({ error: "account_export_failed" });
       expect(JSON.stringify(h.logged)).not.toContain(PRIVATE_VALUE);
+    } finally {
+      await h.close();
+    }
+  });
+});
+
+describe("GET /account/export/status", () => {
+  it("says unavailable while the switch is unset, and available only for exactly 'true'", async () => {
+    const h = await harness({ auth: authAs(USER_A), enabled: "env" });
+    try {
+      const off = await h.status();
+      expect(off.status).toBe(200);
+      expect(await off.json()).toEqual({ available: false });
+      for (const value of ["1", "TRUE", "yes", "true "]) {
+        process.env["ACCOUNT_DATA_EXPORT_ENABLED"] = value;
+        expect(await (await h.status()).json(), value).toEqual({ available: false });
+      }
+      process.env["ACCOUNT_DATA_EXPORT_ENABLED"] = "true";
+      const on = await h.status();
+      expect(await on.json()).toEqual({ available: true });
+      expect(on.headers.get("cache-control")).toBe("no-store");
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("says unavailable where no database read is wired, even when switched on", async () => {
+    const h = await harness({ auth: authAs(USER_A), run: null });
+    try {
+      expect(await (await h.status()).json()).toEqual({ available: false });
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("the deletion switch does not make the export available", async () => {
+    process.env["ACCOUNT_FULL_DELETION_ENABLED"] = "true";
+    const h = await harness({ auth: authAs(USER_A), enabled: "env" });
+    try {
+      expect(await (await h.status()).json()).toEqual({ available: false });
+    } finally {
+      delete process.env["ACCOUNT_FULL_DELETION_ENABLED"];
+      await h.close();
+    }
+  });
+
+  it("refuses a caller with no real session, and one when sign-in is not configured", async () => {
+    process.env["CLERK_SECRET_KEY"] = "sk_test_present";
+    const h = await harness();
+    try {
+      const res = await h.status();
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: "unauthorized" });
+      delete process.env["CLERK_SECRET_KEY"];
+      expect((await h.status()).status).toBe(503);
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("refuses a browser request from an origin that is not allowed", async () => {
+    process.env["CORS_ALLOWED_ORIGINS"] = "https://app.example.test";
+    const h = await harness({ auth: authAs(USER_A) });
+    try {
+      expect((await h.status({ headers: { origin: "https://elsewhere.example.test" } })).status).toBe(403);
+      expect((await h.status({ headers: { origin: "https://app.example.test" } })).status).toBe(200);
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("reads no member data and says nothing about anyone", async () => {
+    const h = await harness({ auth: authAs(USER_A) });
+    try {
+      const res = await h.status({ query: `?userId=${USER_B}`, headers: { "x-user-id": USER_B } });
+      const body = await res.text();
+      expect(body).toBe('{"available":true}');
+      expect(h.exportedFor).toEqual([]);
+      expect(JSON.stringify(h.logged)).not.toContain(USER_A);
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("never uses one of the member's export attempts", async () => {
+    const h = await harness({ auth: authAs(USER_A), limit: 2 });
+    try {
+      for (let i = 0; i < 6; i += 1) expect((await h.status()).status).toBe(200);
+      expect((await h.call()).status).toBe(200);
+      expect((await h.call()).status).toBe(200);
+      expect((await h.call()).status).toBe(429);
+      // And an exhausted export bucket does not block the status check.
+      expect((await h.status()).status).toBe(200);
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("has its own limit", async () => {
+    const h = await harness({ auth: authAs(USER_A), statusLimit: 2 });
+    try {
+      expect((await h.status()).status).toBe(200);
+      expect((await h.status()).status).toBe(200);
+      expect((await h.status()).status).toBe(429);
+      expect((await h.call()).status).toBe(200);
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("is a read: POST has no route", async () => {
+    const h = await harness({ auth: authAs(USER_A) });
+    try {
+      expect((await h.status({ method: "POST" })).status).toBe(404);
     } finally {
       await h.close();
     }
