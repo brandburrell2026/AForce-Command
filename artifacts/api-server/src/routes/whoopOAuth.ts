@@ -32,7 +32,7 @@
 
 import { Router, type IRouter } from "express";
 import { z } from "zod";
-import type { WhoopTokenStore } from "@workspace/db";
+import { describeProviderTokenError, type WhoopTokenStore } from "@workspace/db";
 import { requireAuth } from "../middlewares/requireAuth";
 import {
   destructiveGuards,
@@ -50,7 +50,6 @@ import {
   exchangeAuthorizationCode,
   type WhoopOAuthConfig,
 } from "../lib/whoopTokenManager";
-import { serializeError } from "../lib/serializeError";
 import type { ProviderDisconnector } from "../lib/providerKit/disconnect";
 
 export interface WhoopOAuthDeps extends DestructiveRouteDeps {
@@ -222,8 +221,11 @@ export function buildWhoopOAuthRouter(deps: WhoopOAuthDeps): IRouter {
       try {
         await deps.tokenStoreFor(record.userId).write(tokens);
       } catch (err) {
+        // Name and SQLSTATE only. This catch sees nothing but the token
+        // write, and a rejected write's message ends with its bound
+        // parameters: the tokens and the encryption key.
         req.log?.error(
-          { userId: record.userId, err: serializeError(err) },
+          { userId: record.userId, err: describeProviderTokenError(err) },
           "whoopOAuth:callback token persist failed",
         );
         res.status(500).json({ error: "token_persist_failed" });

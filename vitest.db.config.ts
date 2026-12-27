@@ -70,6 +70,7 @@ export default defineConfig({
       'artifacts/api-server/src/__tests__/whoopAuthStateStore.drizzle.test.ts',
       'artifacts/api-server/src/__tests__/whoopFetchWorker.drizzle.test.ts',
       'artifacts/api-server/src/__tests__/whoopTokenStore.drizzle.test.ts',
+      'artifacts/api-server/src/__tests__/providerTokenRetirement.drizzle.test.ts',
       'artifacts/api-server/src/__tests__/whoopTokenUserIds.drizzle.test.ts',
       'artifacts/api-server/src/__tests__/scansRoute.test.ts',
       'artifacts/api-server/src/routes/__tests__/earlyAccess.test.ts',

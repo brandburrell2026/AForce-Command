@@ -9,6 +9,7 @@
  * concerns in either single-provider file.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { DrizzleQueryError } from "drizzle-orm";
 import {
   createProviderTokenManager,
   exchangeProviderAuthorizationCode,
@@ -280,6 +281,69 @@ describe("createProviderTokenManager.getValidAccessToken", () => {
     expect(await manager.getValidAccessToken()).toBeNull();
     expect(errors).toHaveLength(1);
     expect(JSON.stringify(errors[0])).not.toMatch(/RT_OLD/);
+  });
+});
+
+describe("createProviderTokenManager: a refresh whose token write is rejected", () => {
+  it("logs the error's name and SQLSTATE, never the statement's message or parameters", async () => {
+    const KEY = "synthetic-key-not-a-secret";
+    const rejected = new DrizzleQueryError(
+      "insert into aforce_oura_tokens ... pgp_sym_encrypt($2, $3)",
+      ["user_1", "AT_synthetic_value", KEY, "RT_synthetic_value"],
+      Object.assign(new Error(`rejected near ${KEY}`), { code: "23514" }),
+    );
+    const store = createInMemoryStore({
+      accessToken: "OLD",
+      refreshToken: "RT_OLD",
+      expiresAt: 0,
+      scope: null,
+    });
+    store.write = async () => {
+      throw rejected;
+    };
+    const errors: unknown[] = [];
+    const manager = createProviderTokenManager({
+      provider: "Oura",
+      tokenEndpoint: ENDPOINT,
+      store,
+      config: CONFIG,
+      fetchImpl: makeFetchOk({
+        access_token: "AT_synthetic_value",
+        refresh_token: "RT_synthetic_value",
+        expires_in: 3600,
+      } as ProviderTokenResponse).fetchImpl,
+      nowMs: () => 1_000,
+      log: { error: (obj: unknown) => errors.push(obj) },
+    });
+    expect(await manager.getValidAccessToken()).toBeNull();
+    expect(errors).toEqual([{ err: { errorName: "DrizzleQueryError", sqlState: "23514" } }]);
+    // Booleans, so a failure here never prints what leaked.
+    const logged = JSON.stringify(errors);
+    expect(logged.includes(KEY)).toBe(false);
+    expect(/[AR]T_synthetic_value|failed query|params/i.test(logged)).toBe(false);
+  });
+
+  it("still logs the name and message of a failure that is not a database statement", async () => {
+    const store = createInMemoryStore({
+      accessToken: "OLD",
+      refreshToken: "RT_OLD",
+      expiresAt: 0,
+      scope: null,
+    });
+    const errors: Array<{ err: { name: string; message: string } }> = [];
+    const manager = createProviderTokenManager({
+      provider: "Oura",
+      tokenEndpoint: ENDPOINT,
+      store,
+      config: CONFIG,
+      fetchImpl: makeFetchStatus(401),
+      nowMs: () => 1_000,
+      log: { error: (obj: unknown) => errors.push(obj as never) },
+    });
+    expect(await manager.getValidAccessToken()).toBeNull();
+    expect(errors).toHaveLength(1);
+    expect(errors[0]!.err.name).toBe("Error");
+    expect(/Oura refresh failed/.test(errors[0]!.err.message)).toBe(true);
   });
 });
 

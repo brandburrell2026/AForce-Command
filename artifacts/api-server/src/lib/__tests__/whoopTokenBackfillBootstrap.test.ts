@@ -216,6 +216,35 @@ describe("maybeStartWhoopTokenBackfill — tick behavior", () => {
     handle!.stop();
   });
 
+  it("a failed tick logs the error's name and SQLSTATE, never its message, parameters or cause", async () => {
+    const KEY = "synthetic-key-not-a-secret";
+    const failure = Object.assign(
+      new Error(`Failed query: update t set x = pgp_sym_encrypt(y, $1)\nparams: ${KEY},1`),
+      { name: "DrizzleQueryError", cause: Object.assign(new Error(`bad ${KEY}`), { code: "42883" }) },
+    );
+    const log = makeLog();
+    const backfillFn = vi.fn().mockRejectedValueOnce(failure).mockResolvedValue(0);
+    const handle = maybeStartWhoopTokenBackfill({
+      db: FAKE_DB,
+      log,
+      env: {
+        WHOOP_TOKEN_BACKFILL_INTERVAL_MS: "100",
+        WHOOP_TOKEN_ENCRYPTION_KEY: KEY,
+      },
+      backfillFn,
+    });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(log.error).toHaveBeenCalledOnce();
+    const [payload, message] = log.error.mock.calls[0]!;
+    expect(payload).toEqual({ errorName: "DrizzleQueryError", sqlState: "42883" });
+    expect(message).toBe("whoopTokenBackfill: tick failed");
+    // Booleans, so a failure here never prints what leaked.
+    const logged = JSON.stringify(log.error.mock.calls);
+    expect(logged.includes(KEY)).toBe(false);
+    expect(/failed query|params/i.test(logged)).toBe(false);
+    handle!.stop();
+  });
+
   it("stop() halts the loop — no further ticks after stop", async () => {
     const log = makeLog();
     const backfillFn = vi.fn().mockResolvedValue(0);

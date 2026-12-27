@@ -19,6 +19,7 @@
  *   - `getWhoopOAuthConfigFromEnv` throws cleanly on missing vars.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { DrizzleQueryError } from "drizzle-orm";
 import {
   createInMemoryWhoopTokenStore,
   type WhoopTokens,
@@ -666,5 +667,44 @@ describe("refresh-outcome observers", () => {
     });
     // Contract: refresh failure still resolves null (never throws).
     await expect(manager.getValidAccessToken()).resolves.toBeNull();
+  });
+});
+
+describe("createWhoopTokenManager: a refresh whose token write is rejected", () => {
+  it("logs the error's name and SQLSTATE, never the statement's message, parameters or stack", async () => {
+    const KEY = "synthetic-key-not-a-secret";
+    const rejected = new DrizzleQueryError(
+      "insert into aforce_whoop_tokens ... pgp_sym_encrypt($2, $3)",
+      ["user_1", "AT_synthetic_value", KEY, "RT_synthetic_value"],
+      Object.assign(new Error(`rejected near ${KEY}`), { code: "23514" }),
+    );
+    const store = createInMemoryWhoopTokenStore({
+      accessToken: "OLD",
+      refreshToken: "RT_OLD",
+      expiresAt: 1_000 + 30_000,
+    });
+    store.write = async () => {
+      throw rejected;
+    };
+    const { fetchImpl } = makeFetchOk({
+      access_token: "AT_synthetic_value",
+      refresh_token: "RT_synthetic_value",
+      expires_in: 3600,
+      scope: "offline",
+    });
+    const errors: unknown[] = [];
+    const manager = createWhoopTokenManager({
+      store,
+      config: { clientId: "id", clientSecret: "synthetic-client-secret" },
+      fetchImpl,
+      nowMs: () => 1_000,
+      log: { error: (obj: unknown) => errors.push(obj) } as never,
+    });
+    expect(await manager.getValidAccessToken()).toBeNull();
+    expect(errors).toEqual([{ err: { errorName: "DrizzleQueryError", sqlState: "23514" } }]);
+    // Booleans, so a failure here never prints what leaked.
+    const logged = JSON.stringify(errors);
+    expect(logged.includes(KEY)).toBe(false);
+    expect(/[AR]T_synthetic_value|failed query|params|"stack"/i.test(logged)).toBe(false);
   });
 });

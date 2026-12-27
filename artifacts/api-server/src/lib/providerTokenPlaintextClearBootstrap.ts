@@ -16,6 +16,7 @@
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Logger } from "pino";
 import {
+  describeProviderTokenError,
   retireProviderTokenPlaintext,
   type ProviderTokenTable,
   type RetirePlaintextResult,
@@ -144,7 +145,12 @@ export function maybeStartProviderTokenPlaintextClear(
         } catch (err) {
           // Never crash the process; start this table over next tick.
           cursors.set(table, null);
-          log.error({ err, table }, "providerTokenPlaintextClear: tick failed");
+          // Name and SQLSTATE only: never the error, whose message can
+          // carry a statement's bound parameters.
+          log.error(
+            { ...describeProviderTokenError(err), table },
+            "providerTokenPlaintextClear: tick failed",
+          );
         }
       }
     } finally {
