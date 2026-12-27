@@ -15,7 +15,7 @@ const pageState = (p) => read(p).match(/<html[^>]*data-presale="(\w+)"/)[1];
 test("checkout can only be open when every approval is recorded, with home and policy pages in step", () => {
   assert.ok(["closed", "notify", "open"].includes(D.presale.state));
   const open = D.presale.state === "open";
-  if (open) assert.ok(Object.values(D.presale.approved).every((v) => v === true));
+  if (open) assert.ok([...Object.values(D.presale.approved).map((v) => v === true), ...Object.values(D.presale.variants)].every(Boolean));
   for (const p of ["index.html", "shop/index.html", "legal/shipping-returns/index.html"]) assert.equal(pageState(p), open ? "open" : "closed", p);
 });
 test("the app keeps its own payment lock", () => {
@@ -41,8 +41,8 @@ test("the competitor comparison is not published", () => {
 });
 test("every image the page uses exists", () => {
   const used = new Set((shop + css + app).match(/\/assets\/shop\/img\/[\w-]+\.webp/g));
-  for (const k of ["red", "blue", "green"]) for (const n of ["s", "c6", "c12", "stick", "can", "v-stick", "v-can"]) used.add(`/assets/shop/img/${n}-${k}.webp`);
-  for (const n of ["s-red", "s-blue", "s-green", "s-set", "c6-red", "c6-blue", "c6-green", "c12-red", "c12-blue", "c12-green"]) used.add(`/assets/shop/img/${n}@2x.webp`);
+  for (const k of ["red", "blue", "green"]) for (const n of ["s", "c6", "stick", "can", "v-stick", "v-can"]) used.add(`/assets/shop/img/${n}-${k}.webp`);
+  for (const n of ["s-red", "s-blue", "s-green", "s-set", "c6-red", "c6-blue", "c6-green"]) used.add(`/assets/shop/img/${n}@2x.webp`);
   for (const f of used) assert.ok(existsSync(join(root, f)), f);
 });
 test("AI-generated people are disclosed next to the photo", () => {
@@ -50,4 +50,10 @@ test("AI-generated people are disclosed next to the photo", () => {
 });
 test("no ingredient list is published until the full current list is supplied", () => {
   for (const f of Object.values(D.flavors)) assert.equal(f.ing, undefined);
+});
+test("cans are sold only in packs of six and every item has a checkout slot", () => {
+  assert.deepEqual([...D.packs].map((p) => p.cans), [6]);
+  for (const k of Object.keys(D.flavors)) for (const id of [k, `${k}-6`]) assert.ok(id in D.presale.variants, id);
+  assert.doesNotMatch(shop + app, /c12-|data-pack="12"|Ritual Collection|six and twelve/);
+  assert.match(app, /Object\.values\(PRE\.variants\)\.every\(Boolean\)/);
 });

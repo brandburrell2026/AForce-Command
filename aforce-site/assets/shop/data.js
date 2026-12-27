@@ -1,17 +1,19 @@
 /* AFORCE shop: product facts and settings. The page reads everything from here.
    This file is public. Keep internal notes out of it. See operations/presale.md.
    presale.state: 'notify' = choose and join the waitlist, no order and no payment. 'open' = Shopify checkout,
-   and only when every line in presale.approved is true. sticks.price must equal the Shopify variant price. */
+   and only when every line in presale.approved is true. sticks.price and packs[].price must equal the Shopify variant prices. */
 window.AFORCE = {
   preview: true,
   presale: {
     state: 'notify', store: 'https://shop.drinkaforce.com', shipBy: 'February 28, 2027', max: 10,
-    variants: { red: '43817245868150', blue: '43817131606134', green: '43817131638902' },
+    variants: { red: '43817245868150', blue: '43817131606134', green: '43817131638902',
+      'red-6': '', 'blue-6': '', 'green-6': '' },
     approved: { terms: false, shipDate: false,
       nutrition: false,
       packWeights: false,
       preparation: false,
-      prices: false        },
+      prices: false,
+      cans: false },
     termsUrl: '/legal/shipping-returns#preorders', cancelEmail: 'info@alkalineforce.com', cancelHours: 48
   },
   waitlistUrl: '#shop-waitlist',
@@ -20,8 +22,7 @@ window.AFORCE = {
   set: { name: 'The Complete Collection', line: 'One box of each', idea: 'One ritual. Three expressions.', boxes: 3, price: 21000 },
   canMax: 10,
   packs: [
-    { id: 6, name: 'The Everyday Collection', cans: 6, price: 3000 },
-    { id: 12, name: 'The Ritual Collection', cans: 12, price: 6000 }
+    { id: 6, name: 'The Everyday Collection', cans: 6, price: 3000 }
   ],
   illustrative: false,
   flavors: {

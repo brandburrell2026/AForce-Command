@@ -2,7 +2,7 @@
 
 `/shop` uses the storefront design approved by Julius Burrell on December 27, 2026 (design frozen). Files: `shop/index.html` and `assets/shop/`.
 
-Status: **`notify`**. Visitors see prices, choose flavors and quantities, and join the waitlist. There is no order and no payment. Cans are display and waitlist only.
+Status: **`notify`**. Visitors see prices, choose flavors and quantities, and join the waitlist. There is no order and no payment. Cans are part of the same pre-sale, in packs of six only.
 
 - Product facts, prices and settings: `assets/shop/data.js`. That file is public, so keep internal notes out of it.
 - The competitor comparison in the design is not published. It needs legal approval first.
@@ -18,7 +18,9 @@ Status: **`notify`**. Visitors see prices, choose flavors and quantities, and jo
    - Watermelon Surge `43817245868150`
    - Berry Blast `43817131606134`
    - Soursop Edge `43817131638902`
+   - The three can 6-packs. Add their variant numbers to `presale.variants` as `red-6`, `blue-6` and `green-6`, priced to match `packs[0].price`. Checkout stays locked while any number is blank.
 3. Each variant can sell ahead of stock, with a limit that matches sellable production.
+   Cans also need an approved label and nutrition panel, and a confirmed ship date, before `approved.cans` is set.
 4. Shipping rates and sales tax are configured. The Shopify order email states the ship date.
 5. Final nutrition panels, ingredient lists and net weight match the approved pack for the batch being sold.
 6. Counsel has cleared the terms. `/legal/shipping-returns`, `/legal/terms`, the shop terms in `assets/shop/app.js` and the Shopify refund policy all say the same thing.
