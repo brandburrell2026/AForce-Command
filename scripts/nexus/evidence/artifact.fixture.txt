@@ -1,0 +1,2 @@
+NEXUS 005 harmless artifact fixture.
+These bytes are hashed by the tests and never executed.

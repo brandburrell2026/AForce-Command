@@ -1,0 +1,309 @@
+// NEXUS 005 evidence collector. READ-ONLY. REPORT ONLY.
+//
+// Gathers evidence about one pull request and says whether it is eligible
+// for human review. It approves nothing, reserves nothing, writes nothing
+// and holds no deployment authority.
+//
+// It never runs, imports or parses code from the candidate checkout. The
+// only candidate bytes it touches are an artifact file, which it hashes.
+// It ships no network client and takes no credential: the caller injects a
+// transport that can only be asked to GET an allowlisted path.
+import { createHash } from 'node:crypto';
+import { readFileSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const sha = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
+const dig = v => typeof v === 'string' && /^sha256:[0-9a-f]{64}$/.test(v);
+const str = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(v);
+const wfPath = v => typeof v === 'string' && /^\.github\/workflows\/[A-Za-z0-9._-]{1,64}$/.test(v);
+/** API strings reach the report only as a known code or a timestamp, never free text. */
+const CODES = new Set(['open', 'closed', 'queued', 'in_progress', 'completed', 'waiting', 'pending',
+  'requested', 'success', 'failure', 'cancelled', 'skipped', 'neutral', 'timed_out', 'action_required',
+  'stale', 'startup_failure']);
+const code = v => (CODES.has(v) ? v : null);
+const when = v => (typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/.test(v) ? v : null);
+const num = v => Number.isSafeInteger(v) && v > 0;
+const list = (v, ok) => Array.isArray(v) && v.length > 0 && v.every(ok);
+const exact = (v, keys) => v != null && Object.getPrototypeOf(v) === Object.prototype &&
+  Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
+const sha256 = bytes => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+/** Identities leave the collector only as a stable, non-reversible label. */
+export const redact = login => `id-${createHash('sha256').update(String(login)).digest('hex').slice(0, 12)}`;
+
+const SEG = '[A-Za-z0-9._-]+';
+const ALLOWED = [
+  '', `/pulls/\\d+`, `/pulls/\\d+/reviews\\?per_page=100`, `/pulls/\\d+/commits\\?per_page=100`,
+  `/git/commits/[0-9a-f]{40}`, `/branches/${SEG}`, `/actions/runs\\?head_sha=[0-9a-f]{40}&per_page=100`,
+  `/actions/runs/\\d+/attempts/\\d+/jobs\\?per_page=100`, `/commits/[0-9a-f]{40}/check-runs\\?per_page=100`,
+];
+
+/**
+ * The only way the collector reaches GitHub. It can ask for a path and
+ * nothing else: there is no method, body or header to set, and a path
+ * outside the allowlist for this one repository is refused before the
+ * transport is called. `get(path)` resolves to `{ body, observedAt }`.
+ */
+export function createGitHubReader({ fullName, get }) {
+  if (typeof fullName !== 'string' || !new RegExp(`^${SEG}/${SEG}$`).test(fullName)) throw new Error('repo');
+  const root = `/repos/${fullName}`;
+  const allowed = ALLOWED.map(p => new RegExp(`^${root.replace(/[.]/g, '\\.')}${p}$`));
+  const calls = [];
+  return {
+    root,
+    calls,
+    async read(p) {
+      if (typeof p !== 'string' || !allowed.some(r => r.test(p))) throw new Error('path_not_allowed');
+      calls.push(p);
+      const res = await get(p);
+      if (!exact(res, ['body', 'observedAt']) || !num(res.observedAt)) throw new Error('bad_response');
+      return res;
+    },
+  };
+}
+
+/** Offline transport over a captured snapshot. Unknown paths are unavailable. */
+export function snapshotTransport(snapshot) {
+  const observedAt = Date.parse(snapshot.capturedAt);
+  return async p => {
+    if (!Object.hasOwn(snapshot.responses, p)) throw new Error('unavailable');
+    return { body: structuredClone(snapshot.responses[p]), observedAt };
+  };
+}
+
+const TARGET = ['provider', 'account', 'project', 'service', 'environment', 'branch'];
+const policyOk = p => exact(p, ['v', 'repo', 'baseBranch', 'maxAgeMs', 'approvers', 'minApprovals',
+  'workflows', 'builder', 'providers', 'observers']) && p.v === 1 &&
+  exact(p.repo, ['id', 'fullName']) && num(p.repo.id) && str(p.repo.fullName) && str(p.baseBranch) &&
+  num(p.maxAgeMs) && list(p.approvers, str) && num(p.minApprovals) && str(p.builder) &&
+  list(p.workflows, w => exact(w, ['id', 'path', 'ranOn', 'jobs']) && num(w.id) && wfPath(w.path) &&
+    ['test_merge', 'exact_head'].includes(w.ranOn) && list(w.jobs, str)) &&
+  list(p.providers, t => exact(t, TARGET) && TARGET.every(k => str(t[k]))) &&
+  list(p.observers, str) && new Set(p.observers).size >= 2;
+
+/**
+ * Load the policy from outside the candidate checkout and check it against
+ * a digest the caller pinned in advance. Throws a reason code.
+ */
+export function loadPolicy(file, { pin, candidateDir }) {
+  const f = realpathSync(file);
+  const c = realpathSync(candidateDir);
+  if (f.startsWith(c + path.sep)) throw new Error('policy_inside_candidate');
+  const bytes = readFileSync(f);
+  if (!dig(pin) || sha256(bytes) !== pin) throw new Error('policy_pin_mismatch');
+  return JSON.parse(bytes.toString('utf8'));
+}
+
+export async function collectEvidence({ policy, prNumber, get, artifactBytes, approvedDigest,
+  provenance, observations, nowMs }) {
+  const reasons = new Set();
+  const sources = [];
+  const report = { report: 'nexus-evidence', v: 1, generatedAt: num(nowMs) ? nowMs : null,
+    eligibility: 'review_only', eligibleForReview: false, reasons: [], subject: null, runs: [],
+    approvals: [], artifact: null, sources,
+    notice: 'Evidence for human review only. This report approves and authorizes nothing.' };
+  const done = () => {
+    report.reasons = [...reasons].sort();
+    report.eligibleForReview = report.reasons.length === 0;
+    return report;
+  };
+  if (!num(nowMs) || !num(prNumber) || !policyOk(policy)) {
+    reasons.add(policyOk(policy) ? 'bad_input' : 'bad_policy');
+    return done();
+  }
+  const old = at => !(num(at) && at <= nowMs && nowMs - at <= policy.maxAgeMs);
+  const reader = createGitHubReader({ fullName: policy.repo.fullName, get });
+  const read = async (kind, p) => {
+    try {
+      const res = await reader.read(reader.root + p);
+      sources.push({ kind, path: reader.root + p, observedAt: res.observedAt });
+      if (old(res.observedAt)) reasons.add('stale_source');
+      return res.body;
+    } catch {
+      sources.push({ kind, path: reader.root + p, observedAt: null });
+      reasons.add(`unavailable_${kind}`);
+      return null;
+    }
+  };
+  const full = (kind, rows) => {
+    if (!Array.isArray(rows)) { reasons.add(`unavailable_${kind}`); return []; }
+    if (rows.length >= 100) reasons.add('evidence_truncated');
+    return rows;
+  };
+
+  // 1. Repository and pull request: exact head, base and GitHub's test merge.
+  const repo = await read('repository', '');
+  if (repo && repo.id !== policy.repo.id) reasons.add('wrong_repository');
+  const pr = await read('pull_request', `/pulls/${prNumber}`);
+  if (!pr || !sha(pr.head?.sha) || !sha(pr.base?.sha)) {
+    reasons.add('unavailable_pull_request');
+    return done();
+  }
+  const head = pr.head.sha;
+  const merge = sha(pr.merge_commit_sha) ? pr.merge_commit_sha : null;
+  report.subject = { repoId: policy.repo.id, pullRequest: prNumber, state: code(pr.state),
+    head, base: pr.base.sha, testMerge: merge };
+  if (pr.state !== 'open') reasons.add('pr_not_open');
+  if (pr.draft !== false) reasons.add('pr_draft');
+  if (pr.base.ref !== policy.baseBranch) reasons.add('wrong_base_branch');
+  if (pr.head.repo?.id !== policy.repo.id || pr.base.repo?.id !== policy.repo.id) reasons.add('foreign_repository');
+  if (pr.mergeable !== true || !merge) reasons.add('test_merge_unavailable');
+  if (merge) {
+    const commit = await read('test_merge', `/git/commits/${merge}`);
+    const parents = (commit?.parents ?? []).map(x => x.sha);
+    if (commit && (parents.length !== 2 || parents[0] !== pr.base.sha || parents[1] !== head)) {
+      reasons.add('test_merge_not_head_on_base');
+    }
+  }
+  const tip = await read('base_branch', `/branches/${policy.baseBranch}`);
+  if (tip && tip.commit?.sha !== pr.base.sha) reasons.add('base_moved');
+
+  // 2. Identities: who wrote the revision, and who approved this exact head.
+  const commits = full('commits', await read('commits', `/pulls/${prNumber}/commits?per_page=100`));
+  const authors = new Set([pr.user?.login]);
+  for (const c of commits) for (const who of [c.author?.login, c.committer?.login]) authors.add(who);
+  if ([...authors].some(a => typeof a !== 'string')) reasons.add('unidentified_author');
+  if (commits.length && commits.at(-1).sha !== head) reasons.add('head_mismatch');
+  const latest = new Map();
+  for (const r of full('reviews', await read('reviews', `/pulls/${prNumber}/reviews?per_page=100`))) {
+    if (typeof r.user?.login === 'string' && r.state !== 'COMMENTED') latest.set(r.user.login, r);
+  }
+  const why = new Set();
+  for (const [login, r] of latest) {
+    if (r.state === 'CHANGES_REQUESTED' && policy.approvers.includes(login)) reasons.add('changes_requested');
+    if (r.state !== 'APPROVED') continue;
+    if (authors.has(login)) why.add('self_approval');
+    else if (!policy.approvers.includes(login)) why.add('approver_not_authorized');
+    else if (r.commit_id !== head) why.add('approval_not_on_head');
+    else if (old(Date.parse(r.submitted_at))) why.add('stale_approval');
+    else report.approvals.push({ by: redact(login), on: r.commit_id, at: when(r.submitted_at) });
+  }
+  if (report.approvals.length < policy.minApprovals) {
+    reasons.add('missing_approval');
+    for (const w of why) reasons.add(w);
+  }
+
+  // 3. Required workflows by fixed ID, latest attempt, and their checks.
+  const runs = (await read('workflow_runs', `/actions/runs?head_sha=${head}&per_page=100`))?.workflow_runs;
+  const checks = (await read('check_runs', `/commits/${head}/check-runs?per_page=100`))?.check_runs;
+  const allRuns = full('workflow_runs', runs);
+  const allChecks = full('check_runs', checks);
+  const verified = [];
+  for (const w of policy.workflows) {
+    const event = w.ranOn === 'test_merge' ? 'pull_request' : 'push';
+    const mine = allRuns.filter(r => r.workflow_id === w.id);
+    if (mine.length === 0) {
+      reasons.add(allRuns.some(r => r.path === w.path) ? 'substituted_workflow' : 'missing_workflow_run');
+      continue;
+    }
+    if (mine.some(r => r.path !== w.path)) { reasons.add('substituted_workflow'); continue; }
+    const fit = mine.filter(r => r.head_sha === head && r.head_repository?.id === policy.repo.id &&
+      r.event === event).sort((a, b) => b.run_number - a.run_number || b.run_attempt - a.run_attempt);
+    if (fit.length === 0) { reasons.add('wrong_revision_kind'); continue; }
+    const run = fit[0];
+    report.runs.push({ workflowId: w.id, runId: run.id, attempt: run.run_attempt, ranOn: w.ranOn,
+      status: code(run.status), conclusion: code(run.conclusion), updatedAt: when(run.updated_at) });
+    if (run.status !== 'completed') { reasons.add('run_incomplete'); continue; }
+    if (run.conclusion !== 'success') {
+      reasons.add(['skipped', 'cancelled'].includes(run.conclusion) ? `run_${run.conclusion}` : 'run_failed');
+      continue;
+    }
+    if (old(Date.parse(run.updated_at))) reasons.add('stale_run');
+    const jobs = full('jobs', (await read('jobs',
+      `/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`))?.jobs);
+    let green = jobs.length > 0;
+    for (const name of w.jobs) {
+      const job = jobs.find(j => j.name === name);
+      const bad = !job ? 'missing_check'
+        : job.head_sha !== head ? 'check_wrong_revision'
+          : job.run_attempt !== run.run_attempt ? 'attempt_mismatch'
+            : ['skipped', 'cancelled'].includes(job.conclusion) ? `check_${job.conclusion}`
+              : job.conclusion !== 'success' ? 'check_failed' : null;
+      // The newest check of that name on the head must be this very job.
+      const named = allChecks.filter(c => c.name === name).sort((a, b) => b.id - a.id)[0];
+      const swapped = job && (!named || named.id !== job.id || named.app?.slug !== 'github-actions' ||
+        named.conclusion !== 'success' || named.head_sha !== head) ? 'substituted_check' : null;
+      for (const r of [bad, swapped]) if (r) { reasons.add(r); green = false; }
+    }
+    if (green) verified.push({ workflowId: w.id, runId: run.id, attempt: run.run_attempt });
+  }
+
+  // 4. Nothing may have moved while we looked.
+  const again = await read('pull_request_recheck', `/pulls/${prNumber}`);
+  if (again && (again.head?.sha !== head || again.base?.sha !== pr.base.sha ||
+    again.merge_commit_sha !== pr.merge_commit_sha || again.state !== pr.state)) reasons.add('revision_moved');
+
+  // 5. Artifact bytes, approved digest and build provenance.
+  if (!(artifactBytes instanceof Uint8Array)) reasons.add('missing_artifact');
+  else {
+    const computed = sha256(artifactBytes);
+    report.artifact = { computed, approved: dig(approvedDigest) ? approvedDigest : null };
+    if (!dig(approvedDigest)) reasons.add('missing_approved_digest');
+    else if (computed !== approvedDigest) reasons.add('artifact_digest_mismatch');
+    const p = provenance;
+    if (!exact(p, ['subject', 'builder', 'source', 'run']) || !exact(p.source, ['repo', 'commit', 'kind']) ||
+      !exact(p.run, ['workflowId', 'runId', 'attempt'])) reasons.add('missing_provenance');
+    else {
+      if (p.subject !== computed) reasons.add('provenance_subject_mismatch');
+      if (p.builder !== policy.builder) reasons.add('wrong_builder');
+      const built = p.source.kind === 'exact_head' ? head : p.source.kind === 'test_merge' ? merge : null;
+      if (p.source.repo !== policy.repo.id || !built || p.source.commit !== built) reasons.add('provenance_wrong_revision');
+      if (!verified.some(v => v.workflowId === p.run.workflowId && v.runId === p.run.runId &&
+        v.attempt === p.run.attempt)) reasons.add('provenance_unverified_run');
+    }
+  }
+
+  // 6. Provider state: stated by independent observers, never inferred.
+  const seen = new Set();
+  for (const o of Array.isArray(observations) ? observations : []) {
+    if (!exact(o, ['observer', 'observedAt', 'status', 'targets']) || !policy.observers.includes(o.observer) ||
+      seen.has(o.observer) || authors.has(o.observer)) { reasons.add('provider_observation_invalid'); continue; }
+    sources.push({ kind: 'provider_observation', path: redact(o.observer), observedAt: num(o.observedAt) ? o.observedAt : null });
+    if (o.status !== 'observed' || !Array.isArray(o.targets)) { reasons.add('provider_unavailable'); continue; }
+    if (old(o.observedAt)) { reasons.add('stale_observation'); continue; }
+    seen.add(o.observer);
+    const same = (a, b) => TARGET.every(k => a[k] === b[k]);
+    for (const t of policy.providers) {
+      const row = o.targets.find(x => exact(x, [...TARGET, 'autoDeploy', 'previews']) && same(x, t));
+      if (!row) { reasons.add('provider_target_unobserved'); continue; }
+      if (row.autoDeploy !== 'disabled') reasons.add('auto_deploy_active');
+      if (row.previews !== 'disabled') reasons.add('previews_active');
+    }
+    if (o.targets.some(x => !policy.providers.some(t => exact(x, [...TARGET, 'autoDeploy', 'previews']) && same(x, t)))) {
+      reasons.add('unexpected_provider_target');
+    }
+  }
+  if (seen.size < 2) reasons.add('provider_unobserved');
+  return done();
+}
+
+// node scripts/nexus/evidence-collector.mjs --policy F --pin sha256:… --candidate D
+//   --snapshot F --pr N --now MS [--artifact F --approved-digest sha256:… --provenance F --observations F]
+// Offline only: reads a captured snapshot. Prints the report; writes nothing.
+export async function runCli(argv) {
+  const a = Object.create(null);
+  const json = f => JSON.parse(readFileSync(f, 'utf8'));
+  let input;
+  try {
+    for (let i = 0; i < argv.length; i += 2) {
+      if (!/^--[a-z-]+$/.test(argv[i]) || typeof argv[i + 1] !== 'string') throw new Error('bad_arguments');
+      a[argv[i].slice(2)] = argv[i + 1];
+    }
+    input = { policy: loadPolicy(a.policy, { pin: a.pin, candidateDir: a.candidate }),
+      prNumber: Number(a.pr), nowMs: Number(a.now), get: snapshotTransport(json(a.snapshot)),
+      artifactBytes: a.artifact ? readFileSync(a.artifact) : undefined, approvedDigest: a['approved-digest'],
+      provenance: a.provenance ? json(a.provenance) : undefined,
+      observations: a.observations ? json(a.observations) : undefined };
+  } catch (err) {
+    const known = ['policy_inside_candidate', 'policy_pin_mismatch', 'bad_arguments'];
+    return { report: 'nexus-evidence', v: 1, eligibility: 'review_only', eligibleForReview: false,
+      reasons: [known.includes(err.message) ? err.message : 'unreadable_input'] };
+  }
+  return collectEvidence(input);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const out = await runCli(process.argv.slice(2));
+  console.log(JSON.stringify(out, null, 2));
+  process.exitCode = out.eligibleForReview ? 0 : 1;
+}
