@@ -51,12 +51,25 @@ export async function research(prompt:string){
   throw Error("Retry exhausted");
 }
 export const shopReady=()=>Boolean(env.SHOPIFY_ADMIN_TOKEN&&/^[a-z0-9-]+\.myshopify\.com$/.test(env.SHOPIFY_STORE_DOMAIN??"")&&/^\d{4}-(01|04|07|10)$/.test(env.SHOPIFY_API_VERSION??""));
+// Credit only a ready last visit from the founder campaign. Never persist raw UTMs.
+export function foundingReferral(journey: unknown): string {
+  if (!journey || typeof journey !== "object") return "";
+  const visit = journey as { ready?: boolean; lastVisit?: { utmParameters?: { source?: unknown; content?: unknown } } };
+  const utm = visit.lastVisit?.utmParameters;
+  if (visit.ready !== true || utm?.source !== "founding34") return "";
+  const code = utm.content;
+  return typeof code === "string" && /^F(?:0[1-9]|[12][0-9]|3[0-4])$/.test(code) ? code : "";
+}
+
 export async function shopify(c:typeof defaults){
   check(shopReady()&&c.verified,"Configure Shopify and verify SKU mapping");
+  const attribution = env.SHOPIFY_FOUNDING34_UTM === "true"
+    ? "customerJourneySummary { ready lastVisit { utmParameters { source content } } }"
+    : "";
   const query=`query Sales($after:String,$filter:String!){
     orders(first:12,after:$after,query:$filter,sortKey:CREATED_AT){
       pageInfo{hasNextPage endCursor}
-      nodes{id createdAt cancelledAt test displayFinancialStatus
+      nodes{id ${attribution} createdAt cancelledAt test displayFinancialStatus
         lineItems(first:20){pageInfo{hasNextPage} nodes{sku quantity currentQuantity originalTotalSet{shopMoney{amount currencyCode}} discountedTotalSet(withCodeDiscounts:true){shopMoney{amount}}}}
         refunds{refundLineItems(first:20){pageInfo{hasNextPage} nodes{lineItem{sku} subtotalSet{shopMoney{amount}}}}}
       }
@@ -92,7 +105,7 @@ export async function shopify(c:typeof defaults){
         const discounted=Number(l.discountedTotalSet.shopMoney.amount);
         check(!o.cancelledAt||refund>=discounted,"Cancelled order needs reconciliation");
         lines.push([o.id.split("/").pop(),date,l.sku,l.quantity,o.cancelledAt?l.quantity:l.quantity-l.currentQuantity,
-          gross.amount,(Number(gross.amount)-discounted).toFixed(2),refund.toFixed(2),""].join(","));
+          gross.amount,(Number(gross.amount)-discounted).toFixed(2),refund.toFixed(2),foundingReferral(o.customerJourneySummary)].join(","));
       }
     }
     if(!orders.pageInfo.hasNextPage)return lines.length===1?[]:parseSales(lines.join("\n"),c);
