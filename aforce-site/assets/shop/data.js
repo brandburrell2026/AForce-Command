@@ -7,7 +7,7 @@ window.AFORCE = {
   presale: {
     state: 'notify', store: 'https://shop.drinkaforce.com', shipBy: 'February 28, 2027', max: 10,
     variants: { red: '43817245868150', blue: '43817131606134', green: '43817131638902',
-      'red-6': '', 'blue-6': '', 'green-6': '' },
+      'red-6': '' },
     approved: { terms: false, shipDate: false,
       nutrition: false,
       packWeights: false,
@@ -21,6 +21,7 @@ window.AFORCE = {
   sticks: { perBox: 20, price: 7000, prep: 'Mix one stick with 12 fl oz (355 mL) of water, then stir or shake. Planned directions, pending manufacturer confirmation. Follow the final pack instructions when products launch.' },
   set: { name: 'The Complete Collection', line: 'One box of each', idea: 'One ritual. Three expressions.', boxes: 3, price: 21000 },
   canMax: 10,
+  canFlavors: ['red'], /* cans in the pre-sale. The other flavors are shown as coming later */
   packs: [
     { id: 6, name: 'The Everyday Collection', cans: 6, price: 3000 }
   ],

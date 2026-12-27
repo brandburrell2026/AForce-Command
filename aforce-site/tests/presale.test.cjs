@@ -53,7 +53,7 @@ test("no ingredient list is published until the full current list is supplied", 
 });
 test("cans are sold only in packs of six and every item has a checkout slot", () => {
   assert.deepEqual([...D.packs].map((p) => p.cans), [6]);
-  for (const k of Object.keys(D.flavors)) for (const id of [k, `${k}-6`]) assert.ok(id in D.presale.variants, id);
+  assert.deepEqual(Object.keys(D.presale.variants).sort(), [...Object.keys(D.flavors), ...[...D.canFlavors].map((k) => `${k}-6`)].sort());
   assert.doesNotMatch(shop + app, /c12-|data-pack="12"|Ritual Collection|six and twelve/);
   assert.match(app, /Object\.values\(PRE\.variants\)\.every\(Boolean\)/);
 });
