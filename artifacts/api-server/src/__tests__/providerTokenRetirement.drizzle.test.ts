@@ -15,6 +15,14 @@
  *     ciphertext is filled, a column is cleared only when its ciphertext
  *     decrypts to exactly that value, a wrong key clears nothing, paging,
  *     repeat runs, and exact counters.
+ *   - Warnings from a failed read, a failed retirement and the WHOOP write
+ *     retry carry no key, token, SQL text or bound parameter.
+ *   - The four encryption backfills never update more rows than their batch
+ *     size, whatever plan the planner picks (after ANALYZE, and with the
+ *     nested-loop plan forced).
+ *
+ * Assertions about secrets compare booleans, so a failure prints `true` /
+ * `false` and never the value that leaked.
  *
  * SCOPE GUARD. `retireProviderTokenPlaintext` walks a whole table, and
  * other suites in this lane keep plaintext rows in `aforce_whoop_tokens`.
@@ -28,8 +36,13 @@
  */
 import { describe, it, expect, beforeEach, afterAll } from "vitest";
 import { sql } from "drizzle-orm";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import {
   db,
+  backfillGarminTokenEncryption,
+  backfillOuraTokenEncryption,
+  backfillStravaTokenEncryption,
+  backfillWhoopTokenEncryption,
   createDrizzleGarminTokenStoreForUser,
   createDrizzleOuraTokenStoreForUser,
   createDrizzleStravaTokenStoreForUser,
@@ -86,8 +99,16 @@ interface RawRow extends Record<string, unknown> {
   updated_at: Date;
 }
 
-async function raw(table: ProviderTokenTable, userId: string): Promise<RawRow> {
-  const result = await db.execute<RawRow>(sql`
+type Db = NodePgDatabase<Record<string, unknown>>;
+/** The pool, or a transaction on it. */
+type Executor = Pick<Db, "execute">;
+
+async function raw(
+  table: ProviderTokenTable,
+  userId: string,
+  x: Executor = db,
+): Promise<RawRow> {
+  const result = await x.execute<RawRow>(sql`
     select user_id, access_token, refresh_token,
            access_token_enc, refresh_token_enc,
            expires_at, scope, updated_at
@@ -104,8 +125,9 @@ async function decrypt(
   userId: string,
   column: "access_token_enc" | "refresh_token_enc",
   key: string,
+  x: Executor = db,
 ): Promise<string | null> {
-  const result = await db.execute<{ v: string | null }>(sql`
+  const result = await x.execute<{ v: string | null }>(sql`
     select pgp_sym_decrypt(${sql.identifier(column)}, ${key}) as v
       from ${sql.identifier(table)}
      where user_id = ${userId}
@@ -129,10 +151,11 @@ async function seed(
   table: ProviderTokenTable,
   userId: string,
   s: Seed,
+  x: Executor = db,
 ): Promise<void> {
   const enc = (e: Enc | undefined) =>
     e ? sql`pgp_sym_encrypt(${e.value}, ${e.key})` : sql`null`;
-  await db.execute(sql`
+  await x.execute(sql`
     insert into ${sql.identifier(table)}
       (user_id, access_token, refresh_token,
        access_token_enc, refresh_token_enc, expires_at, scope)
@@ -183,9 +206,24 @@ async function retire(
   });
 }
 
-/** No warning may carry a token value. Every fixture token matches this. */
+/**
+ * What a warning must never carry: either key, any fixture token (they all
+ * match the pattern), Drizzle's failed-query text or its parameter list.
+ * Returns the names of what leaked, never the leaked text, so a failing
+ * assertion prints labels only.
+ */
+function leaksIn(warnings: Warning[]): string[] {
+  const text = JSON.stringify(warnings);
+  const found: string[] = [];
+  if (text.includes(KEY_A) || text.includes(KEY_B)) found.push("encryption key");
+  if (/[AR]T_[a-z0-9]+_synthetic/.test(text)) found.push("token value");
+  if (/failed query/i.test(text)) found.push("SQL text");
+  if (/params\s*:/i.test(text)) found.push("bound parameters");
+  if (/pgp_sym_(en|de)crypt\(/i.test(text)) found.push("SQL text");
+  return found;
+}
 const expectNoTokenValue = (warnings: Warning[]): void => {
-  expect(JSON.stringify(warnings)).not.toMatch(/[AR]T_[a-z0-9]+_synthetic/);
+  expect(leaksIn(warnings)).toEqual([]);
 };
 
 const bytes = (b: Buffer | null): string | null =>
@@ -488,12 +526,7 @@ describe.runIf(DB).each([...PROVIDER_TOKEN_TABLES])(
       expectNoTokenValue(warnings);
     });
 
-    // REPRODUCER (product defect, not fixed here). `it.fails` passes while
-    // the defect exists and fails once it is fixed; then make it a plain `it`.
-    // On a wrong key the pass logs `err.message`. Drizzle's message for a
-    // failed query ends with the bound parameters, and the encryption key
-    // is one of them, so the key is written to the warning.
-    it.fails("REPRODUCER: the wrong-key warning from the pass must not carry the encryption key", async () => {
+    it("the wrong-key warning from the pass carries no key, token, SQL or parameter", async () => {
       const id = inRange("wrongkey_log");
       await seed(table, id, {
         access: AT, refresh: RT,
@@ -501,14 +534,16 @@ describe.runIf(DB).each([...PROVIDER_TOKEN_TABLES])(
         refreshEnc: { value: RT, key: KEY_B },
       });
       const warnings: Warning[] = [];
-      await retire(table, KEY_A, 10, CURSOR, warnings);
+      expect((await retire(table, KEY_A, 10, CURSOR, warnings)).failed).toBe(1);
       expect(warnings).toHaveLength(1);
-      expect(JSON.stringify(warnings)).not.toContain(KEY_A);
+      expect(leaksIn(warnings)).toEqual([]);
+      // It still says which row and table, and what kind of failure.
+      expect(warnings[0]!.obj["userId"]).toBe(id);
+      expect(warnings[0]!.obj["table"]).toBe(table);
+      expect(typeof warnings[0]!.obj["errorName"]).toBe("string");
     });
 
-    // REPRODUCER (same defect, read path): a store read with a wrong key
-    // logs the failed decrypt the same way.
-    it.fails("REPRODUCER: the wrong-key warning from a store read must not carry the encryption key", async () => {
+    it("the wrong-key warning from a store read carries no key, token, SQL or parameter", async () => {
       const id = beforeCursor("wrongkey_read_log");
       await keyedStore(id).write({
         accessToken: AT, refreshToken: RT, expiresAt: EXPIRES_AT, scope: "synthetic",
@@ -520,7 +555,8 @@ describe.runIf(DB).each([...PROVIDER_TOKEN_TABLES])(
       });
       expect(await store.read()).toBeNull();
       expect(warnings.length).toBeGreaterThan(0);
-      expect(JSON.stringify(warnings)).not.toContain(KEY_B);
+      expect(leaksIn(warnings)).toEqual([]);
+      expect(warnings.some((w) => /pgp_sym_decrypt failed/.test(w.msg ?? ""))).toBe(true);
     });
 
     it("a wrong key on a half-encrypted row never clears plaintext or alters the existing ciphertext", async () => {
@@ -694,6 +730,213 @@ describe.runIf(DB).each([...PROVIDER_TOKEN_TABLES])(
       await expect(retire(table, KEY_A, 0)).rejects.toThrow(/batchSize/);
       await expect(retire(table, KEY_A, 1.5)).rejects.toThrow(/batchSize/);
       expect(snapshot(await raw(table, id))).toEqual(before);
+    });
+  },
+);
+
+// ── WHOOP write retry warning ────────────────────────────────────────
+
+describe.runIf(DB)("WHOOP token write retry warning (real driver error)", () => {
+  /**
+   * The real pool, except that the first statement fails inside Postgres.
+   * The failing statement binds the same key and tokens a keyed write
+   * binds, so the driver error is the real thing: Drizzle's message ends
+   * with those parameters.
+   */
+  function failFirstStatement(key: string, t: ProviderTokenBundle): Db {
+    let failed = false;
+    return new Proxy(db as unknown as Db, {
+      get(target, prop, receiver) {
+        if (prop === "execute" && !failed) {
+          return async () => {
+            failed = true;
+            return target.execute(sql`
+              select pgp_sym_decrypt(decode('00', 'hex'), ${key}),
+                     ${t.accessToken}::text, ${t.refreshToken}::text
+            `);
+          };
+        }
+        const value = Reflect.get(target, prop, receiver) as unknown;
+        return typeof value === "function"
+          ? (value as (...a: unknown[]) => unknown).bind(target)
+          : value;
+      },
+    });
+  }
+
+  it("the driver error really does carry the key and the tokens", async () => {
+    const t = { accessToken: "AT_retry_synthetic", refreshToken: "RT_retry_synthetic", expiresAt: EXPIRES_AT };
+    let message = "";
+    try {
+      await failFirstStatement(KEY_A, t).execute(sql`select 1`);
+    } catch (err) {
+      message = err instanceof Error ? err.message : String(err);
+    }
+    // Booleans only: this proves the fixture is a real leak source.
+    expect(message.includes(KEY_A)).toBe(true);
+    expect(message.includes(t.accessToken)).toBe(true);
+    expect(message.includes(t.refreshToken)).toBe(true);
+  });
+
+  it("warns without the key, tokens, SQL or parameters, then clears the row and writes", async () => {
+    const id = beforeCursor("retry_log");
+    const t = {
+      accessToken: "AT_retry_synthetic", refreshToken: "RT_retry_synthetic",
+      expiresAt: EXPIRES_AT, scope: "synthetic",
+    };
+    // A stale row that the retry must replace.
+    await seed("aforce_whoop_tokens", id, {
+      access: "AT_stale_synthetic", refresh: "RT_stale_synthetic",
+    });
+    const warnings: Warning[] = [];
+    const store = createDrizzleWhoopTokenStoreForUser(failFirstStatement(KEY_A, t), id, {
+      encryptionKey: KEY_A,
+      log: { warn: (obj, msg) => warnings.push({ obj, msg }) },
+    });
+
+    await store.write(t);
+
+    expect(warnings).toHaveLength(1);
+    expect(leaksIn(warnings)).toEqual([]);
+    expect(warnings[0]!.obj["userId"]).toBe(id);
+    expect(typeof warnings[0]!.obj["errorName"]).toBe("string");
+    expect(/clearing stale row and re-writing/.test(warnings[0]!.msg ?? "")).toBe(true);
+    // Behaviour is unchanged: the retry wrote the new tokens, encrypted.
+    const row = await raw("aforce_whoop_tokens", id);
+    expect(row.access_token).toBe("");
+    expect(row.refresh_token).toBe("");
+    expect(await STORES.aforce_whoop_tokens(id, { encryptionKey: KEY_A }).read()).toEqual(t);
+  });
+});
+
+// ── encryption backfill: the batch size is a hard limit ──────────────
+//
+// The backfills walk a whole table, so every case here runs inside a
+// transaction that is rolled back: nothing it encrypts, in this file's
+// rows or anyone else's, is kept.
+
+type Backfill = (db: Db, key: string, batchSize: number) => Promise<number>;
+const BACKFILLS: Array<[ProviderTokenTable, Backfill]> = [
+  ["aforce_whoop_tokens", backfillWhoopTokenEncryption],
+  ["aforce_garmin_tokens", backfillGarminTokenEncryption],
+  ["aforce_oura_tokens", backfillOuraTokenEncryption],
+  ["aforce_strava_tokens", backfillStravaTokenEncryption],
+];
+
+class Rollback extends Error {}
+
+/** Runs `fn` in a transaction and always rolls it back. */
+async function rolledBack(fn: (tx: Db) => Promise<void>): Promise<void> {
+  let ran = false;
+  try {
+    await db.transaction(async (tx) => {
+      await fn(tx as unknown as Db);
+      ran = true;
+      throw new Rollback();
+    });
+  } catch (err) {
+    if (!(err instanceof Rollback)) throw err;
+  }
+  expect(ran).toBe(true);
+}
+
+/** Rows in the whole table with both ciphertext columns filled. */
+async function encryptedCount(x: Executor, table: ProviderTokenTable): Promise<number> {
+  const r = await x.execute<{ n: string }>(sql`
+    select count(*)::text as n from ${sql.identifier(table)}
+     where access_token_enc is not null and refresh_token_enc is not null
+  `);
+  return Number(r.rows[0]?.n);
+}
+
+describe.runIf(DB).each(BACKFILLS)(
+  "encryption backfill on %s honours its batch size (real Postgres)",
+  (table, backfill) => {
+    const legacyIds = ["bf_1", "bf_2", "bf_3", "bf_4", "bf_5"].map(beforeCursor);
+    const seedLegacy = async (tx: Db): Promise<void> => {
+      for (const id of legacyIds) {
+        await seed(table, id, { access: `AT_${id.slice(-4)}_synthetic`, refresh: `RT_${id.slice(-4)}_synthetic` }, tx);
+      }
+    };
+    /** One call may encrypt at most `batch` rows, and reports what it did. */
+    const expectOneBatch = async (tx: Db, batch: number): Promise<void> => {
+      const before = await encryptedCount(tx, table);
+      const reported = await backfill(tx, KEY_A, batch);
+      const after = await encryptedCount(tx, table);
+      expect(reported).toBe(batch);
+      expect(after - before).toBe(batch);
+    };
+
+    it("after ANALYZE, batch size 1 encrypts exactly one row per call", async () => {
+      await rolledBack(async (tx) => {
+        await seedLegacy(tx);
+        await tx.execute(sql`analyze ${sql.identifier(table)}`);
+        await expectOneBatch(tx, 1);
+        await expectOneBatch(tx, 1);
+        await expectOneBatch(tx, 2);
+      });
+    });
+
+    it("after ANALYZE of the table while it holds no legacy row, batch size 1 still encrypts one", async () => {
+      await rolledBack(async (tx) => {
+        // Statistics describe a table with nothing to do; the rows arrive
+        // afterwards. This is the state in which the limit was exceeded.
+        await tx.execute(sql`analyze ${sql.identifier(table)}`);
+        await seedLegacy(tx);
+        await expectOneBatch(tx, 1);
+        await expectOneBatch(tx, 3);
+      });
+    });
+
+    it("with the nested-loop plan forced, batch size 1 encrypts exactly one row per call", async () => {
+      await rolledBack(async (tx) => {
+        await seedLegacy(tx);
+        await tx.execute(sql`set local enable_hashjoin = off`);
+        await tx.execute(sql`set local enable_mergejoin = off`);
+        await tx.execute(sql`set local enable_material = off`);
+        await expectOneBatch(tx, 1);
+        await expectOneBatch(tx, 1);
+        await expectOneBatch(tx, 2);
+      });
+    });
+
+    it("drains this file's rows in batches, encrypts them correctly and leaves encrypted rows alone", async () => {
+      await rolledBack(async (tx) => {
+        await seedLegacy(tx);
+        const done = beforeCursor("bf_done");
+        await seed(table, done, {
+          access: "AT_done_synthetic", refresh: "RT_done_synthetic",
+          accessEnc: { value: "AT_done_synthetic", key: KEY_B },
+          refreshEnc: { value: "RT_done_synthetic", key: KEY_B },
+        }, tx);
+        const doneBefore = snapshot(await raw(table, done, tx));
+
+        let calls = 0;
+        for (;;) {
+          const n = await backfill(tx, KEY_A, 2);
+          expect(n).toBeLessThanOrEqual(2);
+          if (n === 0) break;
+          calls += 1;
+          expect(calls).toBeLessThan(50);
+        }
+        expect(calls).toBeGreaterThanOrEqual(3);
+
+        for (const id of legacyIds) {
+          const row = await raw(table, id, tx);
+          // The backfill only adds ciphertext; plaintext is the pass's job.
+          expect(row.access_token).toBe(`AT_${id.slice(-4)}_synthetic`);
+          expect(await decrypt(table, id, "access_token_enc", KEY_A, tx)).toBe(row.access_token);
+          expect(await decrypt(table, id, "refresh_token_enc", KEY_A, tx)).toBe(row.refresh_token);
+        }
+        expect(snapshot(await raw(table, done, tx))).toEqual(doneBefore);
+        expect(await backfill(tx, KEY_A, 2)).toBe(0);
+      });
+      // Rolled back: none of it was kept.
+      const left = await db.execute<{ n: string }>(sql`
+        select count(*)::text as n from ${sql.identifier(table)}
+         where left(user_id, ${PREFIX.length}) = ${PREFIX}
+      `);
+      expect(Number(left.rows[0]?.n)).toBe(0);
     });
   },
 );
