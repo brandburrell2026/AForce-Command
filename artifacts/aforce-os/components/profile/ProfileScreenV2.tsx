@@ -50,6 +50,7 @@ import {
 import { AFSegmentedControl } from '@/components/ui/AFSegmentedControl';
 import { DeleteAccountRow } from './DeleteAccountRow';
 import { DownloadMyDataRow } from './DownloadMyDataRow';
+import { BlockedPeopleRow } from './BlockedPeopleRow';
 import { renderDeveloperSections } from './panes/DeveloperPane';
 
 import { AFInlineErrorRow, AFStatPair } from '@/components/ui';
@@ -1215,6 +1216,8 @@ export function ProfileScreenV2() {
                   onOpenCircle={() => router.push('/competition')}
                   onOpenRemembers={remembersOn ? () => router.push('/remembers' as never) : undefined}
                   remembersSummary={remembersSummary(lessonState.learningOn, lessonState.lessons.length)}
+                  // Draws nothing unless the server says blocking is installed (D4).
+                  blockedPeople={<BlockedPeopleRow />}
                 />
               </>
             );

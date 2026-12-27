@@ -55,6 +55,7 @@ const REASON: Record<CircleReportReason, string> = {
 };
 
 export function CircleSafetyScreen({ who, onBlock, onReport, onClose }: CircleSafetyScreenProps) {
+  const s = circleSafetyStyles;
   const { t } = useTranslation();
   const copy = (key: string) => t(`community.safety.${key}`, { who });
   const [step, setStep] = useState<Step>('menu');
@@ -305,8 +306,9 @@ export function CircleSafetyScreen({ who, onBlock, onReport, onClose }: CircleSa
 }
 
 // Measures are the prototype's (.tb, .h1, .h2, .sub, .note, .list, .card,
-// .btn, .chip, .field); colours are the app's tokens.
-const s = StyleSheet.create({
+// .btn, .chip, .field); colours are the app's tokens. Shared with the Blocked
+// people screen so the two read as one flow.
+export const circleSafetyStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: af.canvas },
   content: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 48 },
   centered: { alignItems: 'center', paddingTop: 150, gap: 14 },
