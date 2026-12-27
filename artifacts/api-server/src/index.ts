@@ -12,7 +12,6 @@ import { maybeStartWhoopFetchSweep } from "./lib/whoopFetchSweepBootstrap";
 import { initWhoopForegroundRefresh } from "./lib/whoopForegroundRefresh";
 import { maybeStartWhoopAuthStatePurge } from "./lib/whoopAuthStatePurgeBootstrap";
 import { maybeStartWhoopTokenBackfill } from "./lib/whoopTokenBackfillBootstrap";
-import { maybeStartProviderTokenPlaintextClear } from "./lib/providerTokenPlaintextClearBootstrap";
 import { getWhoopRefreshRegistry } from "./lib/whoopRegistry";
 import {
   maybeStartOuraFetchSweep,
@@ -82,14 +81,8 @@ server.listen(port, () => {
     db,
     log: logger,
   });
-  // SS-03 step 2. OFF unless PROVIDER_TOKEN_PLAINTEXT_CLEAR_INTERVAL_MS
-  // is a positive number. Clears plaintext still stored on provider
-  // token rows, only after the ciphertext decrypts back to the same
-  // value. Not reversible once a row is cleared.
-  maybeStartProviderTokenPlaintextClear({
-    db,
-    log: logger,
-  });
+  // NEXUS 003. Plaintext retirement must never run on API startup.
+  // Keep it disconnected until a separate approved maintenance path exists.
   // Hidden-infra: dormant by default — only starts when
   // OURA_FETCH_SWEEP_INTERVAL_MS is set to a positive number. Mirrors
   // the WHOOP fetch sweep wiring above; shares the process-singleton
