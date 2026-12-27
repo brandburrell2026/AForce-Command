@@ -2,7 +2,7 @@ import React from 'react';
 import { useFeatureFlags } from '@/store/useAppStore';
 import { isCircleSharingPilotEnabled } from '@/featureFlags/flags';
 import { CircleSharingPanel } from './CircleSharingPanel';
-import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { Modal, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { af } from '@/theme';
 import {
@@ -16,6 +16,14 @@ import {
   type CircleInvitation,
 } from '@/services/circleMembershipService';
 import { createCircleMomentSharingClient, type CircleMomentShare } from '@/services/circleMomentSharingService';
+import {
+  circleSafetyOutcome,
+  createCircleSafetyClient,
+  newCircleReportRequestId,
+  type CircleReportReason,
+  type CircleSafetyOutcome,
+} from '@/services/circleSafetyService';
+import { CircleSafetyScreen } from './CircleSafetyScreen';
 import { sharedMomentCards } from './circleV71Logic';
 import { CircleSharedCard } from './CircleSharedCard';
 import { useMomentsStore } from '@/services/momentsStore';
@@ -57,6 +65,10 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
     () => createCircleMomentSharingClient(scope),
     [scope],
   );
+  const safetyClient = React.useMemo(
+    () => createCircleSafetyClient(scope),
+    [scope],
+  );
   const { moments, hydrated: momentsHydrated } = useMomentsStore();
   const [members, setMembers] = React.useState<CircleUser[]>([]);
   const [invitations, setInvitations] = React.useState<CircleInvitation[]>([]);
@@ -80,6 +92,14 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
   const [sharingMoment, setSharingMoment] = React.useState(false);
   const [momentShareError, setMomentShareError] = React.useState<string | null>(null);
   const [momentShareNotice, setMomentShareNotice] = React.useState<string | null>(null);
+  // Block and report (SS-08). The row is shown only once the server says the
+  // feature is installed; until then nothing about it appears.
+  const [safetyReady, setSafetyReady] = React.useState(false);
+  // `safetyFor` outlives `safetyOpen` so the screen keeps its words while it
+  // slides away; `visit` gives each opening a fresh screen.
+  const [safetyFor, setSafetyFor] = React.useState<{ userId: string; name: string; visit: number } | null>(null);
+  const [safetyOpen, setSafetyOpen] = React.useState(false);
+  const reportDraft = React.useRef<{ id: string; reason: string; details: string } | null>(null);
   const loadVersion = React.useRef(0);
   const current = () => getScopeState() === scope;
   const copy = (key: string) => t(`community.members.${key}`);
@@ -93,6 +113,8 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
           ? 'invalid_invite'
           : code === 'cannot_accept_own_invitation'
             ? 'own_invite'
+            : code === 'member_blocked'
+              ? 'blocked_invite'
             : code === 'sign_in_required'
               ? 'sign_in'
               : code === 'circle_membership_unavailable'
@@ -147,6 +169,71 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
         .catch(() => active && setMomentSharingReady(false));
     return () => { active = false; };
   }, [momentClient, scope.status]);
+  React.useEffect(() => {
+    let active = true;
+    setSafetyReady(false);
+    setSafetyOpen(false);
+    if (scope.status === 'AUTHENTICATED')
+      void safetyClient
+        .available()
+        .then((yes) => active && setSafetyReady(yes === true))
+        .catch(() => active && setSafetyReady(false));
+    return () => { active = false; };
+  }, [safetyClient, scope.status]);
+  function closeSafety() {
+    reportDraft.current = null;
+    setSafetyOpen(false);
+  }
+  function openSafety(member: CircleUser) {
+    reportDraft.current = null;
+    setSafetyFor((previous) => ({ userId: member.userId, name: member.name, visit: (previous?.visit ?? 0) + 1 }));
+    setSafetyOpen(true);
+  }
+  /** Blocks, then reloads the list behind the screen: the person is gone from it. */
+  async function blockMember(memberUserId: string): Promise<CircleSafetyOutcome> {
+    let outcome: CircleSafetyOutcome = { kind: 'done' };
+    try {
+      await safetyClient.block(memberUserId);
+    } catch (e) {
+      outcome = circleSafetyOutcome(e);
+    }
+    if (current() && (outcome.kind === 'done' || outcome.kind === 'not_in_circle'))
+      void load().catch(showError);
+    return outcome;
+  }
+  /**
+   * Sends one report. A retry of the same words reuses the same id, so a
+   * report whose answer was lost is saved once; changed words are a new report.
+   */
+  async function reportMember(memberUserId: string, reason: CircleReportReason, details: string): Promise<CircleSafetyOutcome> {
+    const words = details.trim();
+    const draft = reportDraft.current;
+    const requestId = draft && draft.reason === reason && draft.details === words ? draft.id : newCircleReportRequestId();
+    reportDraft.current = { id: requestId, reason, details: words };
+    try {
+      await safetyClient.report({ memberUserId, reason, details: words, requestId });
+    } catch (e) {
+      return circleSafetyOutcome(e);
+    }
+    reportDraft.current = null;
+    return { kind: 'done' };
+  }
+  function safetyRow(member: CircleUser) {
+    if (!safetyReady) return null;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('community.safety.title', { who: member.name })}
+        disabled={busy || loading}
+        onPress={() => openSafety(member)}
+        style={({ pressed }) => [styles.safetyRow, pressed && styles.pressed]}
+        testID={`circle-safety-row-${member.userId}`}
+      >
+        <Text style={styles.safetyRowText}>{t('community.safety.row')}</Text>
+        <Text style={styles.demoChev}>›</Text>
+      </Pressable>
+    );
+  }
   async function act(action: () => Promise<unknown>, mutation = true) {
     if (busy || loading || !current()) return;
     setBusy(true);
@@ -327,6 +414,7 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
                 </View>
               </View>
             ) : (
+              <>
               <Pressable
                 accessibilityRole="button"
                 disabled={busy || loading}
@@ -335,6 +423,8 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
               >
                 <Text style={styles.removeButtonText}>{copy('remove')}</Text>
               </Pressable>
+              {safetyRow(member)}
+              </>
             )}
             </View>
           ) : null}
@@ -368,6 +458,7 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
                 </View>
               </View>
             ) : (
+              <>
               <Pressable
                 accessibilityRole="button"
                 disabled={busy || loading}
@@ -376,6 +467,8 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
               >
                 <Text style={styles.removeButtonText}>{copy('remove')}</Text>
               </Pressable>
+              {safetyRow(member)}
+              </>
             )}
           </View>
         </View>
@@ -528,6 +621,22 @@ function MemberSession({ scope, showLegacySharing, demo, inviteOpen, onInvite }:
             )}
           </View>
         ))}
+      {safetyFor ? (
+        <Modal
+          visible={safetyOpen}
+          animationType="slide"
+          presentationStyle="fullScreen"
+          onRequestClose={closeSafety}
+        >
+          <CircleSafetyScreen
+            key={safetyFor.visit}
+            who={safetyFor.name}
+            onBlock={() => blockMember(safetyFor.userId)}
+            onReport={(reason, details) => reportMember(safetyFor.userId, reason, details)}
+            onClose={closeSafety}
+          />
+        </Modal>
+      ) : null}
     </View>
   );
 }
@@ -556,6 +665,8 @@ const styles = StyleSheet.create({
   demoChev: { fontFamily: 'Inter_400Regular', fontSize: 20, color: af.textTertiary },
   demoPill: { borderWidth: 1, borderColor: af.border, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10, minHeight: 32, justifyContent: 'center' },
   demoPillText: { fontFamily: 'Inter_400Regular', fontSize: 12, color: af.textPrimary },
+  safetyRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  safetyRowText: { fontFamily: 'Inter_400Regular', fontSize: 15, color: af.redText },
   demoNote: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, color: af.textSecondary },
   panel: { gap: 16 },
   sectionHeader: { flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start' },
