@@ -27,7 +27,10 @@
  */
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Logger } from "pino";
-import { backfillWhoopTokenEncryption } from "@workspace/db";
+import {
+  backfillWhoopTokenEncryption,
+  describeProviderTokenError,
+} from "@workspace/db";
 
 const DEFAULT_BATCH_SIZE = 200;
 
@@ -122,7 +125,12 @@ export function maybeStartWhoopTokenBackfill(
       // retries. The cron is idempotent so a partial batch on a
       // crashed tick is fine — already-encrypted rows won't match
       // the IS NULL predicate on the next run.
-      log.error({ err }, "whoopTokenBackfill: tick failed");
+      // Name and SQLSTATE only: the backfill binds the encryption key,
+      // and a failed query's message ends with its bound parameters.
+      log.error(
+        describeProviderTokenError(err),
+        "whoopTokenBackfill: tick failed",
+      );
     }
   };
 

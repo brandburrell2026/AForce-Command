@@ -26,6 +26,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { aforceWhoopTokens } from "./schema/aforce";
 import {
   assertProviderTokenWriteAllowed,
+  describeProviderTokenError,
   normalizeTokenEncryptionKey,
   readProviderTokens,
   writeEncryptedProviderTokens,
@@ -166,8 +167,21 @@ export async function backfillWhoopTokenEncryption(
   // needlessly re-encrypted with a fresh IV. The plaintext value of
   // a non-NULL encrypted column never changes here, so reads stay
   // byte-stable.
+  // The batch is chosen ONCE, in a materialized CTE, and the update then
+  // joins to it. Written as `where user_id in (select ... limit N)`, the
+  // planner may run the subquery as the inner side of a nested-loop semi
+  // join and re-evaluate it per row; `for update skip locked` then skips
+  // the row the previous evaluation locked and picks the next one, so one
+  // call could encrypt far more than `batchSize` rows.
   const result = await db.execute<{ user_id: string }>(sql`
-    update aforce_whoop_tokens
+    with batch as materialized (
+       select user_id from aforce_whoop_tokens
+        where (access_token_enc is null and access_token <> '')
+           or (refresh_token_enc is null and refresh_token <> '')
+        limit ${batchSize}
+        for update skip locked
+    )
+    update aforce_whoop_tokens as t
        set access_token_enc  = coalesce(
              access_token_enc,
              case when access_token <> ''
@@ -179,14 +193,9 @@ export async function backfillWhoopTokenEncryption(
                then pgp_sym_encrypt(refresh_token, ${encryptionKey}) end
            ),
            updated_at        = now()
-     where user_id in (
-       select user_id from aforce_whoop_tokens
-        where (access_token_enc is null and access_token <> '')
-           or (refresh_token_enc is null and refresh_token <> '')
-        limit ${batchSize}
-        for update skip locked
-     )
-     returning user_id
+      from batch
+     where t.user_id = batch.user_id
+     returning t.user_id
   `);
   return result.rows.length;
 }
@@ -319,8 +328,10 @@ export function createDrizzleWhoopTokenStoreForUser(
         // reconciled. Clear the row and write clean; a fresh OAuth token has no
         // dependence on the old one. If this SECOND write also fails, it's a
         // real DB fault and rightly propagates.
+        // Name and SQLSTATE only: the message of a failed write would
+        // carry the tokens and the key.
         log?.warn(
-          { err: err instanceof Error ? err.message : String(err), userId },
+          { ...describeProviderTokenError(err), userId },
           "whoopTokenStore: token write failed; clearing stale row and re-writing",
         );
         await db.delete(aforceWhoopTokens).where(eq(aforceWhoopTokens.userId, userId));

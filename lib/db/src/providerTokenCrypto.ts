@@ -19,7 +19,7 @@
  * What is lost: once a row's plaintext is empty there is nothing to fall
  * back to. A wrong or lost key means that member reconnects the provider.
  */
-import { sql } from "drizzle-orm";
+import { DrizzleQueryError, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 export type ProviderTokenTable =
@@ -74,6 +74,75 @@ export function assertProviderTokenWriteAllowed(
   if (!encryptionKey && nodeEnv === "production") {
     throw new ProviderTokenEncryptionRequiredError(table);
   }
+}
+
+/** What is safe to log about a failed token statement. */
+export interface ProviderTokenErrorSummary {
+  /** The error's class name, e.g. `DrizzleQueryError`. */
+  errorName: string;
+  /** The five-character Postgres SQLSTATE, when the driver reported one. */
+  sqlState?: string;
+}
+
+const SAFE_ERROR_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const SQL_STATE = /^[0-9A-Z]{5}$/;
+
+/**
+ * The ONLY description of a failed token statement that may be logged.
+ *
+ * Never log the error itself, its `message`, `stack` or `cause`: the
+ * query builder's message for a failed query ends with the statement and
+ * its bound parameters, and for these statements the parameters are the
+ * encryption key and the tokens. This returns the error's class name and
+ * the Postgres SQLSTATE, both checked against a fixed shape, and nothing
+ * taken from the message.
+ */
+export function describeProviderTokenError(err: unknown): ProviderTokenErrorSummary {
+  const field = (source: unknown, key: string): unknown =>
+    (typeof source === "object" && source !== null) || typeof source === "function"
+      ? (source as unknown as Record<string, unknown>)[key]
+      : undefined;
+  // The query builder's error class leaves `name` as the default "Error",
+  // so prefer the class name when `name` says nothing.
+  const safe = (value: unknown): string | null =>
+    typeof value === "string" && SAFE_ERROR_NAME.test(value) ? value : null;
+  const name = safe(field(err, "name"));
+  const className = safe(field(field(err, "constructor"), "name"));
+  const summary: ProviderTokenErrorSummary = {
+    errorName:
+      (name !== null && name !== "Error" ? name : null) ??
+      (className !== null && className !== "Object" ? className : null) ??
+      name ??
+      "UnknownError",
+  };
+  for (const source of [err, field(err, "cause")]) {
+    const code = field(source, "code");
+    if (typeof code === "string" && SQL_STATE.test(code)) {
+      summary.sqlState = code;
+      break;
+    }
+  }
+  return summary;
+}
+
+/**
+ * True when `err`, or an error in its `cause` chain, is a failed database
+ * statement: its message carries the statement and its bound parameters.
+ *
+ * For a catch that also sees other failures (an HTTP refresh, say) and
+ * wants to keep logging those as before: log
+ * `describeProviderTokenError(err)` when this is true.
+ */
+export function isDatabaseQueryError(err: unknown): boolean {
+  let current: unknown = err;
+  for (let depth = 0; depth < 8; depth += 1) {
+    if (typeof current !== "object" || current === null) return false;
+    if (current instanceof DrizzleQueryError) return true;
+    const shape = current as { query?: unknown; params?: unknown; cause?: unknown };
+    if (typeof shape.query === "string" && Array.isArray(shape.params)) return true;
+    current = shape.cause;
+  }
+  return false;
 }
 
 const present = (value: string | null | undefined): string | null =>
@@ -141,8 +210,9 @@ export async function readProviderTokens(
       // Wrong key or corrupted ciphertext. A row written before this
       // change still holds its plaintext and keeps working; a row written
       // since has none, and the member must reconnect.
+      // Name and SQLSTATE only: the message would carry the key.
       log?.warn(
-        { err: err instanceof Error ? err.message : String(err), userId, table },
+        { ...describeProviderTokenError(err), userId, table },
         "providerTokenStore: pgp_sym_decrypt failed",
       );
     }
@@ -322,8 +392,9 @@ export async function retireProviderTokenPlaintext(
       }
     } catch (err) {
       failed += 1;
+      // Name and SQLSTATE only: the message would carry the key.
       log?.warn(
-        { err: err instanceof Error ? err.message : String(err), userId, table },
+        { ...describeProviderTokenError(err), userId, table },
         "providerTokenStore: could not verify ciphertext; plaintext left in place",
       );
     }

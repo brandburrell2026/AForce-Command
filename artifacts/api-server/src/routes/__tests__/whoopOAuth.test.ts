@@ -28,7 +28,8 @@
  *     - 302 redirect when successRedirectUrl is configured
  *     - 500 token_persist_failed when the token store write throws
  */
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { DrizzleQueryError } from "drizzle-orm";
 import express, { type Express } from "express";
 import http from "node:http";
 import {
@@ -368,5 +369,62 @@ describe("GET /whoop/oauth/callback", () => {
       "token_persist_failed",
     );
     await h.close();
+  });
+
+  it("token persist failure logs the error's name and SQLSTATE, never its message, parameters or stack", async () => {
+    // What the driver throws when Postgres rejects a keyed token write:
+    // the message ends with the statement's bound parameters.
+    const KEY = "synthetic-key-not-a-secret";
+    const rejected = new DrizzleQueryError(
+      "insert into aforce_whoop_tokens ... pgp_sym_encrypt($2, $3)",
+      ["user_1", "AT_synthetic_value", KEY, "RT_synthetic_value"],
+      Object.assign(new Error(`violates check constraint near ${KEY}`), { code: "23514" }),
+    );
+    const exploding: WhoopTokenStore = {
+      async read() {
+        return null;
+      },
+      async write() {
+        throw rejected;
+      },
+      async clear() {
+        return;
+      },
+    };
+    // The fixture is a real leak source: the raw message carries the key.
+    expect(rejected.message.includes(KEY)).toBe(true);
+
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      h = await startHarness({ tokenStoreFor: () => exploding });
+      h.setFetchResponse(whoopTokenResponse());
+      const startRes = await fetch(`${h.baseUrl}/whoop/oauth/start`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
+      const { state } = (await startRes.json()) as { state: string };
+      const cb = await fetch(`${h.baseUrl}/whoop/oauth/callback?code=C&state=${state}`);
+      expect(cb.status).toBe(500);
+      const body = await cb.text();
+      expect(JSON.parse(body)).toEqual({ error: "token_persist_failed" });
+
+      const persistLogs = errorSpy.mock.calls.filter(
+        (c) => c[1] === "whoopOAuth:callback token persist failed",
+      );
+      expect(persistLogs).toHaveLength(1);
+      expect((persistLogs[0]![0] as unknown as { err: unknown }).err).toEqual({
+        errorName: "DrizzleQueryError",
+        sqlState: "23514",
+      });
+      // Booleans, so a failure here never prints what leaked.
+      const everything = JSON.stringify(errorSpy.mock.calls) + body;
+      expect(everything.includes(KEY)).toBe(false);
+      expect(/[AR]T_synthetic_value/.test(everything)).toBe(false);
+      expect(/failed query|params|pgp_sym_encrypt|"stack"/i.test(everything)).toBe(false);
+    } finally {
+      errorSpy.mockRestore();
+      await h.close();
+    }
   });
 });

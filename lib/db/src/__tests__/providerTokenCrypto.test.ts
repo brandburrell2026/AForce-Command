@@ -10,6 +10,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
+import { DrizzleQueryError } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -27,6 +28,8 @@ import { createDrizzleStravaTokenStoreForUser, backfillStravaTokenEncryption } f
 import {
   ProviderTokenEncryptionRequiredError,
   assertProviderTokenWriteAllowed,
+  describeProviderTokenError,
+  isDatabaseQueryError,
   normalizeTokenEncryptionKey,
   type ProviderTokenBundle,
   type ProviderTokenTable,
@@ -204,6 +207,86 @@ describe.each(PROVIDERS)("$name token store", ({ table, make, backfill }) => {
     expect((await raw(table, "damaged"))?.access_token_enc).toBeNull();
     expect(await make(db, "damaged", { encryptionKey: KEY }).read()).toBeNull();
     expect(await backfill(db, KEY, 50)).toBe(0);
+  });
+});
+
+describe("describeProviderTokenError", () => {
+  const KEY = "synthetic-key-not-a-secret";
+  const leaks = (value: unknown): boolean => {
+    const text = JSON.stringify(value);
+    return text.includes(KEY) || /failed query|params|AT_synthetic/i.test(text);
+  };
+
+  it("returns the class name and SQLSTATE of a failed query, and nothing from its message", () => {
+    const err = Object.assign(
+      new Error(`Failed query: select pgp_sym_decrypt(x, $1)\nparams: ${KEY},AT_synthetic`),
+      { name: "DrizzleQueryError", cause: Object.assign(new Error(`Wrong key ${KEY}`), { code: "39000" }) },
+    );
+    const summary = describeProviderTokenError(err);
+    expect(summary).toEqual({ errorName: "DrizzleQueryError", sqlState: "39000" });
+    expect(leaks(summary)).toBe(false);
+  });
+
+  it("reads a SQLSTATE from the error itself when there is no cause", () => {
+    expect(
+      describeProviderTokenError(Object.assign(new Error("x"), { code: "42883" })),
+    ).toEqual({ errorName: "Error", sqlState: "42883" });
+  });
+
+  it("drops a name or code that is not the expected shape", () => {
+    const err = Object.assign(new Error("x"), {
+      name: `Bad name ${KEY}`,
+      code: `params: ${KEY}`,
+    });
+    const summary = describeProviderTokenError(err);
+    // Falls back to the class name; nothing from the bad fields survives.
+    expect(summary).toEqual({ errorName: "Error" });
+    expect(leaks(summary)).toBe(false);
+  });
+
+  it("uses the class name when `name` is the default, as the query builder's error leaves it", () => {
+    class SyntheticQueryError extends Error {}
+    expect(describeProviderTokenError(new SyntheticQueryError("x"))).toEqual({
+      errorName: "SyntheticQueryError",
+    });
+  });
+
+  it("never echoes a thrown string or a non-error value", () => {
+    for (const thrown of [`params: ${KEY}`, { message: KEY }, null, undefined, 42]) {
+      const summary = describeProviderTokenError(thrown);
+      expect(summary).toEqual({ errorName: "UnknownError" });
+      expect(leaks(summary)).toBe(false);
+    }
+  });
+});
+
+describe("isDatabaseQueryError", () => {
+  it("is true for a failed statement, directly or as a cause", () => {
+    const failed = new DrizzleQueryError("select $1", ["synthetic"], new Error("x"));
+    expect(isDatabaseQueryError(failed)).toBe(true);
+    expect(isDatabaseQueryError(new Error("wrapped", { cause: failed }))).toBe(true);
+    // The same shape from another copy of the query builder.
+    expect(isDatabaseQueryError({ query: "select $1", params: ["synthetic"] })).toBe(true);
+  });
+
+  it("is false for anything else", () => {
+    for (const other of [
+      new Error("WHOOP refresh failed: HTTP 401"),
+      Object.assign(new Error("socket"), { code: "EPIPE" }),
+      "params: synthetic",
+      { query: "q" },
+      null,
+      undefined,
+    ]) {
+      expect(isDatabaseQueryError(other)).toBe(false);
+    }
+  });
+
+  it("stops on a cause cycle", () => {
+    const a = new Error("a");
+    const b = new Error("b", { cause: a });
+    (a as { cause?: unknown }).cause = b;
+    expect(isDatabaseQueryError(a)).toBe(false);
   });
 });
 
