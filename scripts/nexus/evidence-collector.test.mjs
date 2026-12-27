@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { buildCapture } from './capture-revision.mjs';
 import { collectEvidence, createGitHubReader, redact, runCli, snapshotTransport } from './evidence-collector.mjs';
 import { API_ORIGIN, LIVE_REPO, MAX_BYTES, liveGitHubTransport, transportMode } from './github-transport.mjs';
 
@@ -17,7 +19,7 @@ const artifact = fs.readFileSync(path.join(evidenceDir, 'artifact.fixture.txt'))
 const digestOf = b => `sha256:${createHash('sha256').update(b).digest('hex')}`;
 const NOW = Date.parse('2026-12-01T12:00:00Z');
 const iso = ms => new Date(ms).toISOString();
-const [HEAD, BASE, MERGE, OTHER] = ['a', 'b', 'c', 'd'].map(c => c.repeat(40));
+const [HEAD, BASE, MERGE, OTHER, PARENT] = ['a', 'b', 'c', 'd', 'e'].map(c => c.repeat(40));
 const SYNTHETIC = 'synthetic-org/synthetic-repo';
 const ROOT = `/repos/${SYNTHETIC}`;
 /** Reasons other than the one every replay and test double carries. */
@@ -27,6 +29,8 @@ const RAILWAY = { provider: 'railway', account: 'acct-1', project: 'proj-1', ser
   environment: 'env-prod', branch: 'main' };
 const VERCEL = { provider: 'vercel', account: 'team-1', project: 'site-1', service: 'site-1',
   environment: 'production', branch: 'main' };
+const BASELINE = { railway: { gitConnection: 'connected', settingsRevision: 'rev-41' },
+  vercel: { gitConnection: 'disconnected', settingsRevision: 'rev-7' } };
 
 /** A clean synthetic case. `change(w)` breaks one thing. */
 function world(change = () => {}, fullName = SYNTHETIC) {
@@ -39,7 +43,7 @@ function world(change = () => {}, fullName = SYNTHETIC) {
     app: { slug: 'github-actions' } });
   const ci = [job(9101, 'typecheck'), job(9102, 'tests')];
   const nexus = [job(9103, 'nexus')];
-  const row = t => ({ ...t, autoDeploy: 'disabled', previews: 'disabled' });
+  const row = t => ({ ...t, autoDeploy: 'disabled', previews: 'disabled', ...BASELINE[t.provider] });
   const w = {
     nowMs: NOW,
     prNumber: 7,
@@ -47,7 +51,7 @@ function world(change = () => {}, fullName = SYNTHETIC) {
       maxAgeMs: 3_600_000, approvers: ['reviewer-two'], minApprovals: 1, builder: 'builder-1',
       workflows: [{ id: 501, path: '.github/workflows/ci.yml', ranOn: 'exact_head', jobs: ['typecheck', 'tests'] },
         { id: 502, path: '.github/workflows/nexus.yml', ranOn: 'exact_head', jobs: ['nexus'] }],
-      providers: [RAILWAY, VERCEL], observers: ['op-a', 'op-b'] },
+      providers: [RAILWAY, VERCEL].map(t => ({ ...t, baseline: BASELINE[t.provider] })), observers: ['op-a', 'op-b'] },
     capturedAt: iso(NOW - 60_000),
     r: {
       '': { id: 9001, full_name: fullName },
@@ -59,6 +63,7 @@ function world(change = () => {}, fullName = SYNTHETIC) {
       '/pulls/7/commits?per_page=100': [{ sha: HEAD, author: { login: 'dev-one' }, committer: { login: 'dev-one' } }],
       [`/git/commits/${MERGE}`]: { sha: MERGE, parents: [{ sha: BASE }, { sha: HEAD }], committer: { date: iso(NOW - 900_000) } },
       '/branches/main': { name: 'main', commit: { sha: BASE } },
+      [`/git/commits/${HEAD}`]: { sha: HEAD, parents: [{ sha: PARENT }] },
       [`/actions/runs?head_sha=${HEAD}&per_page=100`]: { workflow_runs: [run(8001, 501, 'ci.yml'), run(8002, 502, 'nexus.yml')] },
       '/actions/runs/8001/attempts/2/jobs?per_page=100': { jobs: ci },
       '/actions/runs/8002/attempts/2/jobs?per_page=100': { jobs: nexus },
@@ -68,6 +73,9 @@ function world(change = () => {}, fullName = SYNTHETIC) {
     approvedDigest: digestOf(artifact),
     provenance: { subject: digestOf(artifact), builder: 'builder-1',
       source: { repo: 9001, commit: HEAD, kind: 'exact_head' }, run: { workflowId: 501, runId: 8001, attempt: 2 } },
+    capture: { v: 1, kind: 'nexus-revision-capture', repositoryId: 9001, event: 'push', pullRequest: null,
+      checkoutSha: HEAD, parents: [PARENT], workflowPath: '.github/workflows/nexus.yml', workflowSha: HEAD,
+      runId: 8002, runAttempt: 2, artifactDigest: digestOf(artifact) },
     observations: ['op-a', 'op-b'].map(observer => ({ observer, observedAt: NOW - 120_000, status: 'observed',
       targets: [row(RAILWAY), row(VERCEL)] })),
   };
@@ -88,6 +96,8 @@ const onTestMerge = w => {
   for (const wf of w.policy.workflows) wf.ranOn = 'test_merge';
   for (const r of w.runs) r.event = 'pull_request';
   w.provenance.source = { repo: 9001, commit: MERGE, kind: 'test_merge' };
+  Object.assign(w.capture, { event: 'pull_request', pullRequest: 7, checkoutSha: MERGE, workflowSha: MERGE,
+    parents: [BASE, HEAD] });
 };
 
 test('clean synthetic case has no blocking reason, and a replay is still never eligible', async () => {
@@ -104,7 +114,13 @@ test('clean synthetic case has no blocking reason, and a replay is still never e
   assert.deepEqual(report.runs.map(r => r.linkage), ['head_sha', 'head_sha']);
   assert.deepEqual(report.approvals, [{ by: redact('reviewer-two'), on: HEAD, at: iso(NOW - 600_000) }]);
   assert.equal(report.artifact.computed, digestOf(artifact));
-  assert.equal(report.sources.length, 13);
+  assert.equal(report.sources.length, 14);
+  // The capture is recorded as the candidate's own statement, matched against GitHub.
+  assert.deepEqual(report.revision, { kind: 'exact_head', checkout: HEAD, parents: [PARENT], runId: 8002, attempt: 2,
+    statedBy: 'candidate_unsigned', agreesWithGitHub: true, linkage: 'head_sha' });
+  assert.deepEqual(report.checks.map(c => [c.name, c.conclusion, c.ok]),
+    [['typecheck', 'success', true], ['tests', 'success', true], ['nexus', 'success', true]]);
+  assert.deepEqual(report.evidenceAgeMs, { newest: 60_000, oldest: 120_000 });
   for (const s of report.sources) assert.ok(Number.isSafeInteger(s.observedAt) && typeof s.kind === 'string');
 });
 
@@ -139,6 +155,27 @@ const NEGATIVES = [
   ['green checks from before the base moved', w => { onTestMerge(w); w.runs[0].run_started_at = iso(NOW - 1_000_000); }, 'ci_predates_test_merge'],
   ['no start time to compare with the test merge', w => { onTestMerge(w); delete w.runs[0].run_started_at; }, 'ci_predates_test_merge'],
   ['test merge carries no date', w => { onTestMerge(w); delete w.r[`/git/commits/${MERGE}`].committer; }, 'ci_predates_test_merge'],
+  // CI revision capture: an unsigned candidate statement, compared and never trusted
+  ['no revision capture', w => { delete w.capture; }, 'missing_revision_capture'],
+  ['capture that asserts it is verified', w => { w.capture.verified = true; }, 'bad_revision_capture'],
+  ['capture carrying its own signature', w => { w.capture.signature = 'c2lnbmVk'; }, 'bad_revision_capture'],
+  ['capture asserting a linkage', w => { onTestMerge(w); w.capture.linkage = 'verified'; }, 'bad_revision_capture'],
+  ['capture of another checkout', w => { w.capture.checkoutSha = OTHER; }, 'capture_wrong_checkout'],
+  ['capture with another parent', w => { w.capture.parents = [OTHER]; }, 'capture_parent_mismatch'],
+  ['capture with an extra parent', w => { w.capture.parents = [PARENT, OTHER]; }, 'capture_parent_mismatch'],
+  ['test merge parents in the other order', w => { onTestMerge(w); w.capture.parents = [HEAD, BASE]; }, 'capture_parent_mismatch'],
+  ['test merge on a changed base', w => { onTestMerge(w); w.capture.parents = [OTHER, HEAD]; }, 'capture_parent_mismatch'],
+  ['GitHub records the merge on another base', w => { onTestMerge(w); w.r[`/git/commits/${MERGE}`].parents[0].sha = OTHER; }, 'capture_parent_mismatch'],
+  ['capture from an old green attempt', w => { w.capture.runAttempt = 1; }, 'capture_not_latest_run'],
+  ['capture from an old green run', w => { w.capture.runId = 7990; }, 'capture_not_latest_run'],
+  ['a newer run supersedes the captured green one', w => { w.runs.push({ ...w.runs[1], id: 8010, run_number: 41, run_attempt: 1 }); }, 'capture_not_latest_run'],
+  ['capture from another workflow file', w => { w.capture.workflowPath = '.github/workflows/other.yml'; }, 'capture_substituted_workflow'],
+  ['capture from a workflow at another revision', w => { w.capture.workflowSha = OTHER; }, 'capture_substituted_workflow'],
+  ['capture of a substituted artifact', w => { w.capture.artifactDigest = digestOf(Buffer.from('other')); }, 'capture_artifact_mismatch'],
+  ['capture from another repository', w => { w.capture.repositoryId = 9002; }, 'capture_wrong_repository'],
+  ['capture of a test merge where the head is required', w => { w.capture.event = 'pull_request'; }, 'capture_wrong_revision_kind'],
+  ['capture for another pull request', w => { onTestMerge(w); w.capture.pullRequest = 8; }, 'capture_wrong_pull_request'],
+  ['GitHub cannot confirm the checkout commit', w => { delete w.r[`/git/commits/${HEAD}`]; }, 'unavailable_checkout_commit'],
   ['required job listed twice', w => { w.ciJobs.push({ ...w.ciJobs[1] }); }, 'duplicate_check'],
   ['required job listed twice, second one failed', w => { w.ciJobs.push({ ...w.ciJobs[1], id: 9199, conclusion: 'failure' }); }, 'duplicate_check'],
   ['ran for another revision', w => { w.runs[0].head_sha = OTHER; }, 'wrong_revision_kind'],
@@ -196,6 +233,14 @@ const NEGATIVES = [
   ['target repeated with previews on (found in review)', w => { for (const o of w.observations) o.targets.push({ ...o.targets[1], previews: 'enabled' }); }, 'conflicting_provider_target'],
   ['target repeated with automatic deployment on', w => { w.observations[0].targets.unshift({ ...w.observations[0].targets[0], autoDeploy: 'enabled' }); }, 'conflicting_provider_target'],
   ['target repeated identically', w => { w.observations[1].targets.push({ ...w.observations[1].targets[0] }); }, 'conflicting_provider_target'],
+  ['Vercel repository reconnected', w => { for (const o of w.observations) o.targets[1].gitConnection = 'connected'; }, 'provider_reconnected'],
+  ['one observer sees Vercel reconnected', w => { w.observations[1].targets[1].gitConnection = 'connected'; }, 'provider_reconnected'],
+  ['Railway settings changed', w => { for (const o of w.observations) o.targets[0].settingsRevision = 'rev-42'; }, 'provider_changed'],
+  ['Railway repository disconnected', w => { w.observations[0].targets[0].gitConnection = 'disconnected'; }, 'provider_changed'],
+  ['Git connection not stated', w => { delete w.observations[0].targets[1].gitConnection; }, 'provider_target_unobserved'],
+  ['settings revision not stated', w => { delete w.observations[1].targets[0].settingsRevision; }, 'provider_target_unobserved'],
+  ['production deployment not stated', w => { delete w.observations[0].targets[0].autoDeploy; }, 'provider_target_unobserved'],
+  ['policy without a provider baseline', w => { delete w.policy.providers[0].baseline; }, 'bad_policy'],
   ['a target nobody approved', w => { w.observations[0].targets.push({ ...w.observations[0].targets[0], service: 'svc-new' }); }, 'unexpected_provider_target'],
   // inputs
   ['policy without a second observer', w => { w.policy.observers = ['op-a']; }, 'bad_policy'],
@@ -263,7 +308,7 @@ test('collection makes zero mutations', async () => {
   freeze(w.policy); freeze(w.observations); freeze(w.provenance);
   assert.deepEqual(blocking(await collectEvidence(w)), []);
   assert.equal(JSON.stringify([w.policy, w.r, w.observations, w.provenance]), snapshotOf);
-  assert.equal(asked.length, 11);
+  assert.equal(asked.length, 12);
   assert.ok(asked.every(p => p.startsWith(ROOT)));
   assert.equal(tree(here), before);
 });
@@ -308,7 +353,7 @@ test('the policy must sit outside the candidate and match its pin', async () => 
     assert.equal(report.eligibleForReview, false);
     assert.equal(report.mode, 'replay');
     assert.deepEqual(report.reasons, ['base_moved', 'ci_predates_test_merge', 'missing_approval', 'missing_artifact',
-      'not_live_evidence', 'pr_not_open', 'provider_unobserved', 'test_merge_linkage_unverified', 'test_merge_unavailable']);
+      'missing_revision_capture', 'not_live_evidence', 'pr_not_open', 'provider_unobserved', 'test_merge_linkage_unverified', 'test_merge_unavailable']);
     assert.deepEqual(report.unverified, ['test_merge_linkage']);
     assert.deepEqual(report.subject, { repoId: 1250747668, pullRequest: 1449, state: 'closed',
       head: '411adb7bdb58af398cc16fc2d6c38691b9c2d70e', base: 'ef3f5f6366b1241dd5c8639cb9cf6808a20f6d2c',
@@ -346,7 +391,7 @@ test('live transport sends only credential-free GETs to api.github.com for the f
   const report = await collectEvidence(w);
   assert.equal(report.mode, 'test_double');
   assert.deepEqual(report.reasons, ['not_live_evidence']);
-  assert.equal(calls.length, 11);
+  assert.equal(calls.length, 12);
   for (const { url, init } of calls) {
     assert.ok(url.startsWith(`https://api.github.com/repos/${LIVE_REPO}`), url);
     assert.deepEqual([init.method, init.redirect, init.credentials, init.body], ['GET', 'error', 'omit', undefined]);
@@ -425,4 +470,74 @@ test('a replay or a test double can never be reported as live', async () => {
   // Wrapping the real transport loses its standing too.
   const real = liveGitHubTransport();
   assert.equal(transportMode(async p => real(p)), 'replay');
+});
+
+// ── Mission 006: revision capture ────────────────────────────────────
+
+test('a consistent capture of a test merge is recorded but does not lift the block', async () => {
+  const report = await collect(onTestMerge);
+  assert.deepEqual(blocking(report), ['test_merge_linkage_unverified']);
+  assert.deepEqual(report.unverified, ['test_merge_linkage']);
+  assert.deepEqual(report.revision, { kind: 'test_merge', checkout: MERGE, parents: [BASE, HEAD], runId: 8002, attempt: 2,
+    statedBy: 'candidate_unsigned', agreesWithGitHub: true, linkage: 'unverified' });
+  assert.equal(report.eligibleForReview, false);
+});
+
+test('a capture is worth nothing without GitHub metadata, and a closed replay stays blocked', async () => {
+  // Every GitHub read fails; the capture, artifact and observations are all "clean".
+  const alone = await collect(w => { w.get = async () => { throw new Error('down'); }; });
+  assert.equal(alone.eligibleForReview, false);
+  assert.ok(alone.reasons.includes('unavailable_pull_request'));
+  assert.equal(alone.revision, null);
+  // A capture cannot stand in for one source either.
+  const partial = await collect(w => { delete w.r[`/actions/runs?head_sha=${HEAD}&per_page=100`]; });
+  assert.ok(['unavailable_workflow_runs', 'capture_substituted_workflow'].every(r => partial.reasons.includes(r)));
+  // A merged, closed pull request replayed with a matching capture.
+  const closed = await collect(w => { w.pr.state = 'closed'; w.pr.merged = true; });
+  assert.deepEqual(closed.reasons, ['not_live_evidence', 'pr_not_open']);
+  assert.equal(closed.eligibleForReview, false);
+});
+
+test('the capture script reports the real checkout and ordered parents, unsigned', () => {
+  const env = { GITHUB_REPOSITORY_ID: '9001', GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/pull/7/merge',
+    GITHUB_WORKFLOW_REF: 'synthetic-org/synthetic-repo/.github/workflows/nexus.yml@refs/pull/7/merge',
+    GITHUB_WORKFLOW_SHA: MERGE, GITHUB_RUN_ID: '8002', GITHUB_RUN_ATTEMPT: '2' };
+  const commitObject = `tree ${OTHER}\nparent ${BASE}\nparent ${HEAD}\nauthor x <x@example.invalid> 1 +0000\n\nsubject\n\nparent ${OTHER}\n`;
+  const capture = buildCapture({ headSha: MERGE, commitObject, env, artifactBytes: artifact });
+  assert.deepEqual(capture, { v: 1, kind: 'nexus-revision-capture', repositoryId: 9001, event: 'pull_request',
+    pullRequest: 7, checkoutSha: MERGE, parents: [BASE, HEAD], workflowPath: '.github/workflows/nexus.yml',
+    workflowSha: MERGE, runId: 8002, runAttempt: 2, artifactDigest: digestOf(artifact) });
+  assert.equal(buildCapture({ headSha: HEAD, commitObject: `tree ${OTHER}\nparent ${PARENT}\n\nx`, artifactBytes: artifact,
+    env: { ...env, GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/main' } }).pullRequest, null);
+  for (const broken of [{ GITHUB_RUN_ID: '' }, { GITHUB_EVENT_NAME: 'pull_request_target' }, { GITHUB_WORKFLOW_SHA: 'main' },
+    { GITHUB_WORKFLOW_REF: 'x' }, { GITHUB_REPOSITORY_ID: 'name' }]) {
+    assert.throws(() => buildCapture({ headSha: MERGE, commitObject, env: { ...env, ...broken }, artifactBytes: artifact }), /incomplete_capture/);
+  }
+
+  // Run it for real in this checkout with a synthetic Actions environment.
+  const script = path.join(here, 'capture-revision.mjs');
+  const out = execFileSync(process.execPath, [script], { cwd: repoRoot, encoding: 'utf8',
+    env: { PATH: process.env.PATH, ...env, [SECRETS[0].slice(0, 3).toUpperCase() + '_SYNTHETIC']: SECRETS[0] } });
+  assert.match(out, /^NEXUS-REVISION-CAPTURE \{.*\}\n$/);
+  const real = JSON.parse(out.slice('NEXUS-REVISION-CAPTURE '.length));
+  const git = (...a) => execFileSync('git', a, { cwd: repoRoot, encoding: 'utf8' }).trim();
+  assert.equal(real.checkoutSha, git('rev-parse', 'HEAD'));
+  assert.deepEqual(real.parents, git('cat-file', '-p', 'HEAD').split('\n\n')[0].split('\n').filter(l => l.startsWith('parent ')).map(l => l.slice(7)));
+  assert.equal(real.artifactDigest, digestOf(artifact));
+  assert.equal(out.includes(SECRETS[0]), false);
+  assert.deepEqual(Object.keys(real).filter(k => /sign|verif|trust|approv|token/i.test(k)), []);
+
+  const src = fs.readFileSync(script, 'utf8');
+  assert.doesNotMatch(src, /writeFile|appendFile|mkdir|rmSync|unlink|fetch\(|node:https?|node:net|import\(|GITHUB_TOKEN|ACTIONS_/);
+  assert.deepEqual(src.match(/git\('[a-z-]+'/g), ["git('rev-parse'", "git('cat-file'"]);
+});
+
+test('collection consumes no approval and touches no production artifact', () => {
+  for (const f of ['evidence-collector.mjs', 'github-transport.mjs', 'capture-revision.mjs']) {
+    const src = fs.readFileSync(path.join(here, f), 'utf8');
+    assert.doesNotMatch(src, /reservation-store|simulate\.mjs|release-gate|release-preflight|reserve\(|complete\(|reconcile\(/);
+    assert.doesNotMatch(src, /railway\.app|vercel\.com|replit|expo\.dev|DATABASE_URL/i);
+  }
+  assert.deepEqual(fs.readdirSync(evidenceDir).sort(),
+    ['artifact.fixture.txt', 'pr-1449.policy.example.json', 'pr-1449.snapshot.json']);
 });

@@ -78,13 +78,26 @@ export function snapshotTransport(snapshot) {
 }
 
 const TARGET = ['provider', 'account', 'project', 'service', 'environment', 'branch'];
+// What each observer must state for a target, beyond naming it: production
+// and preview deployment, whether a Git repository is connected, and the
+// provider's own settings revision. The last two are compared with the
+// baseline the policy pinned, so a reconnect or a settings change blocks.
+const STATE = ['autoDeploy', 'previews', 'gitConnection', 'settingsRevision'];
+const CAPTURE = ['v', 'kind', 'repositoryId', 'event', 'pullRequest', 'checkoutSha', 'parents', 'workflowPath',
+  'workflowSha', 'runId', 'runAttempt', 'artifactDigest'];
+const captureOk = c => exact(c, CAPTURE) && c.v === 1 && c.kind === 'nexus-revision-capture' &&
+  num(c.repositoryId) && ['pull_request', 'push'].includes(c.event) && (c.pullRequest === null || num(c.pullRequest)) &&
+  sha(c.checkoutSha) && Array.isArray(c.parents) && c.parents.every(sha) && wfPath(c.workflowPath) &&
+  sha(c.workflowSha) && num(c.runId) && num(c.runAttempt) && dig(c.artifactDigest);
 const policyOk = p => exact(p, ['v', 'repo', 'baseBranch', 'maxAgeMs', 'approvers', 'minApprovals',
   'workflows', 'builder', 'providers', 'observers']) && p.v === 1 &&
   exact(p.repo, ['id', 'fullName']) && num(p.repo.id) && str(p.repo.fullName) && str(p.baseBranch) &&
   num(p.maxAgeMs) && list(p.approvers, str) && num(p.minApprovals) && str(p.builder) &&
   list(p.workflows, w => exact(w, ['id', 'path', 'ranOn', 'jobs']) && num(w.id) && wfPath(w.path) &&
     ['test_merge', 'exact_head'].includes(w.ranOn) && list(w.jobs, str)) &&
-  list(p.providers, t => exact(t, TARGET) && TARGET.every(k => str(t[k]))) &&
+  list(p.providers, t => exact(t, [...TARGET, 'baseline']) && TARGET.every(k => str(t[k])) &&
+    exact(t.baseline, ['gitConnection', 'settingsRevision']) &&
+    ['connected', 'disconnected'].includes(t.baseline.gitConnection) && str(t.baseline.settingsRevision)) &&
   list(p.observers, str) && new Set(p.observers).size >= 2;
 
 /**
@@ -101,17 +114,19 @@ export function loadPolicy(file, { pin, candidateDir }) {
 }
 
 export async function collectEvidence({ policy, prNumber, get, artifactBytes, approvedDigest,
-  provenance, observations, nowMs }) {
+  provenance, observations, capture, nowMs }) {
   const reasons = new Set();
   const sources = [];
   // 'live', 'replay' or 'test_double'. Decided by the transport module, not by input.
   const mode = transportMode(get);
   const report = { report: 'nexus-evidence', v: 1, generatedAt: num(nowMs) ? nowMs : null, mode,
-    eligibility: 'review_only', eligibleForReview: false, reasons: [], unverified: [], subject: null, runs: [],
+    eligibility: 'review_only', eligibleForReview: false, reasons: [], unverified: [], subject: null, revision: null, runs: [], checks: [],
     approvals: [], artifact: null, sources,
     notice: 'Evidence for human review only. This report approves and authorizes nothing.' };
   const done = () => {
     if (mode !== 'live') reasons.add('not_live_evidence');
+    const ages = sources.filter(s => num(s.observedAt)).map(s => nowMs - s.observedAt);
+    report.evidenceAgeMs = ages.length ? { newest: Math.min(...ages), oldest: Math.max(...ages) } : null;
     report.reasons = [...reasons].sort();
     report.eligibleForReview = report.reasons.length === 0;
     return report;
@@ -200,6 +215,7 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
   const allRuns = full('workflow_runs', runs);
   const allChecks = full('check_runs', checks);
   const verified = [];
+  const chosen = new Map();
   for (const w of policy.workflows) {
     const event = w.ranOn === 'test_merge' ? 'pull_request' : 'push';
     const mine = allRuns.filter(r => r.workflow_id === w.id);
@@ -212,6 +228,7 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
       r.event === event).sort((a, b) => b.run_number - a.run_number || b.run_attempt - a.run_attempt);
     if (fit.length === 0) { reasons.add('wrong_revision_kind'); continue; }
     const run = fit[0];
+    chosen.set(w.path, { w, run });
     // A pull_request run names the PR head, not the merge commit it tested,
     // and no route read here links the two. So a test-merge run is never
     // proven to have tested the current test merge: it is flagged, and it
@@ -247,8 +264,44 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
       const swapped = job && (!named || named.id !== job.id || named.app?.slug !== 'github-actions' ||
         named.conclusion !== 'success' || named.head_sha !== head) ? 'substituted_check' : null;
       for (const r of [bad, swapped]) if (r) { reasons.add(r); green = false; }
+      report.checks.push({ name, workflowId: w.id, runId: run.id, attempt: run.run_attempt,
+        conclusion: code(job?.conclusion), ok: !bad && !swapped });
     }
     if (green) verified.push({ workflowId: w.id, runId: run.id, attempt: run.run_attempt, ranOn: w.ranOn });
+  }
+
+  // 3b. The CI revision capture: an unsigned statement by the candidate
+  // about what it checked out. Every field is compared with GitHub's own
+  // metadata. Agreement corroborates; it never replaces that metadata, and
+  // it does not lift the test-merge block.
+  if (capture === undefined) reasons.add('missing_revision_capture');
+  else if (!captureOk(capture)) reasons.add('bad_revision_capture');
+  else {
+    const at = chosen.get(capture.workflowPath);
+    const before = reasons.size;
+    const fail = r => reasons.add(r);
+    if (capture.repositoryId !== policy.repo.id) fail('capture_wrong_repository');
+    if (!at) fail('capture_substituted_workflow');
+    else {
+      const testMerge = at.w.ranOn === 'test_merge';
+      const expected = testMerge ? merge : head;
+      if (capture.runId !== at.run.id || capture.runAttempt !== at.run.run_attempt) fail('capture_not_latest_run');
+      if (capture.event !== (testMerge ? 'pull_request' : 'push')) fail('capture_wrong_revision_kind');
+      if (capture.pullRequest !== (testMerge ? prNumber : null)) fail('capture_wrong_pull_request');
+      if (capture.checkoutSha !== expected) fail('capture_wrong_checkout');
+      if (capture.workflowSha !== expected) fail('capture_substituted_workflow');
+      // Parents, in order, as GitHub records them for that commit.
+      const commit = expected ? await read('checkout_commit', `/git/commits/${expected}`) : null;
+      const parents = Array.isArray(commit?.parents) ? commit.parents.map(x => x.sha) : null;
+      if (!parents || parents.length !== capture.parents.length ||
+        parents.some((s, i) => s !== capture.parents[i])) fail('capture_parent_mismatch');
+      if (!(artifactBytes instanceof Uint8Array) || capture.artifactDigest !== sha256(artifactBytes)) {
+        fail('capture_artifact_mismatch');
+      }
+      report.revision = { kind: at.w.ranOn, checkout: capture.checkoutSha, parents: capture.parents,
+        runId: capture.runId, attempt: capture.runAttempt, statedBy: 'candidate_unsigned',
+        agreesWithGitHub: reasons.size === before, linkage: testMerge ? 'unverified' : 'head_sha' };
+    }
   }
 
   // 4. Nothing may have moved while we looked.
@@ -293,12 +346,16 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
     const keys = o.targets.map(x => JSON.stringify(TARGET.map(k => x?.[k])));
     if (new Set(keys).size !== keys.length) reasons.add('conflicting_provider_target');
     for (const t of policy.providers) {
-      const row = o.targets.find(x => exact(x, [...TARGET, 'autoDeploy', 'previews']) && same(x, t));
+      const row = o.targets.find(x => exact(x, [...TARGET, ...STATE]) && same(x, t));
       if (!row) { reasons.add('provider_target_unobserved'); continue; }
       if (row.autoDeploy !== 'disabled') reasons.add('auto_deploy_active');
       if (row.previews !== 'disabled') reasons.add('previews_active');
+      if (row.gitConnection !== t.baseline.gitConnection) {
+        reasons.add(row.gitConnection === 'connected' ? 'provider_reconnected' : 'provider_changed');
+      }
+      if (row.settingsRevision !== t.baseline.settingsRevision) reasons.add('provider_changed');
     }
-    if (o.targets.some(x => !policy.providers.some(t => exact(x, [...TARGET, 'autoDeploy', 'previews']) && same(x, t)))) {
+    if (o.targets.some(x => !policy.providers.some(t => exact(x, [...TARGET, ...STATE]) && same(x, t)))) {
       reasons.add('unexpected_provider_target');
     }
   }
@@ -307,7 +364,7 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
 }
 
 // node scripts/nexus/evidence-collector.mjs --policy F --pin sha256:… --candidate D --pr N
-//   (--snapshot F --now MS | --live yes) [--artifact F --approved-digest sha256:… --provenance F --observations F]
+//   (--snapshot F --now MS | --live yes) [--artifact F --approved-digest sha256:… --provenance F --observations F --capture F]
 // --snapshot replays a capture and is never eligible. --live reads public
 // GitHub metadata without credentials. Prints the report; writes nothing.
 function liveOrReplay(a, json) {
@@ -331,7 +388,8 @@ export async function runCli(argv) {
       prNumber: Number(a.pr), ...liveOrReplay(a, json),
       artifactBytes: a.artifact ? readFileSync(a.artifact) : undefined, approvedDigest: a['approved-digest'],
       provenance: a.provenance ? json(a.provenance) : undefined,
-      observations: a.observations ? json(a.observations) : undefined };
+      observations: a.observations ? json(a.observations) : undefined,
+      capture: a.capture ? json(a.capture) : undefined };
   } catch (err) {
     const known = ['policy_inside_candidate', 'policy_pin_mismatch', 'bad_arguments'];
     return { report: 'nexus-evidence', v: 1, mode: null, eligibility: 'review_only', eligibleForReview: false,
