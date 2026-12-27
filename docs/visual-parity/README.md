@@ -180,7 +180,7 @@ App only (no prototype frame exists for these):
 | Element | Prototype | App | Match |
 |---|---|---|---|
 | Wording of all five screens | Yes | Same, except the line under "is blocked" | ◐ see below |
-| "Blocked" second line | "You can unblock anytime in You → Privacy and data." | "Annette can no longer invite you, and nothing is shared between you." | ✘ on purpose: that list does not exist until the next pull request, so the app does not point to it yet |
+| "Blocked" second line | "You can unblock anytime in You → Privacy and data." | "You can unblock anytime in Profile → Blocked people." (changed with section 3g, and the image above was taken again then) | ◐ on purpose: the app's tab is called Profile and the row is "Blocked people" |
 | Type sizes, weights, card radius, row heights, button heights, spacing | Yes | Same measures | ✔ |
 | Distance from the top of the screen | 44pt | 60pt, to clear a real phone's status area and camera cut-out. Everything sits 16pt lower | ◐ platform |
 | Back arrow and row chevrons | Drawn icons | Text characters "‹" and "›" | ◐ |
@@ -190,6 +190,26 @@ App only (no prototype frame exists for these):
 | "Submit report" before a reason is chosen | Dimmed | Dimmed, and cannot be pressed | ✔ |
 | Where "Block or report" sits | Third row of a card on a member screen, under "Pause sharing" and "Remove from Circle" | Under "Remove member" where a person's row opens in the list: the member screen and "Pause sharing" are not built | ◐ feature |
 | A line saying why something did not go through | Not in the prototype | Added in red above the button; the screen never says "blocked" or "sent" unless the server confirmed it | ✔ rule |
+
+## 3g. Profile · blocked people and Unblock (SS-08, F-S6)
+
+Captured 2026-12-27. **The approved prototype has no frame for this screen**: it only promises one ("You can unblock anytime…"). So there is nothing to set it beside, and it needs a founder's eye rather than a parity tick. It reuses the measures of the block and report screens in 3f (same title size, body text, card, primary button, text button), and the small outline pill the prototype uses for "Revoke" in the Circles list. **These are browser renders of the real app components at 390 × 844, not device screenshots.** People and dates are made up by the capture page. Nothing here has been seen on a phone.
+
+| | |
+|---|---|
+| "Privacy and your data" in Profile where the server says block and report are not installed (left) and where they are (right) | ![](circles/blocked-people/privacy-card-off-and-on.png) |
+| Blocked people (left); the question before unblocking (right) | ![](circles/blocked-people/blocked-people-list-and-confirm.png) |
+| After an unblock the server confirmed (left); nobody blocked (right) | ![](circles/blocked-people/unblocked-and-empty.png) |
+| The list could not be read (left); an unblock could not be confirmed (right) | ![](circles/blocked-people/list-failed-and-unblock-failed.png) |
+| Opened from the Profile row with the network answered by the capture page (left); after unblocking through the real request path (right) | ![](circles/blocked-people/opened-from-profile-and-after-unblock.png) |
+
+| Element | Prototype | App | Match |
+|---|---|---|---|
+| A Blocked people screen | None | New | No reference: founder review |
+| Where it is reached | "You → Privacy and data" (words only) | Profile → "Privacy and your data" card → "Blocked people", its last row | ◐ the app's names |
+| Line after a block (image in 3f, "Blocked") | "You can unblock anytime in You → Privacy and data." | "You can unblock anytime in Profile → Blocked people." It wraps to two lines at this width | ◐ on purpose |
+| Row style in the privacy card | n/a | The card's own row: same height, type, rule and chevron as "What AFORCE remembers" | ✔ against the app |
+| Card unchanged where block and report are not installed | n/a | Identical to today | ✔ |
 
 ## 4. Parity checklist — remaining screens
 
