@@ -96,7 +96,8 @@ export function createCircleAuthenticatedRequest(scope: ScopeState) {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     assertCurrent();
-    const data = await response.json();
+    // 204 has no body to read (unblock answers this way); it is a success.
+    const data = response.status === 204 ? undefined : await response.json();
     assertCurrent();
     if (!response.ok)
       throw new CircleMembershipError(

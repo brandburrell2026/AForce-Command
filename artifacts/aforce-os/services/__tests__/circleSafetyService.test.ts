@@ -126,3 +126,86 @@ describe('what the screen is told when it did not happen', () => {
       expect(circleSafetyOutcome(error).kind).toBe('failed');
   });
 });
+
+describe('the people this member blocked', () => {
+  const noBody = (status: number) => ({
+    ok: status < 400,
+    status,
+    json: async () => {
+      throw new SyntaxError('Unexpected end of JSON input');
+    },
+  });
+
+  it('reads the list as the server sent it, in its order', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(200, {
+        blocks: [
+          { userId: 'jordan', name: ' Jordan ', blockedAt: '2026-12-27T10:00:00.000Z' },
+          { userId: 'sam', name: 'Sam', blockedAt: '2026-12-01T10:00:00.000Z' },
+        ],
+      }),
+    );
+    expect(await client().blocked()).toEqual([
+      { userId: 'jordan', name: 'Jordan', blockedAt: '2026-12-27T10:00:00.000Z' },
+      { userId: 'sam', name: 'Sam', blockedAt: '2026-12-01T10:00:00.000Z' },
+    ]);
+    expect(sent()).toEqual({ url: 'https://api.example.test/api/circle/blocks', method: 'GET', body: undefined });
+  });
+
+  it('an empty list is nobody', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { blocks: [] }));
+    expect(await client().blocked()).toEqual([]);
+  });
+
+  it('keeps a person whose name or date is missing, rather than hiding them', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(200, { blocks: [{ userId: 'x', name: null, blockedAt: 'not a date' }, { userId: 'y' }] }),
+    );
+    expect(await client().blocked()).toEqual([
+      { userId: 'x', name: '', blockedAt: null },
+      { userId: 'y', name: '', blockedAt: null },
+    ]);
+  });
+
+  it('an answer that is not a list of people is a failure, never "nobody"', async () => {
+    for (const body of [{}, null, { blocks: 'none' }, { blocks: null }, { blocks: [{ name: 'No id' }] }, { blocks: [null] }, { blocks: [{ userId: '' }] }]) {
+      fetchMock.mockResolvedValueOnce(answer(200, body));
+      await expect(client().blocked(), JSON.stringify(body)).rejects.toBeInstanceOf(CircleMembershipError);
+    }
+  });
+
+  it('a refusal to list is thrown with its code', async () => {
+    fetchMock.mockResolvedValueOnce(answer(503, { error: 'circle_safety_unavailable' }));
+    const error = await client().blocked().catch((e) => e);
+    expect(circleSafetyOutcome(error)).toEqual({ kind: 'unavailable' });
+  });
+
+  it('unblock asks the server to lift that one block', async () => {
+    fetchMock.mockResolvedValueOnce(noBody(204));
+    await client().unblock('user_2abc');
+    expect(sent()).toEqual({ url: 'https://api.example.test/api/circle/blocks/user_2abc', method: 'DELETE', body: undefined });
+  });
+
+  it('an unblock the server answered with no body is a success', async () => {
+    fetchMock.mockResolvedValueOnce(noBody(204));
+    await expect(client().unblock('sam')).resolves.toBeUndefined();
+  });
+
+  it('an id cannot reach another route', async () => {
+    fetchMock.mockResolvedValueOnce(noBody(204));
+    await client().unblock('../reports?x=1#y');
+    expect(sent().url).toBe('https://api.example.test/api/circle/blocks/..%2Freports%3Fx%3D1%23y');
+  });
+
+  it('a refused unblock is thrown with its code, and an unreadable answer is a failure', async () => {
+    fetchMock.mockResolvedValueOnce(answer(429, { error: 'circle_rate_limited' }));
+    expect(circleSafetyOutcome(await client().unblock('sam').catch((e) => e))).toEqual({ kind: 'slow_down' });
+    fetchMock.mockResolvedValueOnce(answer(503, { error: 'circle_safety_unavailable' }));
+    expect(circleSafetyOutcome(await client().unblock('sam').catch((e) => e))).toEqual({ kind: 'unavailable' });
+    // A success status other than 204 must still carry a body the app can read.
+    fetchMock.mockResolvedValueOnce(noBody(200));
+    await expect(client().unblock('sam')).rejects.toBeInstanceOf(SyntaxError);
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    await expect(client().unblock('sam')).rejects.toThrow('offline');
+  });
+});
