@@ -1,6 +1,6 @@
 /* Pause-first creative proposal. Existing artwork and brand foundations retained. */
 .hero{min-height:94svh;align-items:stretch;text-align:left;padding:170px clamp(24px,7vw,112px) 120px;}
-.hero-video-overlay{background:linear-gradient(90deg,rgba(0,0,0,.79),rgba(0,0,0,.52) 52%,rgba(0,0,0,.18)),linear-gradient(0deg,rgba(0,0,0,.5),transparent 50%);}
+.hero-video-overlay{background:linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.58) 28%,rgba(0,0,0,.16) 48%,transparent 64%),linear-gradient(0deg,rgba(0,0,0,.42),transparent 24%);}
 .hero .hero-foot{position:relative !important;inset:auto;margin:auto 0;align-items:flex-start;padding:0;gap:0;max-width:min(520px,46vw);opacity:1;transform:none;}
 .hero .hero-taxonomy{color:#f5f0e8;text-align:left;letter-spacing:.17em;max-width:none;font-size:11px;}
 .pause-kicker{margin:44px 0 18px;font-size:12px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--red);}
@@ -79,4 +79,15 @@
  .hero .pause-kicker{margin:16px 0 12px;}
  .hero .pause-promise{font-size:16px;line-height:1.5;margin-top:16px;}
  .hero .hero-foot .cta-row{margin-top:18px;}
+}
+
+/* Brighter hero film (2026-12-27): the shade sits behind the copy only, so small red words switch to light text with a red accent. */
+@media(min-width:1024px){
+ .hero .hero-foot h1,.hero .hero-foot p,.hero .scroll-cue{text-shadow:0 1px 2px rgba(0,0,0,.35),0 0 22px rgba(0,0,0,.45)}
+ .hero .pause-kicker{color:#f5f0e8;display:flex;align-items:center;gap:12px}
+ .hero .pause-kicker::before{content:"";width:26px;height:3px;background:var(--red)}
+ .hero .pause-lockin{color:#f5f0e8;border-bottom:2px solid var(--red);padding-bottom:3px}
+}
+@media(min-width:1024px) and (max-width:1240px){
+ .hero-video-overlay{background:linear-gradient(90deg,rgba(0,0,0,.68),rgba(0,0,0,.6) 42%,rgba(0,0,0,.14) 64%,transparent 78%),linear-gradient(0deg,rgba(0,0,0,.42),transparent 24%)}
 }
