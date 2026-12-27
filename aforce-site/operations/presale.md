@@ -5,7 +5,7 @@
 Status: **`notify`**. Visitors see prices, choose flavors and quantities, and join the waitlist. There is no order and no payment. Cans are part of the same pre-sale, in packs of six only, starting with Watermelon Surge.
 
 - Product facts, prices and settings: `assets/shop/data.js`. That file is public, so keep internal notes out of it.
-- The competitor comparison in the design is not published. It needs legal approval first.
+- The brand comparison uses each brand's Nutrition Facts label. Recheck every value before opening and every quarter, then update `rivalsRead`. Sweeteners are left out until the full AFORCE ingredient list is published.
 - The ingredient list is not published. Add the complete current list from the manufacturer first.
 - Serving weights follow the supplier panel: 12 g, and 13 g for Soursop Edge. Pack artwork needs to match before opening.
 - The terrace photo carries an AI disclosure. Keep it with the photo.
