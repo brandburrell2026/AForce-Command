@@ -4,6 +4,10 @@ const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.documentElement.classList.add('js');
 const s = { fmt: 'sticks', flavor: 'red', set: false, pack: 6, rival: 'gt' };
+/* links from the Science page open on the right product: /shop?format=sticks|cans|set&flavor=red|blue|green */
+{ const q = new URLSearchParams(location.search), f = q.get('flavor'), m = q.get('format');
+  if (Object.keys(F).includes(f)) s.flavor = f;
+  if (m === 'cans') { s.fmt = 'cans'; document.querySelector('[name=fmt][value=cans]').checked = true; } else if (m === 'set') s.set = true; }
 const PRE = D.presale, closed = PRE.state === 'closed', notify = PRE.state === 'notify', live = PRE.state === 'open' && Object.values(PRE.approved).every(v => v === true) && Object.values(PRE.variants).every(Boolean);
 const SHIP = `${live ? 'Ships' : 'Planned to ship'} by ${PRE.shipBy}`; /* a commitment only once pre-orders are opened */
 const CTA = 'Notify me when ordering opens';
