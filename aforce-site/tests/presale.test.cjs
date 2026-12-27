@@ -42,7 +42,9 @@ test("the comparison names its source, states its limits and matches the labels 
   assert.deepEqual([...D.rivals].map((r) => r.id).sort(), Object.keys(want).sort());
   for (const r of D.rivals) { assert.deepEqual([r.K, r.Mg, r.added, r.Na], want[r.id], r.id); assert.match(r.url, /^https:/); assert.ok(r.checked); }
   assert.ok(D.rivalsRead);
-  assert.match(app, /Neither one means zero/); assert.match(app, /does not by itself mean better hydration/);
+  assert.match(app, /Neither one means zero/); assert.match(app, /does not by itself mean better hydration/); assert.match(app, /high-sweat exercise/);
+  assert.match(shop, /id="note2"/);
+  if (D.compareAmounts) assert.ok(D.presale.approved.nutrition, 'amounts need a verified AFORCE label');
   assert.match(app, /pending final label verification/); assert.match(app, /not affiliated/);
 });
 test("every image the page uses exists", () => {
