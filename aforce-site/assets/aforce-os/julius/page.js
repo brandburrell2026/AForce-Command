@@ -40,7 +40,7 @@ const fPlay=()=>{if(!fInit){fInit=true;fh=attach(fv,PP,'pause',false,'/assets/af
 if('IntersectionObserver' in window){new IntersectionObserver(es=>es.forEach(e=>{fVis=e.isIntersecting;if(e.isIntersecting){if(!R||fUser)fPlay()}else if(fInit){fv.pause();fSet(0)}}),{threshold:.35}).observe(fv)}else if(!R)fPlay();
 fpp.onclick=()=>{fUser=true;if(!fInit||fv.paused)fPlay();else{fv.pause();fSet(0)}};
 // Header
-const hd=document.getElementById('hd');addEventListener('scroll',()=>hd.classList.toggle('solid',scrollY>40),{passive:true});
+
 // Reveal
 if('IntersectionObserver' in window&&!R){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.rv').forEach(el=>io.observe(el))}else document.querySelectorAll('.rv').forEach(el=>el.classList.add('in'));
 // Startup sequence plays when seen
