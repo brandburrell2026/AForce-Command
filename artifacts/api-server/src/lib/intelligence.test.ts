@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { defaults, reconcile, settings, header, parseSales, metrics, scenario, allowed, score, transition, clock, publicSource } from "./presale";
-import { decode, research, shopify } from "./intelligenceProviders";
+import { foundingReferral, decode, research, shopify } from "./intelligenceProviders";
 
 const cfg=settings({...defaults,verified:true,skus:["B","W","S","C"]});
 const today="2026-12-29";
@@ -60,7 +60,7 @@ test("Shopify request is read only, excludes test orders and customer data",asyn
   Object.assign(env,{SHOPIFY_ADMIN_TOKEN:"fixture",SHOPIFY_STORE_DOMAIN:"example.myshopify.com",SHOPIFY_API_VERSION:"2026-10"});
   t.after(()=>{for(const k of ["SHOPIFY_ADMIN_TOKEN","SHOPIFY_STORE_DOMAIN","SHOPIFY_API_VERSION"])if(saved[k]===undefined)delete env[k];else env[k]=saved[k]});
   t.mock.method(globalThis,"fetch",async(_:unknown,init:RequestInit)=>{
-    assert.doesNotMatch(String(init.body),/mutation|email|customer|address/i);
+    assert.doesNotMatch(String(init.body),/mutation|email|customer\b|address|landingPage|referrerUrl|phone/i);
     return Response.json({data:{orders:{pageInfo:{hasNextPage:false},nodes:[{test:true}]}}});
   });
   assert.deepEqual(await shopify(cfg),[]);
@@ -76,12 +76,30 @@ test("Shopify reconciles paid collection line and item refund",async t=>{
   const saved={...process.env};
   Object.assign(process.env,{SHOPIFY_ADMIN_TOKEN:"fixture",SHOPIFY_STORE_DOMAIN:"example.myshopify.com",SHOPIFY_API_VERSION:"2026-10"});
   t.after(()=>{for(const k of ["SHOPIFY_ADMIN_TOKEN","SHOPIFY_STORE_DOMAIN","SHOPIFY_API_VERSION"])if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k]});
+  const flag=process.env.SHOPIFY_FOUNDING34_UTM;
+  process.env.SHOPIFY_FOUNDING34_UTM="true";
+  t.after(()=>{if(flag===undefined)delete process.env.SHOPIFY_FOUNDING34_UTM;else process.env.SHOPIFY_FOUNDING34_UTM=flag});
   const bag=(amount:string)=>({shopMoney:{amount,currencyCode:"USD"}});
   const pageInfo={hasNextPage:false};
-  const order={id:"gid://shopify/Order/555",createdAt:"2026-12-28T13:00:00Z",displayFinancialStatus:"PARTIALLY_REFUNDED",
+  const order={customerJourneySummary:{ready:true,lastVisit:{utmParameters:{source:"founding34",content:"F34"}}},id:"gid://shopify/Order/555",createdAt:"2026-12-28T13:00:00Z",displayFinancialStatus:"PARTIALLY_REFUNDED",
     lineItems:{pageInfo,nodes:[{sku:"C",quantity:2,currentQuantity:1,originalTotalSet:bag("420"),discountedTotalSet:bag("420")}]},
     refunds:[{refundLineItems:{pageInfo,nodes:[{lineItem:{sku:"C"},subtotalSet:bag("210")}]}}]};
   t.mock.method(globalThis,"fetch",async()=>Response.json({data:{orders:{pageInfo,nodes:[order]}}}));
   const m=metrics(await shopify(cfg),cfg,today);
-  assert.equal(m.boxes,3);assert.equal(m.net,21000);
+  assert.equal(m.boxes,3);assert.equal(m.net,21000);assert.equal(m.referrals.F34,3);
+});
+
+test("Founding 34 only accepts ready, exact campaign links, never personal purchases",()=>{
+  const visit=(content:unknown,source="founding34",ready=true)=>({ready,lastVisit:{utmParameters:{source,content}}});
+  for (let n=1;n<=34;n++){
+    const code="F"+String(n).padStart(2,"0");
+    assert.equal(foundingReferral(visit(code)),code);
+  }
+  for(const invalid of [null,{},visit("F01","other"),visit("F01","founding34",false),
+    ...["F00","F35","F01-SELF","F1","F01,other",null,123].map(v=>visit(v))]){
+    assert.equal(foundingReferral(invalid),"");
+  }
+  const attributed=reconcile(parse(line.replace("F01","")),parse(line),true);
+  assert.equal(metrics(attributed,cfg,today).referrals.F01,3);
+  assert.equal(reconcile(attributed,parse(line.replace("F01","F02")),true)[0]?.referral,"F01");
 });

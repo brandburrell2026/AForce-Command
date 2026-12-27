@@ -14,7 +14,7 @@ order,date,sku,qty,returned,gross,discount,refund,referral
 555,2026-12-28,C,2,1,420,0,210,F01
 ```
 
-Expect one active order, three boxes, $210 net. Reimport and expect identical results. A collection counts only once as a bundle. Use a single aggregated row per numeric Shopify order ID and SKU. Never import both parent and component rows. Amounts are line totals in USD excluding taxes, shipping and fees. Use cumulative corrections, not deltas. Return quantities release reservations. Blank referral cells in CSV clear attribution. F01-SELF represents a personal purchase. F01 is a referral. Use aliases only. Manual edits to orders are recorded as imports. There is no automatic link-to-order matching.
+Expect one active order, three boxes, $210 net. Reimport and expect identical results. A collection counts only once as a bundle. Use a single aggregated row per numeric Shopify order ID and SKU. Never import both parent and component rows. Amounts are line totals in USD excluding taxes, shipping and fees. Use cumulative corrections, not deltas. Return quantities release reservations. Blank referral cells in CSV clear attribution. F01-SELF represents a personal purchase. F01 is a referral. Use aliases only. Manual edits to orders are recorded as imports. For optional last-visit attribution set SHOPIFY_FOUNDING34_UTM=true after verifying Shopify journey access in staging. Only a ready last visit with utm_source=founding34 and utm_content=F01 through F34 qualifies. Later syncs can fill blanks. Existing nonempty credit is preserved. Use CSV for corrections and personal purchases. Clearing a credit permits reattribution on next sync. Disable this flag if the store cannot read journey data.
 
 ## Optional services
 
@@ -44,4 +44,4 @@ Check founders and denied roles, mobile and desktop, real staging Grok citations
 
 ## Remaining extensions
 
-The dashboard is founder-only. Delegated roles, true streaming chat, automatic cross-CRM matching, complete UTM attribution, conversion rate without a sessions feed, guaranteed discovery volume, outbound email, Metricool, sponsorship CRM, retail feeds, voice and AForce OS coaching are not enabled. Use separate permission-checked adapters for future integrations. The first release uses source-linked research history, manual qualification and owner/follow-up fields instead of autonomous CRM tasks.
+The dashboard is founder-only. Delegated roles, true streaming chat, automatic cross-CRM matching, multi-touch UTM attribution, conversion rate without a sessions feed, guaranteed discovery volume, outbound email, Metricool, sponsorship CRM, retail feeds, voice and AForce OS coaching are not enabled. Use separate permission-checked adapters for future integrations. The first release uses source-linked research history, manual qualification and owner/follow-up fields instead of autonomous CRM tasks.

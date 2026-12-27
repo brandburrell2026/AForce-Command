@@ -101,7 +101,8 @@ export function reconcile(previous:Line[],incoming:Line[],shop:boolean){
   const map=new Map<string,Line>(previous.map(l=>[l.id,l]));
   for(const line of incoming){
     const old=map.get(line.id);
-    if(old&&shop)line.referral=old.referral;
+    // Allow a later sync to fill missing attribution without replacing manual credit.
+    if (shop && old?.referral) line.referral = old.referral;
     map.set(line.id,line);
   }
   return [...map.values()];
