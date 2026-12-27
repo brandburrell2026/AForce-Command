@@ -34,10 +34,16 @@ test("the waitlist form is on the page and every waitlist link reaches it", () =
 });
 test("stick directions say 12 fl oz everywhere", () => {
   assert.match(D.sticks.prep, /12 fl oz \(355 mL\)/);
-  assert.doesNotMatch(shop + app + dataSrc, /16 fl oz|473 mL/);
+  /* other brands' own water directions are the only place 16 fl oz may appear */
+  assert.doesNotMatch(shop + app + dataSrc.replace(/water: '[^']*'/g, ""), /16 fl oz|473 mL/);
 });
-test("the competitor comparison is not published", () => {
-  assert.doesNotMatch(shop + app + dataSrc, /gatorade|liquid i\.v|bodyarmor|lmnt/i);
+test("the comparison names its source, states its limits and matches the labels read", () => {
+  const want = { gt: [70, null, 32, 230], lo: [370, null, 11, 500], ba: [700, 65, 0, 510], lm: [200, 60, null, 1000], gz: [80, null, 0, 270], li: [370, null, 0, 500] };
+  assert.deepEqual([...D.rivals].map((r) => r.id).sort(), Object.keys(want).sort());
+  for (const r of D.rivals) { assert.deepEqual([r.K, r.Mg, r.added, r.Na], want[r.id], r.id); assert.match(r.url, /^https:/); assert.ok(r.checked); }
+  assert.ok(D.rivalsRead);
+  assert.match(app, /Neither one means zero/); assert.match(app, /does not by itself mean better hydration/);
+  assert.match(app, /pending final label verification/); assert.match(app, /not affiliated/);
 });
 test("every image the page uses exists", () => {
   const used = new Set((shop + css + app).match(/\/assets\/shop\/img\/[\w-]+\.webp/g));

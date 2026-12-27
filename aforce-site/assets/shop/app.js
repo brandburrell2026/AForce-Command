@@ -3,7 +3,7 @@ const D = window.AFORCE, F = D.flavors, $ = id => document.getElementById(id);
 const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0 });
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.documentElement.classList.add('js');
-const s = { fmt: 'sticks', flavor: 'red', set: false, pack: 6 };
+const s = { fmt: 'sticks', flavor: 'red', set: false, pack: 6, rival: 'gt' };
 const PRE = D.presale, closed = PRE.state === 'closed', notify = PRE.state === 'notify', live = PRE.state === 'open' && Object.values(PRE.approved).every(v => v === true) && Object.values(PRE.variants).every(Boolean);
 const SHIP = `${live ? 'Ships' : 'Planned to ship'} by ${PRE.shipBy}`; /* a commitment only once pre-orders are opened */
 const CTA = 'Notify me when ordering opens';
@@ -153,6 +153,29 @@ function elements() {
   $('eNote').textContent = `One ${n.grams} g stick of ${full(s.flavor)}. Supplier values, pending final label verification.`;
   $('uS').textContent = `${n.sugars} g total sugars.`;
 }
+const ROWS = [['K', 'Potassium'], ['Mg', 'Magnesium'], ['Ca', 'Calcium'], ['fiber', 'Dietary fiber'], ['added', 'Added sugars'], ['sugars', 'Total sugars'], ['Na', 'Sodium']];
+const rivals = more => D.rivals.filter(r => !!r.more === more).map(r => `<label><input type="radio" name="riv" value="${r.id}"${r.id === s.rival ? ' checked' : ''}>${more ? r.name.replace(' Lemon Lime', '') : r.brand}</label>`).join('');
+$('riv').innerHTML = rivals(false); $('riv2').innerHTML = rivals(true);
+const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+/* says who lists more of what, whichever way it falls, and what the other label leaves unstated */
+function sumUp(n, r) {
+  const more = { us: [], them: [] }, less = { us: [], them: [] }, none = [];
+  for (const [k, t] of ROWS) { const w = t.toLowerCase(), v = r[k]; if (typeof v !== 'number') none.push(w); else if (v !== n[k]) (k === 'added' || k === 'sugars' ? less : more)[(k === 'added' || k === 'sugars' ? n[k] < v : n[k] > v) ? 'us' : 'them'].push(w); }
+  const say = (who, m, l) => m.length || l.length ? `${who} lists ${[m.length ? `more ${list(m)}` : '', l.length ? `less ${list(l)}` : ''].filter(Boolean).join(', and ')}.` : '';
+  return [say('AFORCE', more.us, less.us), say(r.brand, more.them, less.them), none.length ? `The ${r.brand} label gives no amount for ${none.length > 1 ? `${none.slice(0, -1).join(', ')} or ${none[none.length - 1]}` : none[0]}.` : ''].filter(Boolean).join(' ');
+}
+function compare() {
+  const n = F[s.flavor].n, r = D.rivals.find(x => x.id === s.rival);
+  const u = k => ROWS.findIndex(x => x[0] === k) > 2 && k !== 'Na' ? 'g' : 'mg', cell = (k, v) => typeof v === 'number' ? `${v.toLocaleString('en-US')}<small> ${u(k)}</small>` : `<span class="nd">${v === 'ns' ? 'Not a significant source' : 'Not declared'}</span>`;
+  $('vs').innerHTML = `<caption class="vh">AFORCE ${F[s.flavor].name} and ${r.name}, amounts per serving</caption><thead><tr><td></td><th scope="col" id="kA"><span class="wm">AFORCE™</span><small>${F[s.flavor].name}<br>${n.grams} g stick, 12 fl oz water</small></th><th scope="col" id="kB">${r.name}<small>${r.serving.replace('one ', '')}, ${r.water ? `${r.water} water` : 'water not stated'}</small></th></tr></thead><tbody>`
+    + ROWS.map(([k, t]) => `<tr><th scope="row">${t}</th><td class="us" data-a="${k}">${cell(k, n[k])}</td><td data-b="${k}">${cell(k, r[k])}</td></tr>`).join('') + '</tbody>';
+  $('sumup').textContent = sumUp(n, r);
+  const w = v => v ? 'Listed' : 'Not listed';
+  $('ings').innerHTML = `<table class="ings"><tr><th>Ingredient</th><th>AFORCE</th><th>${r.name}</th></tr>` + [['Coconut water powder', 1, 'coco'], ['Organic agave inulin', 1, 'inulin'], [F[s.flavor].algae, 1, 'algae'], ['Sugar or dextrose', 0, 'sugar']].map(x => `<tr><td>${x[0]}</td><td>${w(x[1])}</td><td>${w(r.ing[x[2]])}</td></tr>`).join('') + '</table><p class="small" style="margin-top:12px">Sweeteners are not compared here. Our complete ingredient list will be published with the final label.</p>';
+  $('srcL').innerHTML = `${r.name}: Nutrition Facts label for ${r.serving}, read ${D.rivalsRead}. <a class="link" href="${r.url}">See the source</a>. AFORCE: supplier panel dated November 11, 2026, pending final label verification.`;
+  $('src').innerHTML = `<p>${r.name}: ${r.checked}</p><p style="margin-top:10px">Not declared means the label does not state an amount. Not a significant source is the label\'s own wording. Neither one means zero.</p><p style="margin-top:10px">Amounts are per stick or packet, and each brand suggests its own amount of water. A higher amount of any mineral does not by itself mean better hydration.</p><p style="margin-top:10px">Brand names belong to their owners. AFORCE is not affiliated with or endorsed by them.</p>`;
+}
+
 /* the proposed pre-order terms, in one place */
 const TERMS = [
   ['Payment', 'You pay in full when you place a pre-order. Shipping and tax are shown at checkout before you pay.'],
@@ -207,7 +230,7 @@ $('bagOpen').onclick = () => { say(''); $('bag').showModal(); }; $('menuOpen').o
 $('panel').onsubmit = e => { e.preventDefault(); order(); };
 $('sB').onclick = () => { if (notify) $('wait').click(); else if (closed) $('wait').click(); else order(); };
 $('wait').href = $('wait2').href = D.waitlistUrl; $('strip').hidden = !D.preview;
-const view = v => { s.set = v === 'set'; if (F[v]) s.flavor = v; marks(); product(); elements(); story(); lineup(); };
+const view = v => { s.set = v === 'set'; if (F[v]) s.flavor = v; marks(); product(); elements(); story(); compare(); lineup(); };
 for (const id of ['rows', 'guide']) $(id).addEventListener('click', e => {
   const v = e.target.closest('[data-v]'), b = e.target.closest('[data-k]');
   if (v) view(v.dataset.v);
@@ -219,6 +242,7 @@ for (const id of ['rows', 'guide']) $(id).addEventListener('click', e => {
 document.querySelectorAll('[data-pack]').forEach(a => a.addEventListener('click', () => { s.fmt = 'cans'; s.set = false; s.flavor = D.canFlavors[0]; s.pack = +a.dataset.pack; document.querySelector('[name=fmt][value=cans]').checked = true; document.querySelector(`[name=pack][value="${s.pack}"]`).checked = true; rows(); product(); lineup(); }));
 document.addEventListener('change', e => {
   const { name, value: v } = e.target;
+  if (name === 'riv') { s.rival = v; compare(); }
   if (name === 'fmt') { s.fmt = v; say(''); rows(); product(); lineup(); }
   if (name === 'pack') { s.pack = +v; say(''); rows(); product(); }
   if (name === 'fle') { view(v); document.querySelector(`[name=fle][value=${v}]`).focus({ preventScroll: true }); }
@@ -253,7 +277,7 @@ LT.onpointerup = LT.onpointercancel = e => {
 };
 new ResizeObserver(() => open3 && place()).observe(LT);
 $('mN').textContent = D.sticks.perBox; $('mP').textContent = usd(D.sticks.price);
-rows(); product(); elements(); story(); drawBag();
+rows(); product(); elements(); story(); compare(); drawBag();
 const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: 0, rootMargin: '0px 0px -6% 0px' });
 document.querySelectorAll('.rv').forEach(x => io.observe(x));
 /* quiet purchase bar: only between the selector and the canned-collection close */
