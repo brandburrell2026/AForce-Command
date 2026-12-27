@@ -29,6 +29,7 @@ import analyticsAdminRouter from "./analyticsAdmin";
 import intelligenceRouter from "./intelligence";
 import commandCenterAdminRouter from "./commandCenterAdmin";
 import adminMetricsRouter from "./adminMetrics";
+import circleReportsAdminRouter from "./circleReportsAdmin";
 import skiniaAccessRouter from "./skiniaAccess";
 import { trainerRouter } from "./trainer";
 import { trainerDocsRouter } from "./trainerDocs";
@@ -224,6 +225,8 @@ router.use(analyticsAdminRouter);
 router.use(commandCenterAdminRouter);
 router.use(intelligenceRouter);
 router.use(adminMetricsRouter);
+// Circle reports for review (SS-08). Admin only; 503 until its table is installed.
+router.use(circleReportsAdminRouter);
 // DR-015: read-only cohort entitlement check. No image route is mounted.
 router.use("/skinia", skiniaAccessRouter);
 // Trainer surface (Phase 1). Behind `feature.trainer_api`, default OFF — every
