@@ -1,0 +1,41 @@
+# NEXUS policy and simulation tests.
+#
+# Read-only by design: no secrets, no write permissions, no stored checkout
+# credentials, no privileged trigger, no dependency install. The tests use
+# Node built-ins and synthetic fixtures only. scripts/nexus/workflow.test.mjs
+# fails if any of that changes.
+#
+# This job tests code. It does not gate, approve or perform a release, and
+# it does not make these checks "required": that is a repository setting.
+name: nexus
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nexus:
+    name: nexus
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Run all NEXUS tests
+        run: node --test "scripts/nexus/*.test.mjs"
