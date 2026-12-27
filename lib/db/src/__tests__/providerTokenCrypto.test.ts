@@ -27,6 +27,7 @@ import { createDrizzleStravaTokenStoreForUser, backfillStravaTokenEncryption } f
 import {
   ProviderTokenEncryptionRequiredError,
   assertProviderTokenWriteAllowed,
+  describeProviderTokenError,
   normalizeTokenEncryptionKey,
   type ProviderTokenBundle,
   type ProviderTokenTable,
@@ -204,6 +205,48 @@ describe.each(PROVIDERS)("$name token store", ({ table, make, backfill }) => {
     expect((await raw(table, "damaged"))?.access_token_enc).toBeNull();
     expect(await make(db, "damaged", { encryptionKey: KEY }).read()).toBeNull();
     expect(await backfill(db, KEY, 50)).toBe(0);
+  });
+});
+
+describe("describeProviderTokenError", () => {
+  const KEY = "synthetic-key-not-a-secret";
+  const leaks = (value: unknown): boolean => {
+    const text = JSON.stringify(value);
+    return text.includes(KEY) || /failed query|params|AT_synthetic/i.test(text);
+  };
+
+  it("returns the class name and SQLSTATE of a failed query, and nothing from its message", () => {
+    const err = Object.assign(
+      new Error(`Failed query: select pgp_sym_decrypt(x, $1)\nparams: ${KEY},AT_synthetic`),
+      { name: "DrizzleQueryError", cause: Object.assign(new Error(`Wrong key ${KEY}`), { code: "39000" }) },
+    );
+    const summary = describeProviderTokenError(err);
+    expect(summary).toEqual({ errorName: "DrizzleQueryError", sqlState: "39000" });
+    expect(leaks(summary)).toBe(false);
+  });
+
+  it("reads a SQLSTATE from the error itself when there is no cause", () => {
+    expect(
+      describeProviderTokenError(Object.assign(new Error("x"), { code: "42883" })),
+    ).toEqual({ errorName: "Error", sqlState: "42883" });
+  });
+
+  it("drops a name or code that is not the expected shape", () => {
+    const err = Object.assign(new Error("x"), {
+      name: `Bad name ${KEY}`,
+      code: `params: ${KEY}`,
+    });
+    const summary = describeProviderTokenError(err);
+    expect(summary).toEqual({ errorName: "UnknownError" });
+    expect(leaks(summary)).toBe(false);
+  });
+
+  it("never echoes a thrown string or a non-error value", () => {
+    for (const thrown of [`params: ${KEY}`, { message: KEY }, null, undefined, 42]) {
+      const summary = describeProviderTokenError(thrown);
+      expect(summary).toEqual({ errorName: "UnknownError" });
+      expect(leaks(summary)).toBe(false);
+    }
   });
 });
 

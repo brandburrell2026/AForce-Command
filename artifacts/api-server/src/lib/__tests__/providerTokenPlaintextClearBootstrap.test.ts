@@ -112,6 +112,35 @@ describe("providerTokenPlaintextClear bootstrap", () => {
     expect(retireFn).toHaveBeenCalledTimes(2);
   });
 
+  it("a failed tick logs the error's name and SQLSTATE, never its message, parameters or cause", async () => {
+    const KEY = "synthetic-key-not-a-secret";
+    const failure = Object.assign(
+      new Error(`Failed query: select pgp_sym_decrypt(x, $1)\nparams: ${KEY},AT_synthetic`),
+      { name: "DrizzleQueryError", cause: Object.assign(new Error(`bad ${KEY}`), { code: "39000" }) },
+    );
+    const retireFn = vi.fn(async () => {
+      throw failure;
+    });
+    const { handle, log } = start(
+      { [INTERVAL]: "60000", WHOOP_TOKEN_ENCRYPTION_KEY: KEY },
+      retireFn as never,
+    );
+    await expect(handle!.tick()).resolves.toBeUndefined();
+    expect(log.error).toHaveBeenCalledTimes(1);
+    const [payload, message] = log.error.mock.calls[0]!;
+    expect(payload).toEqual({
+      errorName: "DrizzleQueryError",
+      sqlState: "39000",
+      table: "aforce_whoop_tokens",
+    });
+    expect(message).toBe("providerTokenPlaintextClear: tick failed");
+    // Booleans, so a failure here never prints what leaked.
+    const logged = JSON.stringify(log.error.mock.calls);
+    expect(logged.includes(KEY)).toBe(false);
+    expect(logged.includes("AT_synthetic")).toBe(false);
+    expect(/failed query|params/i.test(logged)).toBe(false);
+  });
+
   it("does not overlap a tick that is still running", async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));

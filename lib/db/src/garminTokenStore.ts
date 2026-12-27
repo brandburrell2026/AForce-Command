@@ -127,8 +127,21 @@ export async function backfillGarminTokenEncryption(
       "backfillGarminTokenEncryption: batchSize must be a positive number",
     );
   }
+  // The batch is chosen ONCE, in a materialized CTE, and the update then
+  // joins to it. Written as `where user_id in (select ... limit N)`, the
+  // planner may run the subquery as the inner side of a nested-loop semi
+  // join and re-evaluate it per row; `for update skip locked` then skips
+  // the row the previous evaluation locked and picks the next one, so one
+  // call could encrypt far more than `batchSize` rows.
   const result = await db.execute<{ user_id: string }>(sql`
-    update aforce_garmin_tokens
+    with batch as materialized (
+       select user_id from aforce_garmin_tokens
+        where (access_token_enc is null and access_token <> '')
+           or (refresh_token_enc is null and refresh_token <> '')
+        limit ${batchSize}
+        for update skip locked
+    )
+    update aforce_garmin_tokens as t
        set access_token_enc  = coalesce(
              access_token_enc,
              case when access_token <> ''
@@ -140,14 +153,9 @@ export async function backfillGarminTokenEncryption(
                then pgp_sym_encrypt(refresh_token, ${encryptionKey}) end
            ),
            updated_at        = now()
-     where user_id in (
-       select user_id from aforce_garmin_tokens
-        where (access_token_enc is null and access_token <> '')
-           or (refresh_token_enc is null and refresh_token <> '')
-        limit ${batchSize}
-        for update skip locked
-     )
-     returning user_id
+      from batch
+     where t.user_id = batch.user_id
+     returning t.user_id
   `);
   return result.rows.length;
 }
