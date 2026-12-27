@@ -10,6 +10,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
+import { DrizzleQueryError } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -28,6 +29,7 @@ import {
   ProviderTokenEncryptionRequiredError,
   assertProviderTokenWriteAllowed,
   describeProviderTokenError,
+  isDatabaseQueryError,
   normalizeTokenEncryptionKey,
   type ProviderTokenBundle,
   type ProviderTokenTable,
@@ -237,8 +239,16 @@ describe("describeProviderTokenError", () => {
       code: `params: ${KEY}`,
     });
     const summary = describeProviderTokenError(err);
-    expect(summary).toEqual({ errorName: "UnknownError" });
+    // Falls back to the class name; nothing from the bad fields survives.
+    expect(summary).toEqual({ errorName: "Error" });
     expect(leaks(summary)).toBe(false);
+  });
+
+  it("uses the class name when `name` is the default, as the query builder's error leaves it", () => {
+    class SyntheticQueryError extends Error {}
+    expect(describeProviderTokenError(new SyntheticQueryError("x"))).toEqual({
+      errorName: "SyntheticQueryError",
+    });
   });
 
   it("never echoes a thrown string or a non-error value", () => {
@@ -247,6 +257,36 @@ describe("describeProviderTokenError", () => {
       expect(summary).toEqual({ errorName: "UnknownError" });
       expect(leaks(summary)).toBe(false);
     }
+  });
+});
+
+describe("isDatabaseQueryError", () => {
+  it("is true for a failed statement, directly or as a cause", () => {
+    const failed = new DrizzleQueryError("select $1", ["synthetic"], new Error("x"));
+    expect(isDatabaseQueryError(failed)).toBe(true);
+    expect(isDatabaseQueryError(new Error("wrapped", { cause: failed }))).toBe(true);
+    // The same shape from another copy of the query builder.
+    expect(isDatabaseQueryError({ query: "select $1", params: ["synthetic"] })).toBe(true);
+  });
+
+  it("is false for anything else", () => {
+    for (const other of [
+      new Error("WHOOP refresh failed: HTTP 401"),
+      Object.assign(new Error("socket"), { code: "EPIPE" }),
+      "params: synthetic",
+      { query: "q" },
+      null,
+      undefined,
+    ]) {
+      expect(isDatabaseQueryError(other)).toBe(false);
+    }
+  });
+
+  it("stops on a cause cycle", () => {
+    const a = new Error("a");
+    const b = new Error("b", { cause: a });
+    (a as { cause?: unknown }).cause = b;
+    expect(isDatabaseQueryError(a)).toBe(false);
   });
 });
 

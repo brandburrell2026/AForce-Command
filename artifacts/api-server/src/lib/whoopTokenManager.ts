@@ -38,7 +38,12 @@
  */
 
 import type { Logger } from "pino";
-import type { WhoopTokens, WhoopTokenStore } from "@workspace/db";
+import {
+  describeProviderTokenError,
+  isDatabaseQueryError,
+  type WhoopTokens,
+  type WhoopTokenStore,
+} from "@workspace/db";
 import type { WhoopRefreshCoordinator } from "./whoopRefreshRegistry";
 import { serializeError } from "./serializeError";
 import {
@@ -200,8 +205,15 @@ export function createWhoopTokenManager(
         // refresh token after a key rotation, WHOOP rejecting a stale refresh
         // token, network, …) — redacted so no token leaks — then keep the
         // null-on-failure contract so the sweep moves on.
+        // A refresh ends with a token write. If THAT is what failed, the
+        // message ends with the statement's bound parameters (tokens and
+        // key), so log its name and SQLSTATE only.
         opts.log?.error(
-          { err: serializeError(err) },
+          {
+            err: isDatabaseQueryError(err)
+              ? describeProviderTokenError(err)
+              : serializeError(err),
+          },
           "whoopTokenManager:getValidAccessToken refresh failed",
         );
         return null;

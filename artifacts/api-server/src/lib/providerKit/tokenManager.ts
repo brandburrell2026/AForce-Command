@@ -36,6 +36,7 @@
  */
 
 import type { Logger } from "pino";
+import { describeProviderTokenError, isDatabaseQueryError } from "@workspace/db";
 
 /** Provider-agnostic token bundle. Same shape as WhoopTokens /
  *  OuraTokens / GarminTokens / StravaTokens. `expiresAt` is epoch ms. */
@@ -304,8 +305,17 @@ export function createProviderTokenManager(
         // Surface the real cause (redacted — no token leak) instead of
         // silently swallowing it, then keep the null-on-failure
         // contract so the caller (e.g. a fetch sweep) moves on.
+        // A refresh ends with a token write. If THAT is what failed, the
+        // message ends with the statement's bound parameters (tokens and
+        // key), so log its name and SQLSTATE only.
         opts.log?.error(
-          { err: err instanceof Error ? { name: err.name, message: err.message } : err },
+          {
+            err: isDatabaseQueryError(err)
+              ? describeProviderTokenError(err)
+              : err instanceof Error
+                ? { name: err.name, message: err.message }
+                : err,
+          },
           `${provider.toLowerCase()}TokenManager:getValidAccessToken refresh failed`,
         );
         return null;

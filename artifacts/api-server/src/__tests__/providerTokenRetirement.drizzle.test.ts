@@ -47,6 +47,8 @@ import {
   createDrizzleOuraTokenStoreForUser,
   createDrizzleStravaTokenStoreForUser,
   createDrizzleWhoopTokenStoreForUser,
+  describeProviderTokenError,
+  isDatabaseQueryError,
   retireProviderTokenPlaintext,
   PROVIDER_TOKEN_TABLES,
   type ProviderTokenBundle,
@@ -806,6 +808,68 @@ describe.runIf(DB)("WHOOP token write retry warning (real driver error)", () => 
     expect(row.access_token).toBe("");
     expect(row.refresh_token).toBe("");
     expect(await STORES.aforce_whoop_tokens(id, { encryptionKey: KEY_A }).read()).toEqual(t);
+  });
+});
+
+// ── a token write Postgres rejects twice ─────────────────────────────
+
+describe.runIf(DB)("a keyed token write rejected twice (real driver error)", () => {
+  /** The real pool, except that every `execute` fails inside Postgres. */
+  function failEveryStatement(key: string, t: ProviderTokenBundle): Db {
+    return new Proxy(db as unknown as Db, {
+      get(target, prop, receiver) {
+        if (prop === "execute") {
+          return async () =>
+            target.execute(sql`
+              select pgp_sym_decrypt(decode('00', 'hex'), ${key}),
+                     ${t.accessToken}::text, ${t.refreshToken}::text
+            `);
+        }
+        const value = Reflect.get(target, prop, receiver) as unknown;
+        return typeof value === "function"
+          ? (value as (...a: unknown[]) => unknown).bind(target)
+          : value;
+      },
+    });
+  }
+
+  it("the error the store finally throws is recognised and summarised without the key or tokens", async () => {
+    const id = beforeCursor("rejected_twice");
+    const t = {
+      accessToken: "AT_twice_synthetic", refreshToken: "RT_twice_synthetic",
+      expiresAt: EXPIRES_AT, scope: "synthetic",
+    };
+    const warnings: Warning[] = [];
+    const store = createDrizzleWhoopTokenStoreForUser(failEveryStatement(KEY_A, t), id, {
+      encryptionKey: KEY_A,
+      log: { warn: (obj, msg) => warnings.push({ obj, msg }) },
+    });
+
+    let thrown: unknown;
+    try {
+      await store.write(t);
+    } catch (err) {
+      thrown = err;
+    }
+    // This is the error a caller's catch receives. Its message is unsafe
+    // (booleans only: never print it) ...
+    const message = thrown instanceof Error ? thrown.message : "";
+    expect(thrown instanceof Error).toBe(true);
+    expect(message.includes(KEY_A)).toBe(true);
+    expect(message.includes(t.accessToken)).toBe(true);
+    // ... so callers must log the summary, which is safe.
+    expect(isDatabaseQueryError(thrown)).toBe(true);
+    const summary = describeProviderTokenError(thrown);
+    expect(summary.errorName).toBe("DrizzleQueryError");
+    expect(/^[0-9A-Z]{5}$/.test(summary.sqlState ?? "")).toBe(true);
+    expect(leaksIn([{ obj: { ...summary } }])).toEqual([]);
+    // The first failure's retry warning was safe too, and no row was kept.
+    expect(warnings).toHaveLength(1);
+    expect(leaksIn(warnings)).toEqual([]);
+    const left = await db.execute<{ n: string }>(sql`
+      select count(*)::text as n from aforce_whoop_tokens where user_id = ${id}
+    `);
+    expect(Number(left.rows[0]?.n)).toBe(0);
   });
 });
 

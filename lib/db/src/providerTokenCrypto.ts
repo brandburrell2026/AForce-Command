@@ -19,7 +19,7 @@
  * What is lost: once a row's plaintext is empty there is nothing to fall
  * back to. A wrong or lost key means that member reconnects the provider.
  */
-import { sql } from "drizzle-orm";
+import { DrizzleQueryError, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 export type ProviderTokenTable =
@@ -99,13 +99,21 @@ const SQL_STATE = /^[0-9A-Z]{5}$/;
  */
 export function describeProviderTokenError(err: unknown): ProviderTokenErrorSummary {
   const field = (source: unknown, key: string): unknown =>
-    typeof source === "object" && source !== null
-      ? (source as Record<string, unknown>)[key]
+    (typeof source === "object" && source !== null) || typeof source === "function"
+      ? (source as unknown as Record<string, unknown>)[key]
       : undefined;
-  const name = field(err, "name");
+  // The query builder's error class leaves `name` as the default "Error",
+  // so prefer the class name when `name` says nothing.
+  const safe = (value: unknown): string | null =>
+    typeof value === "string" && SAFE_ERROR_NAME.test(value) ? value : null;
+  const name = safe(field(err, "name"));
+  const className = safe(field(field(err, "constructor"), "name"));
   const summary: ProviderTokenErrorSummary = {
     errorName:
-      typeof name === "string" && SAFE_ERROR_NAME.test(name) ? name : "UnknownError",
+      (name !== null && name !== "Error" ? name : null) ??
+      (className !== null && className !== "Object" ? className : null) ??
+      name ??
+      "UnknownError",
   };
   for (const source of [err, field(err, "cause")]) {
     const code = field(source, "code");
@@ -115,6 +123,26 @@ export function describeProviderTokenError(err: unknown): ProviderTokenErrorSumm
     }
   }
   return summary;
+}
+
+/**
+ * True when `err`, or an error in its `cause` chain, is a failed database
+ * statement: its message carries the statement and its bound parameters.
+ *
+ * For a catch that also sees other failures (an HTTP refresh, say) and
+ * wants to keep logging those as before: log
+ * `describeProviderTokenError(err)` when this is true.
+ */
+export function isDatabaseQueryError(err: unknown): boolean {
+  let current: unknown = err;
+  for (let depth = 0; depth < 8; depth += 1) {
+    if (typeof current !== "object" || current === null) return false;
+    if (current instanceof DrizzleQueryError) return true;
+    const shape = current as { query?: unknown; params?: unknown; cause?: unknown };
+    if (typeof shape.query === "string" && Array.isArray(shape.params)) return true;
+    current = shape.cause;
+  }
+  return false;
 }
 
 const present = (value: string | null | undefined): string | null =>
