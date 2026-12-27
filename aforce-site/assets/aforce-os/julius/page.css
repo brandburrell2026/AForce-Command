@@ -125,13 +125,6 @@ video:fullscreen,video:-webkit-full-screen{object-fit:contain!important;max-heig
 
 
 /* 7 · TOGETHER */
-.inside{padding:150px 0 130px;background:#090A0A}
-.inG{display:grid;grid-template-columns:repeat(3,1fr);gap:56px;margin-top:64px}
-.inG .ph{width:min(100%,300px);margin-bottom:34px}
-.inG h3{font-size:26px;line-height:1.15;font-weight:500;letter-spacing:-.025em;margin-top:12px}
-.inG .sub{font-size:16px;margin-top:12px;max-width:32ch}
-.inF{margin-top:52px;max-width:none}
-@media (max-width:900px){.inside{padding:110px 0}.inG{grid-template-columns:1fr;gap:72px;margin-top:48px}.inG .ph{width:min(78vw,320px);margin-inline:auto}}
 .together{padding:150px 0 130px}
 .together .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:70px;align-items:center}
 .together .cph{width:min(50vh,350px);margin:0 auto}
