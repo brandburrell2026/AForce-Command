@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "repo": { "id": 1250747668, "fullName": "brandburrell2026/AForce-Command" },
+  "baseBranch": "main",
+  "maxAgeMs": 3600000,
+  "approvers": ["independent-reviewer-placeholder"],
+  "minApprovals": 1,
+  "workflows": [
+    { "id": 326415858, "path": ".github/workflows/ci.yml", "ranOn": "test_merge",
+      "jobs": ["typecheck", "tests-baseline", "focused-health", "db-lane", "governance-drift"] },
+    { "id": 326415859, "path": ".github/workflows/integration.yml", "ranOn": "test_merge", "jobs": ["integration"] },
+    { "id": 470846250, "path": ".github/workflows/nexus.yml", "ranOn": "test_merge", "jobs": ["nexus"] }
+  ],
+  "builder": "unverified-builder-placeholder",
+  "providers": [
+    { "provider": "railway", "account": "unverified-account", "project": "unverified-project",
+      "service": "unverified-service", "environment": "unverified-environment", "branch": "main" }
+  ],
+  "observers": ["observer-one-placeholder", "observer-two-placeholder"]
+}
