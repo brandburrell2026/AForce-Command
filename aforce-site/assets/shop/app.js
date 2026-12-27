@@ -10,7 +10,7 @@ const CTA = 'Notify me when ordering opens';
 let bag = {}, wantsOS = false, share = false;
 /* ONE BAG. Stick keys are flavors ('red'); can keys are flavor-pack ('red-6').
    Both are part of the same pre-sale, total and checkout link. */
-const FL = Object.keys(F), isCan = k => k.includes('-'), sticksIn = () => FL.filter(k => bag[k] > 0), cansIn = () => D.packs.flatMap(p => FL.map(k => `${k}-${p.id}`)).filter(k => bag[k] > 0);
+const FL = Object.keys(F), isCan = k => k.includes('-'), sticksIn = () => FL.filter(k => bag[k] > 0), canOn = f => D.canFlavors.includes(f), cansIn = () => D.packs.flatMap(p => D.canFlavors.map(k => `${k}-${p.id}`)).filter(k => bag[k] > 0);
 const count = ks => ks.reduce((t, k) => t + bag[k], 0), picks = () => [...sticksIn(), ...cansIn()], subtotal = () => picks().reduce((t, k) => t + bag[k] * sku(k).price, 0);
 const many = (n, w) => `${n} ${w}${n === 1 ? '' : w === 'box' ? 'es' : 's'}`;
 function checkoutURL() {
@@ -25,7 +25,7 @@ const full = f => `${F[f].name} & ${F[f].algae}`;
 const isSet = () => s.fmt === 'sticks' && s.set;
 const packOf = k => D.packs.find(p => p.id === +k.split('-')[1]);
 const sku = k => isCan(k)
-  ? F[k.split('-')[0]] && packOf(k) && { name: full(k.split('-')[0]), detail: `${packOf(k).name}, ${packOf(k).cans} cans`, price: packOf(k).price, img: `/assets/shop/img/c${packOf(k).id}-${k.split('-')[0]}.webp` }
+  ? canOn(k.split('-')[0]) && packOf(k) && { name: full(k.split('-')[0]), detail: `${packOf(k).name}, ${packOf(k).cans} cans`, price: packOf(k).price, img: `/assets/shop/img/c${packOf(k).id}-${k.split('-')[0]}.webp` }
   : F[k] && { name: full(k), detail: `Box of ${D.sticks.perBox} sticks`, price: D.sticks.price, img: `/assets/shop/img/s-${k}.webp` };
 const cap = k => isCan(k) ? D.canMax : PRE.max;
 /* a bag saved before this version held the collection as one item: open it out into its three boxes */
@@ -62,7 +62,7 @@ const fold = (t, h) => `<details><summary>${t}</summary><div>${h}</div></details
 const stepper = (k, name, what) => `<div class="qty add" role="group" aria-label="${name}, ${what}" data-g="${k}"><button type="button" data-k="${k}" data-d="-1">&minus;</button><output aria-live="off"></output><button type="button" data-k="${k}" data-d="1">+</button></div>`;
 function rows() {
   const cans = s.fmt === 'cans', th = cans ? 'can' : 'stick';
-  $('rows').innerHTML = FL.map(k => `<div class="rw"><button type="button" class="vw" data-v="${k}"><img src="/assets/shop/img/${th}-${k}.webp" alt=""><span><b>${F[k].name}</b><small>& ${F[k].algae}</small></span></button>${closed ? '' : cans ? stepper(`${k}-${s.pack}`, full(k), `packs of ${s.pack} cans`) : stepper(k, full(k), 'boxes')}</div>`).join('')
+  $('rows').innerHTML = FL.map(k => `<div class="rw"><button type="button" class="vw" data-v="${k}"><img src="/assets/shop/img/${th}-${k}.webp" alt=""><span><b>${F[k].name}</b><small>& ${F[k].algae}</small></span></button>${closed ? '' : cans && !canOn(k) ? '<span class="soon">Coming later</span>' : cans ? stepper(`${k}-${s.pack}`, full(k), `packs of ${s.pack} cans`) : stepper(k, full(k), 'boxes')}</div>`).join('')
     + (cans ? '' : `<div class="rw sig"><button type="button" class="vw" data-v="set"><span class="trio">${FL.map(k => `<img src="/assets/shop/img/stick-${k}.webp" alt="">`).join('')}</span><span><b>${D.set.name}</b><em>${D.set.idea}</em><small>${D.set.line}, 60 sticks, ${usd(D.set.price)}</small></span></button>${closed ? '' : `<div class="qty add"><button type="button" data-all aria-label="Add ${D.set.name}, one box of each flavor">+</button></div>`}</div>`);
   marks();
 }
@@ -90,14 +90,14 @@ function guide() {
     gKey = key;
     $('gP').innerHTML = `<h3 data-c="${s.flavor}">${f.algae}</h3><p>${f.learn}</p><dl><div><dt>Flavor</dt><dd>${f.taste}</dd></div><div><dt>Choose it if</dt><dd>${f.pick}</dd></div>`
       + (cans ? '' : `<div><dt>Per stick</dt><dd>${f.algaeAmount ? `${f.algaeAmount} mg ${f.algae.toLowerCase()}, ` : ''}${n.K}&nbsp;mg potassium, ${n.Mg}&nbsp;mg magnesium, ${n.Ca}&nbsp;mg calcium, ${n.fiber}&nbsp;g dietary fiber<span class="small">Supplier values, pending final label verification.</span></dd></div>`)
-      + `</dl><div class="gq"><p><b>${f.name}</b><br><span class="small">${cans ? `${s.pack} cans, ${usd(packOf(key).price)}` : `Box of ${D.sticks.perBox}, ${usd(D.sticks.price)}`}</span></p>${closed ? '' : stepper(key, full(s.flavor), cans ? `packs of ${s.pack} cans` : 'boxes')}</div>`;
+      + `</dl><div class="gq"><p><b>${f.name}</b><br><span class="small">${cans ? canOn(s.flavor) ? `${s.pack} cans, ${usd(packOf(key).price)}` : 'Coming later' : `Box of ${D.sticks.perBox}, ${usd(D.sticks.price)}`}</span></p>${closed || (cans && !canOn(s.flavor)) ? '' : stepper(key, full(s.flavor), cans ? `packs of ${s.pack} cans` : 'boxes')}</div>`;
   }
   $('gC').innerHTML = cans ? '' : $('gC').innerHTML || `<p class="lg">Curious about all three?</p><h3>${D.set.name}</h3><p>${D.set.idea}</p><div class="gq"><p><b>${usd(D.set.price)}</b><br><span class="small">Three boxes, 60 sticks. The same price per stick.</span></p>${closed ? '' : `<button type="button" class="ga" data-all>Add one of each</button>`}</div>`;
   marks();
 }
 
 function product() {
-  const cans = s.fmt === 'cans', off = closed || notify, set = isSet(), f = F[s.flavor], p = D.packs.find(x => x.id === s.pack);
+  const cans = s.fmt === 'cans', off = closed || notify || (cans && !canOn(s.flavor)), set = isSet(), f = F[s.flavor], p = D.packs.find(x => x.id === s.pack);
   const name = set ? D.set.name : full(s.flavor), unit = cans ? p.price : set ? D.set.price : D.sticks.price;
   $('pName').textContent = name; $('pNote').textContent = set ? `${D.set.idea} One box each of watermelon, berry and soursop.` : f.note;
   show(cans ? `/assets/shop/img/c${p.id}-${s.flavor}.webp` : set ? '/assets/shop/img/s-set.webp' : `/assets/shop/img/s-${s.flavor}.webp`, cans ? `${p.cans} ${name} cans on a limestone ledge` : `${name} hydration sticks on a limestone ledge`);
@@ -106,9 +106,9 @@ function product() {
   /* nothing chosen: the price of what is shown. Something chosen: the real subtotal */
   const nB = count(sticksIn()), nC = count(cansIn()), chosen = [nB && many(nB, 'box'), nC && many(nC, 'can pack')].filter(Boolean).join(', '), perStick = `${usd(D.sticks.price / D.sticks.perBox)} per stick`;
   /* always the format on view, so a stick total never stands in for the price of a can pack. The bag holds the full total */
-  const nV = cans ? nC : nB, mine = `${notify ? 'Your selection' : 'Subtotal'}, ${many(nV, cans ? 'can pack' : 'box')}`;
+  const later = cans && !canOn(s.flavor), nV = later ? 0 : cans ? nC : nB, mine = `${notify ? 'Your selection' : 'Subtotal'}, ${many(nV, cans ? 'can pack' : 'box')}`;
   $('price').textContent = usd(nV ? nV * (cans ? p.price : D.sticks.price) : unit);
-  $('per').innerHTML = cans ? `${nV ? mine : `${p.name}, ${p.cans} cans`}<br>${nV ? `${usd(p.price)} per ${p.cans}-pack` : `${usd(p.price / p.cans)} per can`}` : nV ? `${mine}<br>${nV * D.sticks.perBox} sticks, ${perStick}` : `${set ? `${D.set.boxes} boxes, ` : 'Box of '}${sticks} sticks<br>${perStick}`;
+  $('per').innerHTML = cans ? `${nV ? mine : `${p.name}, ${p.cans} cans`}<br>${later ? 'Coming later' : nV ? `${usd(p.price)} per ${p.cans}-pack` : `${usd(p.price / p.cans)} per can`}` : nV ? `${mine}<br>${nV * D.sticks.perBox} sticks, ${perStick}` : `${set ? `${D.set.boxes} boxes, ` : 'Box of '}${sticks} sticks<br>${perStick}`;
   /* the formulation, beside the decision */
   $('facts').hidden = cans; if (!cans) {
     /* always one flavor's own numbers. The collection has no single panel, so it shows none */
@@ -117,7 +117,7 @@ function product() {
     $('factN').textContent = set ? 'Chlorella, dulse and sea moss, one in each flavor. Nutrition differs by flavor. Tap a flavor to see its own values.' : `Per stick of ${name}. Formulated with coconut water powder and organic agave inulin. Supplier values, pending final label verification.`;
   }
   $('wait').textContent = notify ? CTA : 'Join the waitlist';
-  $('terms').textContent = notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. Shipping and tax are shown at checkout, before you pay.`;
+  $('terms').textContent = later ? `${D.canFlavors.map(k => F[k].name).join(' and ')} cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. Shipping and tax are shown at checkout, before you pay.`;
   const open = [...$('info').querySelectorAll('details')].map(d => d.open);
   $('info').innerHTML = cans
     ? fold('Nutrition', D.rtd.approved && D.rtd.panel ? nutrition(D.rtd.panel) : '<p class="small">The nutrition panel will be published once the final can label is approved.</p>') + fold('How to enjoy', '<p class="small">Open and enjoy when the collection becomes available.</p>')
@@ -200,7 +200,7 @@ function addAll() {
   FL.forEach(k => { bag[k] = (bag[k] || 0) + 1; }); redraw(); say('', `${D.set.name} added, one box of each flavor. ${notify ? 'Proposed total' : 'Subtotal'} ${usd(subtotal())}.`);
 }
 /* Pre-order: with nothing chosen yet, it takes the product on view, then opens the bag */
-function order() { if (!picks().length) { if (isSet()) addAll(); else if (s.fmt === 'cans') change(`${s.flavor}-${s.pack}`, 1); else change(s.flavor, 1); } if (!$('bag').open) $('bag').showModal(); }
+function order() { if (!picks().length) { if (isSet()) addAll(); else if (s.fmt === 'cans' && !canOn(s.flavor)) { $('wait').click(); return; } else if (s.fmt === 'cans') change(`${s.flavor}-${s.pack}`, 1); else change(s.flavor, 1); } if (!$('bag').open) $('bag').showModal(); }
 $('bag').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (e.target === $('bag')) $('bag').close(); if (e.target.id === 'os') wantsOS = e.target.checked; if (e.target.id === 'share') { share = e.target.checked; $('list').href = listURL(); } if (e.target.id === 'go' && live) { const u = checkoutURL(); if (u) location.assign(u); } if (b) { const { k, d } = b.dataset; change(k, +d); (($('lines').querySelector(`[data-k="${k}"][data-d="${d}"]`)) || $('bag').querySelector('.x')).focus(); } });
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) e.target.closest('dialog').close(); });
 $('bagOpen').onclick = () => { say(''); $('bag').showModal(); }; $('menuOpen').onclick = () => $('menu').showModal();
@@ -215,8 +215,8 @@ for (const id of ['rows', 'guide']) $(id).addEventListener('click', e => {
   else if (b) { const { k, d } = b.dataset, g = b.parentNode; change(k, +d); if (d > 0) view(k.split('-')[0]); else if (!bag[k]) g.lastElementChild.focus(); }
   /* the panel is redrawn when the flavor changes: keep the keyboard where it was */
 });
-/* the can pack link opens the selector on that pack */
-document.querySelectorAll('[data-pack]').forEach(a => a.addEventListener('click', () => { s.fmt = 'cans'; s.set = false; s.pack = +a.dataset.pack; document.querySelector('[name=fmt][value=cans]').checked = true; document.querySelector(`[name=pack][value="${s.pack}"]`).checked = true; rows(); product(); lineup(); }));
+/* the can pack link opens the selector on the first can */
+document.querySelectorAll('[data-pack]').forEach(a => a.addEventListener('click', () => { s.fmt = 'cans'; s.set = false; s.flavor = D.canFlavors[0]; s.pack = +a.dataset.pack; document.querySelector('[name=fmt][value=cans]').checked = true; document.querySelector(`[name=pack][value="${s.pack}"]`).checked = true; rows(); product(); lineup(); }));
 document.addEventListener('change', e => {
   const { name, value: v } = e.target;
   if (name === 'fmt') { s.fmt = v; say(''); rows(); product(); lineup(); }
