@@ -239,6 +239,27 @@ export const ACCOUNT_DELETION_REGISTRY: Readonly<Record<string, DeletionTableEnt
     keys: [purge("source_user_id"), purge("recipient_user_id")],
     inHealthCascade: true,
   },
+  // Circle safety (SS-08). A block ends with either account.
+  aforce_circle_blocks: { keys: [purge("blocker_user_id"), purge("blocked_user_id")] },
+  aforce_circle_reports: {
+    keys: [
+      {
+        column: "reporter_user_id",
+        action: "anonymise",
+        counselReview: true,
+        note:
+          "Founder decision 2026-12-27: a report outlives the reporter's account with the " +
+          "reporter cleared, so a complaint about a member is not lost when the person who " +
+          "made it leaves. The reporter's own words in `details` stay. Awaiting counsel.",
+      },
+      purge("reported_user_id", {
+        counselReview: true,
+        note:
+          "Removed with the reported member's account (founder decision 2: only billing is " +
+          "kept). Open for counsel: whether a moderation record must outlive the account.",
+      }),
+    ],
+  },
 
   // ── Trainer / athlete programme records ──────────────────────────────────
   aforce_programs: {

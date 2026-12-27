@@ -248,6 +248,22 @@ describe("executeAccountDeletion (real PostgreSQL)", () => {
     expect(await count("aforce_circle_invitations", "accepted_by_user_id = $1", [A])).toBe(0);
   });
 
+  it("keeps a report the member sent, without the member, and removes reports about them", async () => {
+    const result = await executeAccountDeletion(handle, A);
+    // Sent by A about someone else: the row stays, the reporter is gone.
+    expect(result.anonymised["aforce_circle_reports"]).toBe(1);
+    expect(await count("aforce_circle_reports", "reporter_user_id = $1", [A])).toBe(0);
+    expect(await count("aforce_circle_reports", "reporter_user_id is null")).toBe(1);
+    // Sent by someone else about A: removed with A's account.
+    expect(result.purged["aforce_circle_reports"]).toBe(1);
+    expect(await count("aforce_circle_reports", "reported_user_id = $1", [A])).toBe(0);
+    // A block ends with either account.
+    expect(
+      await count("aforce_circle_blocks", "blocker_user_id = $1 or blocked_user_id = $1", [A]),
+    ).toBe(0);
+    expect(await count("aforce_circle_blocks", "blocker_user_id = $1", [B])).toBe(1);
+  });
+
   it("leaves the bystander's rows exactly as they were", async () => {
     const snapshot = async (): Promise<Record<string, number>> => {
       const out: Record<string, number> = {};
@@ -271,6 +287,8 @@ describe("executeAccountDeletion (real PostgreSQL)", () => {
     before["aforce_rtp_signoffs"] = (before["aforce_rtp_signoffs"] ?? 0) - 1;
     // The invitation A accepted is kept with its sender, with the acceptor cleared.
     before["aforce_circle_invitations"] = (before["aforce_circle_invitations"] ?? 0) + 1;
+    // The report A sent is kept for review, with the reporter cleared.
+    before["aforce_circle_reports"] = (before["aforce_circle_reports"] ?? 0) + 1;
     expect(after).toEqual(before);
     expect(await count("aforce_analytics_events", "analytics_id = $1", [B_ANALYTICS])).toBe(1);
     expect(await count("aforce_rtp_signoffs", "progression_id = $1", [B_PROGRESSION])).toBe(1);
