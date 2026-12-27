@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectEvidence, createGitHubReader, redact, runCli, snapshotTransport } from './evidence-collector.mjs';
+import { API_ORIGIN, LIVE_REPO, MAX_BYTES, liveGitHubTransport, transportMode } from './github-transport.mjs';
 
 // Everything below is synthetic except the PR 1449 snapshot, which is a
 // read-only capture of public metadata.
@@ -17,7 +18,10 @@ const digestOf = b => `sha256:${createHash('sha256').update(b).digest('hex')}`;
 const NOW = Date.parse('2026-12-01T12:00:00Z');
 const iso = ms => new Date(ms).toISOString();
 const [HEAD, BASE, MERGE, OTHER] = ['a', 'b', 'c', 'd'].map(c => c.repeat(40));
-const ROOT = '/repos/synthetic-org/synthetic-repo';
+const SYNTHETIC = 'synthetic-org/synthetic-repo';
+const ROOT = `/repos/${SYNTHETIC}`;
+/** Reasons other than the one every replay and test double carries. */
+const blocking = report => report.reasons.filter(r => r !== 'not_live_evidence');
 const SECRETS = ['ghp_SYNTHETIC0123456789abcdef', 'rw_Fe26.SYNTHETIC-railway-token', 'member@example.invalid'];
 const RAILWAY = { provider: 'railway', account: 'acct-1', project: 'proj-1', service: 'svc-api',
   environment: 'env-prod', branch: 'main' };
@@ -25,10 +29,11 @@ const VERCEL = { provider: 'vercel', account: 'team-1', project: 'site-1', servi
   environment: 'production', branch: 'main' };
 
 /** A clean synthetic case. `change(w)` breaks one thing. */
-function world(change = () => {}) {
+function world(change = () => {}, fullName = SYNTHETIC) {
   const run = (id, workflow, file) => ({ id, workflow_id: workflow, path: `.github/workflows/${file}`,
-    event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 2, run_number: 40,
-    head_sha: HEAD, head_repository: { id: 9001 }, updated_at: iso(NOW - 300_000) });
+    event: 'push', status: 'completed', conclusion: 'success', run_attempt: 2, run_number: 40,
+    head_sha: HEAD, head_repository: { id: 9001 }, run_started_at: iso(NOW - 600_000),
+    updated_at: iso(NOW - 300_000) });
   const job = (id, name) => ({ id, name, status: 'completed', conclusion: 'success', run_attempt: 2, head_sha: HEAD });
   const check = j => ({ id: j.id, name: j.name, status: 'completed', conclusion: 'success', head_sha: HEAD,
     app: { slug: 'github-actions' } });
@@ -38,21 +43,21 @@ function world(change = () => {}) {
   const w = {
     nowMs: NOW,
     prNumber: 7,
-    policy: { v: 1, repo: { id: 9001, fullName: 'synthetic-org/synthetic-repo' }, baseBranch: 'main',
+    policy: { v: 1, repo: { id: 9001, fullName }, baseBranch: 'main',
       maxAgeMs: 3_600_000, approvers: ['reviewer-two'], minApprovals: 1, builder: 'builder-1',
-      workflows: [{ id: 501, path: '.github/workflows/ci.yml', ranOn: 'test_merge', jobs: ['typecheck', 'tests'] },
-        { id: 502, path: '.github/workflows/nexus.yml', ranOn: 'test_merge', jobs: ['nexus'] }],
+      workflows: [{ id: 501, path: '.github/workflows/ci.yml', ranOn: 'exact_head', jobs: ['typecheck', 'tests'] },
+        { id: 502, path: '.github/workflows/nexus.yml', ranOn: 'exact_head', jobs: ['nexus'] }],
       providers: [RAILWAY, VERCEL], observers: ['op-a', 'op-b'] },
     capturedAt: iso(NOW - 60_000),
     r: {
-      '': { id: 9001, full_name: 'synthetic-org/synthetic-repo' },
+      '': { id: 9001, full_name: fullName },
       '/pulls/7': { number: 7, state: 'open', draft: false, mergeable: true, merge_commit_sha: MERGE,
         user: { login: 'dev-one' }, head: { sha: HEAD, ref: 'feature', repo: { id: 9001 } },
         base: { sha: BASE, ref: 'main', repo: { id: 9001 } } },
       '/pulls/7/reviews?per_page=100': [{ user: { login: 'reviewer-two' }, state: 'APPROVED', commit_id: HEAD,
         submitted_at: iso(NOW - 600_000) }],
       '/pulls/7/commits?per_page=100': [{ sha: HEAD, author: { login: 'dev-one' }, committer: { login: 'dev-one' } }],
-      [`/git/commits/${MERGE}`]: { sha: MERGE, parents: [{ sha: BASE }, { sha: HEAD }] },
+      [`/git/commits/${MERGE}`]: { sha: MERGE, parents: [{ sha: BASE }, { sha: HEAD }], committer: { date: iso(NOW - 900_000) } },
       '/branches/main': { name: 'main', commit: { sha: BASE } },
       [`/actions/runs?head_sha=${HEAD}&per_page=100`]: { workflow_runs: [run(8001, 501, 'ci.yml'), run(8002, 502, 'nexus.yml')] },
       '/actions/runs/8001/attempts/2/jobs?per_page=100': { jobs: ci },
@@ -62,7 +67,7 @@ function world(change = () => {}) {
     artifactBytes: artifact,
     approvedDigest: digestOf(artifact),
     provenance: { subject: digestOf(artifact), builder: 'builder-1',
-      source: { repo: 9001, commit: MERGE, kind: 'test_merge' }, run: { workflowId: 501, runId: 8001, attempt: 2 } },
+      source: { repo: 9001, commit: HEAD, kind: 'exact_head' }, run: { workflowId: 501, runId: 8001, attempt: 2 } },
     observations: ['op-a', 'op-b'].map(observer => ({ observer, observedAt: NOW - 120_000, status: 'observed',
       targets: [row(RAILWAY), row(VERCEL)] })),
   };
@@ -72,21 +77,31 @@ function world(change = () => {}) {
   w.checks = w.r[`/commits/${HEAD}/check-runs?per_page=100`].check_runs;
   w.reviews = w.r['/pulls/7/reviews?per_page=100'];
   change(w);
-  const responses = Object.fromEntries(Object.entries(w.r).map(([k, v]) => [ROOT + k, v]));
-  w.get = w.get ?? snapshotTransport({ capturedAt: w.capturedAt, responses });
+  w.responses = Object.fromEntries(Object.entries(w.r).map(([k, v]) => [`/repos/${fullName}${k}`, v]));
+  w.get = w.get ?? snapshotTransport({ capturedAt: w.capturedAt, responses: w.responses });
   return w;
 }
 const collect = change => collectEvidence(world(change));
 
-test('clean synthetic case is eligible for review, and only that', async () => {
+/** The clean case, but required to run on the test merge, as pull_request runs do. */
+const onTestMerge = w => {
+  for (const wf of w.policy.workflows) wf.ranOn = 'test_merge';
+  for (const r of w.runs) r.event = 'pull_request';
+  w.provenance.source = { repo: 9001, commit: MERGE, kind: 'test_merge' };
+};
+
+test('clean synthetic case has no blocking reason, and a replay is still never eligible', async () => {
   const report = await collect();
-  assert.deepEqual(report.reasons, []);
-  assert.equal(report.eligibleForReview, true);
+  assert.deepEqual(report.reasons, ['not_live_evidence']);
+  assert.equal(report.mode, 'replay');
+  assert.equal(report.eligibleForReview, false);
+  assert.deepEqual(report.unverified, []);
   assert.equal(report.eligibility, 'review_only');
   assert.match(report.notice, /approves and authorizes nothing/);
   assert.deepEqual(report.subject, { repoId: 9001, pullRequest: 7, state: 'open', head: HEAD, base: BASE, testMerge: MERGE });
   assert.deepEqual(report.runs.map(r => [r.workflowId, r.runId, r.attempt, r.ranOn, r.conclusion]),
-    [[501, 8001, 2, 'test_merge', 'success'], [502, 8002, 2, 'test_merge', 'success']]);
+    [[501, 8001, 2, 'exact_head', 'success'], [502, 8002, 2, 'exact_head', 'success']]);
+  assert.deepEqual(report.runs.map(r => r.linkage), ['head_sha', 'head_sha']);
   assert.deepEqual(report.approvals, [{ by: redact('reviewer-two'), on: HEAD, at: iso(NOW - 600_000) }]);
   assert.equal(report.artifact.computed, digestOf(artifact));
   assert.equal(report.sources.length, 13);
@@ -119,7 +134,13 @@ const NEGATIVES = [
   ['required workflow never ran', w => { w.runs.pop(); }, 'missing_workflow_run'],
   ['same file, different workflow ID', w => { w.runs[1].workflow_id = 777; }, 'substituted_workflow'],
   ['same workflow ID, different file', w => { w.runs[1].path = '.github/workflows/other.yml'; }, 'substituted_workflow'],
-  ['ran on the head, not the test merge', w => { w.runs[0].event = 'push'; }, 'wrong_revision_kind'],
+  ['ran on the test merge, not the head', w => { w.runs[0].event = 'pull_request'; }, 'wrong_revision_kind'],
+  ['test-merge run cannot be tied to the test merge', onTestMerge, 'test_merge_linkage_unverified'],
+  ['green checks from before the base moved', w => { onTestMerge(w); w.runs[0].run_started_at = iso(NOW - 1_000_000); }, 'ci_predates_test_merge'],
+  ['no start time to compare with the test merge', w => { onTestMerge(w); delete w.runs[0].run_started_at; }, 'ci_predates_test_merge'],
+  ['test merge carries no date', w => { onTestMerge(w); delete w.r[`/git/commits/${MERGE}`].committer; }, 'ci_predates_test_merge'],
+  ['required job listed twice', w => { w.ciJobs.push({ ...w.ciJobs[1] }); }, 'duplicate_check'],
+  ['required job listed twice, second one failed', w => { w.ciJobs.push({ ...w.ciJobs[1], id: 9199, conclusion: 'failure' }); }, 'duplicate_check'],
   ['ran for another revision', w => { w.runs[0].head_sha = OTHER; }, 'wrong_revision_kind'],
   ['ran from a fork', w => { w.runs[0].head_repository.id = 9002; }, 'wrong_revision_kind'],
   ['still running', w => { w.runs[0].status = 'in_progress'; w.runs[0].conclusion = null; }, 'run_incomplete'],
@@ -149,7 +170,9 @@ const NEGATIVES = [
   ['no provenance', w => { w.provenance = undefined; }, 'missing_provenance'],
   ['provenance for other bytes', w => { w.provenance.subject = digestOf(Buffer.from('x')); }, 'provenance_subject_mismatch'],
   ['other builder', w => { w.provenance.builder = 'laptop'; }, 'wrong_builder'],
-  ['built from the head but labelled test merge', w => { w.provenance.source.commit = HEAD; }, 'provenance_wrong_revision'],
+  ['built from another commit than it claims', w => { w.provenance.source.commit = MERGE; }, 'provenance_wrong_revision'],
+  ['head build relabelled as a test-merge build', w => { w.provenance.source = { repo: 9001, commit: MERGE, kind: 'test_merge' }; }, 'provenance_wrong_revision_kind'],
+  ['test-merge build relabelled as a head build', w => { onTestMerge(w); w.provenance.source = { repo: 9001, commit: HEAD, kind: 'exact_head' }; }, 'provenance_wrong_revision_kind'],
   ['built in another repository', w => { w.provenance.source.repo = 9002; }, 'provenance_wrong_revision'],
   ['built by a run that was not verified', w => { w.provenance.run.runId = 4242; }, 'provenance_unverified_run'],
   ['built by an earlier attempt', w => { w.provenance.run.attempt = 1; }, 'provenance_unverified_run'],
@@ -170,6 +193,9 @@ const NEGATIVES = [
   ['automatic deployment on', w => { w.observations[0].targets[0].autoDeploy = 'enabled'; }, 'auto_deploy_active'],
   ['previews on', w => { w.observations[1].targets[1].previews = 'enabled'; }, 'previews_active'],
   ['preview status not stated', w => { delete w.observations[1].targets[1].previews; }, 'provider_target_unobserved'],
+  ['target repeated with previews on (found in review)', w => { for (const o of w.observations) o.targets.push({ ...o.targets[1], previews: 'enabled' }); }, 'conflicting_provider_target'],
+  ['target repeated with automatic deployment on', w => { w.observations[0].targets.unshift({ ...w.observations[0].targets[0], autoDeploy: 'enabled' }); }, 'conflicting_provider_target'],
+  ['target repeated identically', w => { w.observations[1].targets.push({ ...w.observations[1].targets[0] }); }, 'conflicting_provider_target'],
   ['a target nobody approved', w => { w.observations[0].targets.push({ ...w.observations[0].targets[0], service: 'svc-new' }); }, 'unexpected_provider_target'],
   // inputs
   ['policy without a second observer', w => { w.policy.observers = ['op-a']; }, 'bad_policy'],
@@ -195,7 +221,7 @@ test('a revision that moves during collection invalidates the evidence', async (
       if (p === `${ROOT}/pulls/7` && (reads += 1) === 2) move(res.body);
       return res;
     };
-    assert.deepEqual((await collectEvidence(w)).reasons, ['revision_moved']);
+    assert.deepEqual(blocking(await collectEvidence(w)), ['revision_moved']);
   }
 });
 
@@ -219,6 +245,9 @@ test('collection makes zero mutations', async () => {
   assert.doesNotMatch(src, /writeFile|appendFile|createWriteStream|mkdir|rmSync|unlink|rename|copyFile|chmod|symlink/);
   assert.doesNotMatch(src, /child_process|spawn|execFile|\bexec\(|\bfetch\(|node:https?|node:net|import\(|process\.env|worker_threads/);
   assert.doesNotMatch(src, /\b(POST|PUT|PATCH|DELETE)\b|Authorization|[Tt]oken/);
+  const net = fs.readFileSync(path.join(here, 'github-transport.mjs'), 'utf8');
+  assert.doesNotMatch(net, /node:fs|node:child_process|spawn|process\.env|import\(|\b(POST|PUT|PATCH|DELETE)\b|[Aa]uthorization|[Cc]ookie:|[Tt]oken/);
+  assert.equal(net.match(/doFetch\(/g).length, 1);
 
   const freeze = v => { if (v && typeof v === 'object' && !ArrayBuffer.isView(v)) { Object.values(v).forEach(freeze); Object.freeze(v); } return v; };
   const tree = dir => fs.readdirSync(dir, { recursive: true }).sort().map(n => {
@@ -232,7 +261,7 @@ test('collection makes zero mutations', async () => {
   w.get = async p => { asked.push(p); return inner(p); };
   const snapshotOf = JSON.stringify([w.policy, w.r, w.observations, w.provenance]);
   freeze(w.policy); freeze(w.observations); freeze(w.provenance);
-  assert.equal((await collectEvidence(w)).eligibleForReview, true);
+  assert.deepEqual(blocking(await collectEvidence(w)), []);
   assert.equal(JSON.stringify([w.policy, w.r, w.observations, w.provenance]), snapshotOf);
   assert.equal(asked.length, 11);
   assert.ok(asked.every(p => p.startsWith(ROOT)));
@@ -270,13 +299,17 @@ test('the policy must sit outside the candidate and match its pin', async () => 
     assert.deepEqual(await reasons({ pin: 'latest' }), ['policy_pin_mismatch']);
     assert.deepEqual(await reasons({ snapshot: path.join(outside, 'missing.json') }), ['unreadable_input']);
     assert.deepEqual((await runCli(['--policy'])).reasons, ['bad_arguments']);
+    assert.deepEqual(await reasons({ live: 'yes' }), ['bad_arguments']);
+    assert.deepEqual(await reasons({ snapshot: undefined }).catch(() => ['bad_arguments']), ['bad_arguments']);
 
     // Historical example: PR 1449 as GitHub reported it after it merged.
     const snapshot = JSON.parse(fs.readFileSync(path.join(evidenceDir, 'pr-1449.snapshot.json'), 'utf8'));
     const report = await runCli(args({ now: String(Date.parse(snapshot.capturedAt) + 1000) }));
     assert.equal(report.eligibleForReview, false);
-    assert.deepEqual(report.reasons, ['base_moved', 'missing_approval', 'missing_artifact', 'pr_not_open',
-      'provider_unobserved', 'test_merge_unavailable']);
+    assert.equal(report.mode, 'replay');
+    assert.deepEqual(report.reasons, ['base_moved', 'ci_predates_test_merge', 'missing_approval', 'missing_artifact',
+      'not_live_evidence', 'pr_not_open', 'provider_unobserved', 'test_merge_linkage_unverified', 'test_merge_unavailable']);
+    assert.deepEqual(report.unverified, ['test_merge_linkage']);
     assert.deepEqual(report.subject, { repoId: 1250747668, pullRequest: 1449, state: 'closed',
       head: '411adb7bdb58af398cc16fc2d6c38691b9c2d70e', base: 'ef3f5f6366b1241dd5c8639cb9cf6808a20f6d2c',
       testMerge: 'c40f05fa9e86c8b27a8e53ff236f4aacb498ef17' });
@@ -285,4 +318,111 @@ test('the policy must sit outside the candidate and match its pin', async () => 
     assert.equal(JSON.stringify(report).includes('brandburrell2026/AForce-Command'), true);
     assert.equal(/"(by|path)":"brandburrell2026"/.test(JSON.stringify(report)), false);
   } finally { fs.rmSync(outside, { recursive: true, force: true }); }
+});
+
+// ── live transport, exercised with a mocked fetch only ───────────────
+
+const DATE = new Date(NOW - 2000).toUTCString();
+/** A fetch double over the clean case, served as if by the fixed live repository. */
+function mock(change, reply) {
+  const w = world(change, LIVE_REPO);
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
+    const p = url.slice(API_ORIGIN.length);
+    const custom = reply?.(p, calls.length);
+    if (custom) return custom;
+    if (!Object.hasOwn(w.responses, p)) return new Response('{"message":"Not Found"}', { status: 404, headers: { 'content-type': 'application/json', date: DATE } });
+    return new Response(JSON.stringify(w.responses[p]), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', date: DATE } });
+  };
+  w.get = liveGitHubTransport({ fetchImpl, now: () => NOW - 1000 });
+  return { w, calls };
+}
+const json = (body, o = {}) => new Response(JSON.stringify(body), { status: 200, ...o,
+  headers: { 'content-type': 'application/json', date: DATE, ...o.headers } });
+
+test('live transport sends only credential-free GETs to api.github.com for the fixed repository', async () => {
+  const { w, calls } = mock();
+  const report = await collectEvidence(w);
+  assert.equal(report.mode, 'test_double');
+  assert.deepEqual(report.reasons, ['not_live_evidence']);
+  assert.equal(calls.length, 11);
+  for (const { url, init } of calls) {
+    assert.ok(url.startsWith(`https://api.github.com/repos/${LIVE_REPO}`), url);
+    assert.deepEqual([init.method, init.redirect, init.credentials, init.body], ['GET', 'error', 'omit', undefined]);
+    assert.deepEqual(Object.keys(init.headers).sort(), ['accept', 'user-agent', 'x-github-api-version']);
+    assert.ok(init.signal instanceof AbortSignal);
+  }
+  for (const s of report.sources.filter(x => x.kind !== 'provider_observation')) assert.equal(s.observedAt, NOW - 1000);
+});
+
+test('live transport refuses unsupported routes before any request', async () => {
+  const { w, calls } = mock();
+  const root = `/repos/${LIVE_REPO}`;
+  for (const p of [`${root}/pulls/7/merge`, `${root}/pulls/7/reviews`, `${root}/actions/runs/8001/rerun`, `${root}/dispatches`,
+    `${root}/deployments`, `${root}/actions/secrets`, `${root}/contents/package.json`, `${root}/git/refs/heads/main`,
+    `${ROOT}/pulls/7`, '/user', '/repos/brandburrell2026/AForce-Command-fork/pulls/7', `https://example.invalid${root}`,
+    `${root}/pulls/7#x`, `${root}/pulls/7?access=1`, `@evil.invalid${root}`, undefined]) {
+    await assert.rejects(w.get(p), /path_not_allowed/);
+  }
+  assert.equal(calls.length, 0);
+  // A policy naming another repository gets nothing from the live transport.
+  const other = world();
+  other.get = w.get;
+  const report = await collectEvidence(other);
+  assert.ok(report.reasons.includes('unavailable_pull_request'));
+  assert.equal(calls.length, 0);
+});
+
+test('live transport treats redirects, errors, odd bodies and slow or large responses as unavailable', async () => {
+  const pulls = p => p.endsWith('/pulls/7');
+  const big = 'x'.repeat(MAX_BYTES + 1);
+  const cases = {
+    redirect_status: p => pulls(p) && new Response('', { status: 302, headers: { location: 'https://example.invalid/', date: DATE } }),
+    redirected: p => pulls(p) && Object.defineProperty(json({}), 'redirected', { value: true }),
+    other_final_url: p => pulls(p) && Object.defineProperty(json({}), 'url', { value: 'https://example.invalid/x' }),
+    rate_limited: p => pulls(p) && json({ message: 'rate limit' }, { status: 403 }),
+    server_error: p => pulls(p) && json({}, { status: 503 }),
+    not_json_type: p => pulls(p) && new Response('<html>', { status: 200, headers: { 'content-type': 'text/html', date: DATE } }),
+    not_json_body: p => pulls(p) && new Response('<html>', { status: 200, headers: { 'content-type': 'application/json', date: DATE } }),
+    declared_too_large: p => pulls(p) && json({}, { headers: { 'content-length': String(MAX_BYTES + 1) } }),
+    streamed_too_large: p => pulls(p) && json({ pad: big }),
+    stale_capture: p => pulls(p) && json({}, { headers: { date: new Date(NOW - 3_600_000).toUTCString() } }),
+    no_server_time: p => pulls(p) && new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }),
+    timeout: p => { if (pulls(p)) throw new DOMException('timed out', 'TimeoutError'); },
+    network_down: () => { throw new TypeError(`fetch failed ${SECRETS[0]}`); },
+  };
+  for (const [label, reply] of Object.entries(cases)) {
+    const { w } = mock(undefined, reply);
+    const report = await collectEvidence(w);
+    assert.ok(report.reasons.includes('unavailable_pull_request'), `${label}: ${report.reasons}`);
+    assert.equal(report.eligibleForReview, false);
+    assert.equal(JSON.stringify(report).includes(SECRETS[0]), false);
+  }
+  // One later source failing is enough, and a stale or unavailable provider still blocks.
+  const jobsDown = await collectEvidence(mock(undefined, p => p.includes('/jobs?') && json({}, { status: 502 })).w);
+  assert.ok(jobsDown.reasons.includes('unavailable_jobs'));
+  const provider = await collectEvidence(mock(w => { w.observations[0].status = 'unavailable'; w.observations[0].targets = []; }).w);
+  assert.deepEqual(blocking(provider), ['provider_unavailable', 'provider_unobserved']);
+  const staleProvider = await collectEvidence(mock(w => { w.observations[1].observedAt = NOW - 4_000_000; }).w);
+  assert.deepEqual(blocking(staleProvider), ['provider_unobserved', 'stale_observation']);
+});
+
+test('a replay or a test double can never be reported as live', async () => {
+  assert.equal(transportMode(liveGitHubTransport()), 'live');
+  assert.equal(transportMode(liveGitHubTransport({ fetchImpl: async () => json({}) })), 'test_double');
+  const replay = snapshotTransport({ capturedAt: iso(NOW), responses: {}, mode: 'live', live: true });
+  replay.live = true;
+  replay.mode = 'live';
+  for (const forged of [replay, Object.assign(async () => ({}), { mode: 'live' }), liveGitHubTransport.bind(null), undefined]) {
+    assert.equal(transportMode(forged), 'replay');
+  }
+  // A snapshot that claims to be live, replaying a clean case, is still a replay.
+  const w = world();
+  w.get = snapshotTransport({ capturedAt: w.capturedAt, responses: w.responses, mode: 'live', verified: true });
+  const report = await collectEvidence(w);
+  assert.deepEqual([report.mode, report.eligibleForReview, report.reasons], ['replay', false, ['not_live_evidence']]);
+  // Wrapping the real transport loses its standing too.
+  const real = liveGitHubTransport();
+  assert.equal(transportMode(async p => real(p)), 'replay');
 });

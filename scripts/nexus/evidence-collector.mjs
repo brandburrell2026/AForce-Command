@@ -6,12 +6,15 @@
 //
 // It never runs, imports or parses code from the candidate checkout. The
 // only candidate bytes it touches are an artifact file, which it hashes.
-// It ships no network client and takes no credential: the caller injects a
-// transport that can only be asked to GET an allowlisted path.
+// This file holds no network client and takes no credential: the caller
+// injects a transport that can only be asked to GET an allowlisted path.
+// Evidence read from a replay snapshot or a test double is labelled as such
+// and is never eligible; only the live transport's evidence can be.
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { liveGitHubTransport, transportMode } from './github-transport.mjs';
 
 const sha = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
 const dig = v => typeof v === 'string' && /^sha256:[0-9a-f]{64}$/.test(v);
@@ -44,10 +47,13 @@ const ALLOWED = [
  * outside the allowlist for this one repository is refused before the
  * transport is called. `get(path)` resolves to `{ body, observedAt }`.
  */
-export function createGitHubReader({ fullName, get }) {
+export function allowedPaths(fullName) {
   if (typeof fullName !== 'string' || !new RegExp(`^${SEG}/${SEG}$`).test(fullName)) throw new Error('repo');
+  return ALLOWED.map(p => new RegExp(`^/repos/${fullName.replace(/[.]/g, '\\.')}${p}$`));
+}
+export function createGitHubReader({ fullName, get }) {
+  const allowed = allowedPaths(fullName);
   const root = `/repos/${fullName}`;
-  const allowed = ALLOWED.map(p => new RegExp(`^${root.replace(/[.]/g, '\\.')}${p}$`));
   const calls = [];
   return {
     root,
@@ -98,11 +104,14 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
   provenance, observations, nowMs }) {
   const reasons = new Set();
   const sources = [];
-  const report = { report: 'nexus-evidence', v: 1, generatedAt: num(nowMs) ? nowMs : null,
-    eligibility: 'review_only', eligibleForReview: false, reasons: [], subject: null, runs: [],
+  // 'live', 'replay' or 'test_double'. Decided by the transport module, not by input.
+  const mode = transportMode(get);
+  const report = { report: 'nexus-evidence', v: 1, generatedAt: num(nowMs) ? nowMs : null, mode,
+    eligibility: 'review_only', eligibleForReview: false, reasons: [], unverified: [], subject: null, runs: [],
     approvals: [], artifact: null, sources,
     notice: 'Evidence for human review only. This report approves and authorizes nothing.' };
   const done = () => {
+    if (mode !== 'live') reasons.add('not_live_evidence');
     report.reasons = [...reasons].sort();
     report.eligibleForReview = report.reasons.length === 0;
     return report;
@@ -148,8 +157,10 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
   if (pr.base.ref !== policy.baseBranch) reasons.add('wrong_base_branch');
   if (pr.head.repo?.id !== policy.repo.id || pr.base.repo?.id !== policy.repo.id) reasons.add('foreign_repository');
   if (pr.mergeable !== true || !merge) reasons.add('test_merge_unavailable');
+  let mergeAt = NaN;
   if (merge) {
     const commit = await read('test_merge', `/git/commits/${merge}`);
+    mergeAt = Date.parse(commit?.committer?.date ?? '');
     const parents = (commit?.parents ?? []).map(x => x.sha);
     if (commit && (parents.length !== 2 || parents[0] !== pr.base.sha || parents[1] !== head)) {
       reasons.add('test_merge_not_head_on_base');
@@ -201,7 +212,13 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
       r.event === event).sort((a, b) => b.run_number - a.run_number || b.run_attempt - a.run_attempt);
     if (fit.length === 0) { reasons.add('wrong_revision_kind'); continue; }
     const run = fit[0];
-    report.runs.push({ workflowId: w.id, runId: run.id, attempt: run.run_attempt, ranOn: w.ranOn,
+    // A pull_request run names the PR head, not the merge commit it tested,
+    // and no route read here links the two. So a test-merge run is never
+    // proven to have tested the current test merge: it is flagged, and it
+    // is ruled out when it started before that merge commit existed (for
+    // example, green checks from before the base branch moved).
+    const linkage = w.ranOn === 'exact_head' ? 'head_sha' : 'unverified';
+    report.runs.push({ workflowId: w.id, runId: run.id, attempt: run.run_attempt, ranOn: w.ranOn, linkage,
       status: code(run.status), conclusion: code(run.conclusion), updatedAt: when(run.updated_at) });
     if (run.status !== 'completed') { reasons.add('run_incomplete'); continue; }
     if (run.conclusion !== 'success') {
@@ -209,11 +226,17 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
       continue;
     }
     if (old(Date.parse(run.updated_at))) reasons.add('stale_run');
+    if (linkage === 'unverified') {
+      reasons.add('test_merge_linkage_unverified');
+      if (!report.unverified.includes('test_merge_linkage')) report.unverified.push('test_merge_linkage');
+      if (!(Date.parse(run.run_started_at) >= mergeAt)) reasons.add('ci_predates_test_merge');
+    }
     const jobs = full('jobs', (await read('jobs',
       `/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`))?.jobs);
     let green = jobs.length > 0;
     for (const name of w.jobs) {
       const job = jobs.find(j => j.name === name);
+      if (jobs.filter(j => j.name === name).length > 1) { reasons.add('duplicate_check'); green = false; }
       const bad = !job ? 'missing_check'
         : job.head_sha !== head ? 'check_wrong_revision'
           : job.run_attempt !== run.run_attempt ? 'attempt_mismatch'
@@ -225,7 +248,7 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
         named.conclusion !== 'success' || named.head_sha !== head) ? 'substituted_check' : null;
       for (const r of [bad, swapped]) if (r) { reasons.add(r); green = false; }
     }
-    if (green) verified.push({ workflowId: w.id, runId: run.id, attempt: run.run_attempt });
+    if (green) verified.push({ workflowId: w.id, runId: run.id, attempt: run.run_attempt, ranOn: w.ranOn });
   }
 
   // 4. Nothing may have moved while we looked.
@@ -248,8 +271,11 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
       if (p.builder !== policy.builder) reasons.add('wrong_builder');
       const built = p.source.kind === 'exact_head' ? head : p.source.kind === 'test_merge' ? merge : null;
       if (p.source.repo !== policy.repo.id || !built || p.source.commit !== built) reasons.add('provenance_wrong_revision');
-      if (!verified.some(v => v.workflowId === p.run.workflowId && v.runId === p.run.runId &&
-        v.attempt === p.run.attempt)) reasons.add('provenance_unverified_run');
+      const by = verified.find(v => v.workflowId === p.run.workflowId && v.runId === p.run.runId &&
+        v.attempt === p.run.attempt);
+      if (!by) reasons.add('provenance_unverified_run');
+      // The build must claim the same kind of revision its run actually tested.
+      else if (by.ranOn !== p.source.kind) reasons.add('provenance_wrong_revision_kind');
     }
   }
 
@@ -262,7 +288,10 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
     if (o.status !== 'observed' || !Array.isArray(o.targets)) { reasons.add('provider_unavailable'); continue; }
     if (old(o.observedAt)) { reasons.add('stale_observation'); continue; }
     seen.add(o.observer);
-    const same = (a, b) => TARGET.every(k => a[k] === b[k]);
+    const same = (a, b) => TARGET.every(k => a?.[k] === b[k]);
+    // One row per target. A second row for the same target, agreeing or not, is a conflict.
+    const keys = o.targets.map(x => JSON.stringify(TARGET.map(k => x?.[k])));
+    if (new Set(keys).size !== keys.length) reasons.add('conflicting_provider_target');
     for (const t of policy.providers) {
       const row = o.targets.find(x => exact(x, [...TARGET, 'autoDeploy', 'previews']) && same(x, t));
       if (!row) { reasons.add('provider_target_unobserved'); continue; }
@@ -277,9 +306,18 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
   return done();
 }
 
-// node scripts/nexus/evidence-collector.mjs --policy F --pin sha256:… --candidate D
-//   --snapshot F --pr N --now MS [--artifact F --approved-digest sha256:… --provenance F --observations F]
-// Offline only: reads a captured snapshot. Prints the report; writes nothing.
+// node scripts/nexus/evidence-collector.mjs --policy F --pin sha256:… --candidate D --pr N
+//   (--snapshot F --now MS | --live yes) [--artifact F --approved-digest sha256:… --provenance F --observations F]
+// --snapshot replays a capture and is never eligible. --live reads public
+// GitHub metadata without credentials. Prints the report; writes nothing.
+function liveOrReplay(a, json) {
+  if ((a.live === undefined) === (a.snapshot === undefined) || (a.live && (a.live !== 'yes' || a.now))) {
+    throw new Error('bad_arguments');
+  }
+  return a.live ? { nowMs: Date.now(), get: liveGitHubTransport() }
+    : { nowMs: Number(a.now), get: snapshotTransport(json(a.snapshot)) };
+}
+
 export async function runCli(argv) {
   const a = Object.create(null);
   const json = f => JSON.parse(readFileSync(f, 'utf8'));
@@ -290,13 +328,13 @@ export async function runCli(argv) {
       a[argv[i].slice(2)] = argv[i + 1];
     }
     input = { policy: loadPolicy(a.policy, { pin: a.pin, candidateDir: a.candidate }),
-      prNumber: Number(a.pr), nowMs: Number(a.now), get: snapshotTransport(json(a.snapshot)),
+      prNumber: Number(a.pr), ...liveOrReplay(a, json),
       artifactBytes: a.artifact ? readFileSync(a.artifact) : undefined, approvedDigest: a['approved-digest'],
       provenance: a.provenance ? json(a.provenance) : undefined,
       observations: a.observations ? json(a.observations) : undefined };
   } catch (err) {
     const known = ['policy_inside_candidate', 'policy_pin_mismatch', 'bad_arguments'];
-    return { report: 'nexus-evidence', v: 1, eligibility: 'review_only', eligibleForReview: false,
+    return { report: 'nexus-evidence', v: 1, mode: null, eligibility: 'review_only', eligibleForReview: false,
       reasons: [known.includes(err.message) ? err.message : 'unreadable_input'] };
   }
   return collectEvidence(input);
