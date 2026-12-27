@@ -53,8 +53,8 @@ test("every image the page uses exists", () => {
   for (const n of ["s-red", "s-blue", "s-green", "s-set", "c6-red", "c6-blue", "c6-green"]) used.add(`/assets/shop/img/${n}@2x.webp`);
   for (const f of used) assert.ok(existsSync(join(root, f)), f);
 });
-test("AI-generated people are disclosed next to the photo", () => {
-  assert.match(shop, /terrace-real\.webp[^>]*>\s*<figcaption>The people in this image are AI-generated\.<\/figcaption>/);
+test("the terrace photo carries no visible caption (founder decision, Dec 27 2026)", () => {
+  assert.match(shop, /terrace-real\.webp[^>]*>\s*<\/figure>/);
 });
 test("no ingredient list is published until the full current list is supplied", () => {
   for (const f of Object.values(D.flavors)) assert.equal(f.ing, undefined);

@@ -11,17 +11,40 @@
 <meta property="og:title" content="AFORCE OS — The pause before the moment.">
 <meta property="og:description" content="Say it once. Seal it. Go perform.">
 <meta property="og:image" content="https://www.joinaforce.com/assets/aforce-os/julius/img/poster.jpg">
-<link rel="stylesheet" href="/assets/aforce-os/julius/page.css">
+<link rel="stylesheet" href="/assets/header.css">
+<link rel="stylesheet" href="/assets/aforce-os/julius/page.css?v=menu-20261227">
 
 <link rel="canonical" href="https://www.joinaforce.com/aforce-os">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
-<header id="hd">
- <a href="https://www.joinaforce.com/" aria-label="AFORCE home" class="nn" style="font-size:24px">N<i></i><b>N</b></a>
- <nav aria-label="Main"><a href="https://www.joinaforce.com/#ritual">Ritual</a><a href="#try">Try it</a><a href="https://www.joinaforce.com/our-story">Our Story</a><a href="https://www.joinaforce.com/shop">Hydration</a><a class="btn ghost" href="#access">Join the waitlist</a></nav>
+<header class="afx-nav" id="afxNav">
+  <a class="afx-mark mark" href="/" aria-label="AFORCE — home"><span class="nn"><span class="nn-logo" aria-hidden="true"><span class="nn-n">N</span><span class="nn-bar"></span><span class="nn-n nn-flip">N</span></span></span></a>
+  <div class="afx-right">
+    <div class="afx-links">
+      <a href="/#ritual" >Ritual</a><a href="/aforce-os">The OS</a><a href="/our-story">Our Story</a><a href="/science">Science</a><a href="/manifesto">Manifesto</a>
+    </div>
+    <a href="/shop" class="afx-shop">Hydration</a>
+
+    <button class="afx-burger" id="afxBurger" type="button" aria-controls="afxDrawer" aria-expanded="false" aria-label="Open menu">
+      <span class="afx-bar"></span><span class="afx-bar"></span><span class="afx-bar"></span>
+    </button>
+  </div>
 </header>
+<div class="afx-drawer" id="afxDrawer" data-open="false">
+  <div class="afx-backdrop" data-afx-close></div>
+  <div class="afx-panel">
+    <nav aria-label="Main">
+      <a href="/#ritual" >Ritual</a>
+      <a href="/aforce-os">The OS</a>
+      <a href="/our-story">Our Story</a>
+      <a href="/science">Science</a>
+      <a href="/manifesto">Manifesto</a>
+      <a href="/shop" class="afx-drawer-shop">Hydration</a>
+    </nav>
+  </div>
+</div>
 
 <main id="main" tabindex="-1">
 <!-- 1 · FILM -->
@@ -200,6 +223,7 @@
 
 
 
-<script src="/assets/aforce-os/julius/page.js?v=demo-autoplay-20261111" defer></script>
+<script src="/assets/aforce-os/julius/page.js?v=menu-20261227" defer></script>
+<script src="/assets/header.js" defer></script>
 </body>
 </html>
