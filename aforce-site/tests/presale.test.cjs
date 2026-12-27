@@ -1,36 +1,53 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { readFileSync, existsSync } = require("node:fs");
 const { join } = require("node:path");
-const { preorderURL } = require("../assets/presale.js");
-const read = (p) => readFileSync(join(__dirname, "..", p), "utf8");
-const state = (html) => html.match(/<html[^>]*data-presale="(\w+)"/)[1];
+const vm = require("node:vm");
+const root = join(__dirname, "..");
+const read = (p) => readFileSync(join(root, p), "utf8");
+const shop = read("shop/index.html"), app = read("assets/shop/app.js"), css = read("assets/shop/styles.css"), dataSrc = read("assets/shop/data.js");
+const box = { window: {} };
+vm.runInNewContext(dataSrc, box);
+const D = box.window.AFORCE;
+const pageState = (p) => read(p).match(/<html[^>]*data-presale="(\w+)"/)[1];
 
-test("combines flavors into one Shopify permalink", () => {
-  const url = new URL(preorderURL([{ variantId: "1", quantity: 2 }, { variantId: "2", quantity: 0 }, { variantId: "3", quantity: 1 }], "February 28, 2027"));
-  assert.equal(url.origin + url.pathname, "https://shop.drinkaforce.com/cart/1:2,3:1");
-  assert.equal(url.searchParams.get("attributes[Order type]"), "Pre-order");
-  assert.equal(url.searchParams.get("attributes[Ships by]"), "February 28, 2027");
+test("checkout can only be open when every approval is recorded, with home and policy pages in step", () => {
+  assert.ok(["closed", "notify", "open"].includes(D.presale.state));
+  const open = D.presale.state === "open";
+  if (open) assert.ok(Object.values(D.presale.approved).every((v) => v === true));
+  for (const p of ["index.html", "shop/index.html", "legal/shipping-returns/index.html"]) assert.equal(pageState(p), open ? "open" : "closed", p);
 });
-test("rejects empty and malformed orders, and caps quantity", () => {
-  assert.equal(preorderURL([], "x"), null);
-  assert.equal(preorderURL([{ variantId: "1/../x", quantity: 1 }], "x"), null);
-  assert.match(preorderURL([{ variantId: "1", quantity: 99 }], "x"), /\/cart\/1:10\?/);
+test("the app keeps its own payment lock", () => {
+  assert.match(app, /live = PRE\.state === 'open' && Object\.values\(PRE\.approved\)\.every\(v => v === true\)/);
+  assert.match(app, /e\.target\.id === 'go' && live/);
 });
-test("home, shop and shipping terms are in the same pre-sale state", () => {
-  assert.equal(state(read("index.html")), state(read("shop/index.html")));
-  assert.equal(state(read("legal/shipping-returns/index.html")), state(read("shop/index.html")));
+test("prices are whole cents and the collection costs the same per box", () => {
+  assert.ok(Number.isInteger(D.sticks.price) && D.sticks.price > 0);
+  assert.equal(D.set.price, D.sticks.price * D.set.boxes);
 });
-test("pre-sale cannot open without a price", () => {
-  const shop = read("shop/index.html");
-  if (state(shop) === "open") assert.match(shop, /data-price-cents="[1-9]\d*"/);
+test("the waitlist form is on the page and every waitlist link reaches it", () => {
+  assert.match(shop, /id="shop-waitlist" class="founding"/);
+  assert.match(shop, /data-signup-source="shop-waitlist"/);
+  assert.match(shop, /launch-waitlist\.js/);
+  assert.equal(D.waitlistUrl, "#shop-waitlist");
 });
-test("pre-sale cannot open while the nutrition panels are missing", () => {
-  const shop = read("shop/index.html");
-  if (state(shop) === "open") assert.doesNotMatch(shop, /PRESALE-BLOCKER/);
+test("stick directions say 12 fl oz everywhere", () => {
+  assert.match(D.sticks.prep, /12 fl oz \(355 mL\)/);
+  assert.doesNotMatch(shop + app + dataSrc, /16 fl oz|473 mL/);
 });
-test("while closed, every ordering element is marked open-only", () => {
-  const shop = read("shop/index.html");
-  for (const tag of shop.match(/<[^>]*class="(?:ps-qty|ps-summary)"[^>]*>/g)) assert.match(tag, /data-when="open"/);
+test("the competitor comparison is not published", () => {
+  assert.doesNotMatch(shop + app + dataSrc, /gatorade|liquid i\.v|bodyarmor|lmnt/i);
+});
+test("every image the page uses exists", () => {
+  const used = new Set((shop + css + app).match(/\/assets\/shop\/img\/[\w-]+\.webp/g));
+  for (const k of ["red", "blue", "green"]) for (const n of ["s", "c6", "c12", "stick", "can", "v-stick", "v-can"]) used.add(`/assets/shop/img/${n}-${k}.webp`);
+  for (const n of ["s-red", "s-blue", "s-green", "s-set", "c6-red", "c6-blue", "c6-green", "c12-red", "c12-blue", "c12-green"]) used.add(`/assets/shop/img/${n}@2x.webp`);
+  for (const f of used) assert.ok(existsSync(join(root, f)), f);
+});
+test("AI-generated people are disclosed next to the photo", () => {
+  assert.match(shop, /terrace-real\.webp[^>]*>\s*<figcaption>The people in this image are AI-generated\.<\/figcaption>/);
+});
+test("no ingredient list is published until the full current list is supplied", () => {
+  for (const f of Object.values(D.flavors)) assert.equal(f.ing, undefined);
 });
