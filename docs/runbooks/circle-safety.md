@@ -2,7 +2,7 @@
 
 Lets a member block someone in their Circle, lift that block, and report someone to AFORCE. Stop-ship item SS-08, build package feature F-S6.
 
-**Status: server code only. Not installed anywhere.** The two tables do not exist in production, so every route below answers `503 circle_safety_unavailable` and the rest of Circle behaves exactly as before. The app has no block or report control yet.
+**Status: server and the app's block and report screens are written. Not installed anywhere.** The two tables do not exist in production, so every route below answers `503 circle_safety_unavailable`, the app hides its control, and the rest of Circle behaves exactly as before. The list of blocked people with Unblock is not built yet.
 
 ## What it does
 
@@ -26,6 +26,25 @@ Rules the tests hold in place:
 - Reasons are `unwanted_invites`, `harassment`, `impersonation`, `other`. Details are optional, up to 1000 characters.
 - These routes are not switched by `CIRCLE_MEMBERSHIP_ENABLED`. Turning invitations off in an incident does not take away block and report.
 - Logs hold an event name, a count or a report id. Never a member id, a name, a reason or the words of a report.
+
+## In the app
+
+| Piece | File |
+|---|---|
+| "Block or report" row under a person in the Circles list | `components/community/CircleMembersPanel.tsx` |
+| The five screens (choose, confirm block, blocked, report, report sent) | `components/community/CircleSafetyScreen.tsx` |
+| Calls to the routes above | `services/circleSafetyService.ts` |
+| Wording, six languages | `locales/*.json` → `community.safety` |
+
+- The row is shown only after `GET /safety/status` answers `{ "available": true }`. Any other answer, an error or no connection hides it. Nothing else in Circles changes.
+- Block asks first. There is no Undo. The screen says "is blocked" only after the server confirmed it, then the list is read again.
+- A report needs one of the four reasons. It does not block: "Also block" is offered afterwards and asks first.
+- A second tap while a request is going out sends nothing. Trying the same report again reuses its `requestId`; changing the reason or the words makes a new one.
+- When the server refuses, the screen says why in one line (not installed here, no longer in your Circle, today's limit, too fast, signed out, could not confirm) and keeps what was typed.
+- Using the code of someone you blocked says: "You blocked this person, so their code can't be used."
+- **Not built:** the list of blocked people with Unblock (the routes exist; the screen is the next pull request). Until it ships a member has no way to lift a block from the app, so **do not apply the migration before that screen ships**, or support has to lift blocks by hand.
+- The wording in Spanish, French, German, Portuguese and Italian was drafted by AI and needs a native reader. Arabic, Hindi, Japanese, Korean and Chinese show English.
+- Not seen on a phone. Browser renders beside the prototype are in `docs/visual-parity/README.md` section 3f.
 
 ## Reviewing reports
 
@@ -54,7 +73,7 @@ Both report rules are flagged for counsel in `lib/db/src/accountDeletionRegistry
 2. No restart and no variable. The routes check for the tables on each call.
 3. Check: signed in, `GET /api/circle/safety/status` answers `{ "available": true }`.
 
-Installing it changes nothing a member can see until an app build with the block and report controls is released.
+Installing it changes nothing a member can see until an app build with the block and report controls is released. Once such a build is out, installing it makes "Block or report" appear for those members straight away, with no new build. Wait for the Unblock screen and a named reviewer first.
 
 **To back out:** leave the tables in place. Do not drop them once they hold a block or a report: dropping the blocks table would let blocked people reconnect.
 
@@ -65,3 +84,9 @@ pnpm exec vitest run artifacts/api-server/src/lib/__tests__/circleSafety.test.ts
 ```
 
 The first file runs the real functions against an in-memory PostgreSQL whose tables are created by the migration file itself.
+
+App:
+
+```bash
+pnpm exec vitest run artifacts/aforce-os/services/__tests__/circleSafetyService.test.ts artifacts/aforce-os/utils/__tests__/circleSafetyCopy.test.ts artifacts/aforce-os/components/community/__tests__/circleSafetyScreen.render.test.tsx artifacts/aforce-os/components/community/__tests__/circleMembersPanelSafety.render.test.tsx
+```
