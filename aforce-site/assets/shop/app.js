@@ -119,7 +119,7 @@ function product() {
   const open = [...$('info').querySelectorAll('details')].map(d => d.open);
   $('info').innerHTML = cans
     ? fold('Nutrition', D.rtd.approved && D.rtd.panel ? nutrition(D.rtd.panel) : '<p class="small">The nutrition panel will be published once the final can label is approved.</p>') + fold('How to enjoy', '<p class="small">Open and enjoy when the collection becomes available.</p>')
-    : fold('Ingredients', '<p class="small">The complete ingredient list will be published here with the final label. All three flavors start with coconut water powder and organic agave inulin.</p>') + (set ? '' : fold('Nutrition, per stick', `<p class="small" style="margin-bottom:12px">Serving weight ${f.n.grams} g. Supplier values, pending final label verification. The pack photos show earlier artwork with a different net weight.</p>` + nutrition(f.n))) + fold('How to prepare', `<p class="small">${D.sticks.prep}</p>`);
+    : fold('Ingredients', '<p class="small">The complete ingredient list will be published here with the final label. All three flavors include coconut water powder, organic agave inulin, allulose and organic stevia extract.</p>') + (set ? '' : fold('Nutrition, per stick', `<p class="small" style="margin-bottom:12px">Serving weight ${f.n.grams} g. Supplier values, pending final label verification. The pack photos show earlier artwork with a different net weight.</p>` + nutrition(f.n))) + fold('How to prepare', `<p class="small">${D.sticks.prep}</p>`);
   [...$('info').querySelectorAll('details')].forEach((d, i) => { d.open = !!open[i]; });
   /* the bar speaks for the selection first, and for the product on view only while nothing is chosen */
   const inS = sticksIn(), inC = cansIn();
