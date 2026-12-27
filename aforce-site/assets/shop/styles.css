@@ -228,6 +228,6 @@ footer{background:#F7F5F0;color:var(--ink);padding:clamp(56px,6.4vw,100px) var(-
 #shop-waitlist form{margin:26px 0 14px;position:relative}.wr{display:flex;gap:10px}.wr input{flex:1;min-height:54px;padding:0 16px;border:1px solid var(--ink);border-radius:2px;background:var(--paper);font-size:16px}.ws{font-weight:600;padding-top:12px}.ws:empty{display:none}
 @media(max-width:760px){#shop-waitlist{grid-template-columns:minmax(0,1fr)}}@media(max-width:480px){.wr{flex-direction:column}.wr input{flex:none}}
 .ft nav[aria-label=Legal] a{white-space:normal}
-.moment figure{position:relative}.moment figcaption{position:absolute;left:0;bottom:0;background:var(--paper);color:var(--ink);font-weight:600;font-size:14px;line-height:1.4;padding:9px 14px}
+.moment figure{display:flex;flex-direction:column;background:var(--canvas)}.moment figure img{flex:1 1 0;height:auto}.moment figcaption{position:relative;z-index:1;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.4;padding:12px var(--gut)}@media(max-width:700px){.moment figure img{flex:none;height:112vw}}
 .rw .soon{align-self:center;font-size:14px;font-weight:600;white-space:nowrap;padding-right:4px}
 .vs .in td,.vs .in .us{font-size:17px;letter-spacing:0;padding-top:14px;padding-bottom:14px}.cmpn{margin-top:18px;font-size:16px;font-weight:500;line-height:1.5}
