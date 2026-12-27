@@ -1808,7 +1808,8 @@
       "paste": "Paste invitation code",
       "accept": "Accept invitation",
       "expires": "Invitation expires {{date}}",
-      "revoke": "Revoke invitation"
+      "revoke": "Revoke invitation",
+      "blocked_invite": "You blocked this person, so their code can't be used."
     },
     "v2": {
       "sec_rankings": "RANK",
