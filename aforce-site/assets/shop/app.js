@@ -105,8 +105,10 @@ function product() {
     const sticks = (set ? D.set.boxes : 1) * D.sticks.perBox;
   /* nothing chosen: the price of what is shown. Something chosen: the real subtotal */
   const nB = count(sticksIn()), nC = count(cansIn()), chosen = [nB && many(nB, 'box'), nC && many(nC, 'can pack')].filter(Boolean).join(', '), perStick = `${usd(D.sticks.price / D.sticks.perBox)} per stick`;
-  $('price').textContent = usd(nB + nC ? subtotal() : unit);
-  $('per').innerHTML = nB + nC ? `${notify ? 'Your selection' : 'Subtotal'}<br>${chosen}` : cans ? `${p.name}, ${p.cans} cans<br>${usd(p.price / p.cans)} per can` : `${set ? `${D.set.boxes} boxes, ` : 'Box of '}${sticks} sticks<br>${perStick}`;
+  /* always the format on view, so a stick total never stands in for the price of a can pack. The bag holds the full total */
+  const nV = cans ? nC : nB, mine = `${notify ? 'Your selection' : 'Subtotal'}, ${many(nV, cans ? 'can pack' : 'box')}`;
+  $('price').textContent = usd(nV ? nV * (cans ? p.price : D.sticks.price) : unit);
+  $('per').innerHTML = cans ? `${nV ? mine : `${p.name}, ${p.cans} cans`}<br>${nV ? `${usd(p.price)} per ${p.cans}-pack` : `${usd(p.price / p.cans)} per can`}` : nV ? `${mine}<br>${nV * D.sticks.perBox} sticks, ${perStick}` : `${set ? `${D.set.boxes} boxes, ` : 'Box of '}${sticks} sticks<br>${perStick}`;
   /* the formulation, beside the decision */
   $('facts').hidden = cans; if (!cans) {
     /* always one flavor's own numbers. The collection has no single panel, so it shows none */
