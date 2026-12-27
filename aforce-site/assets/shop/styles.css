@@ -219,7 +219,7 @@ footer{background:#F7F5F0;color:var(--ink);padding:clamp(56px,6.4vw,100px) var(-
 
 /* zoom on hover, or on tap for touch screens */
 .set>img{transition:opacity 0s .45s,transform .9s var(--ease),scale .45s var(--ease)}.set>img.on{transform-origin:var(--zx,50%) var(--zy,50%);transition:opacity .45s var(--ease),transform .9s var(--ease),scale .45s var(--ease)}
-.set{cursor:zoom-in}.set.zoom>img.on{scale:1.7}
+.set{cursor:zoom-in}.set.zoom>img.on{scale:2}
 .set .lut img{transition:transform .7s var(--ease),opacity .45s var(--ease),scale .4s var(--ease)}.set .lut img.near{scale:1.09}
 .iz{display:block;width:100%;overflow:hidden}.iz img,.vw img{transition:scale .5s var(--ease)}
 @media(hover:hover){.id:hover .iz img{scale:1.3}.vw:hover img{scale:1.28}}

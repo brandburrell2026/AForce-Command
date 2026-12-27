@@ -42,5 +42,6 @@ test("the competitor comparison is not published", () => {
 test("every image the page uses exists", () => {
   const used = new Set((shop + css + app).match(/\/assets\/shop\/img\/[\w-]+\.webp/g));
   for (const k of ["red", "blue", "green"]) for (const n of ["s", "c6", "c12", "stick", "can", "v-stick", "v-can"]) used.add(`/assets/shop/img/${n}-${k}.webp`);
+  for (const n of ["s-red", "s-blue", "s-green", "s-set", "c6-red", "c6-blue", "c6-green", "c12-red", "c12-blue", "c12-green"]) used.add(`/assets/shop/img/${n}@2x.webp`);
   for (const f of used) assert.ok(existsSync(join(root, f)), f);
 });

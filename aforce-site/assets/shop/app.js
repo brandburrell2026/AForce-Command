@@ -41,7 +41,8 @@ function show(src, alt) {
   i.complete && i.naturalWidth ? swap() : i.decode().then(swap, swap);
 }
 let wanted;
-function load(src) { const i = new Image(); i.src = src; i.alt = ''; shots[src] = i; $('set').append(i); return i; }
+/* the lighter file by default, the double-size one on sharp screens and whenever someone zooms */
+function load(src) { const i = new Image(); i.sizes = '(max-width:940px) 100vw, max(54vw,100vh)'; i.srcset = `${src} 1400w, ${src.replace('.webp', '@2x.webp')} 2800w`; i.src = src; i.alt = ''; shots[src] = i; $('set').append(i); return i; }
 /* once the page has settled, fetch the other flavors quietly */
 /* draw every photograph before it is scrolled to */
 for (const i of document.images) i.decode().catch(() => {});
@@ -261,7 +262,7 @@ addEventListener('scroll', bar, { passive: true }); bar();
    In the line-up, the pack under the pointer comes forward. */
 const ST = $('set');
 const aim = e => { const r = ST.getBoundingClientRect(); ST.style.setProperty('--zx', `${(e.clientX - r.left) / r.width * 100}%`); ST.style.setProperty('--zy', `${(e.clientY - r.top) / r.height * 100}%`); };
-const zoom = on => ST.classList.toggle('zoom', on);
+const zoom = on => { ST.classList.toggle('zoom', on); const i = on && ST.querySelector(':scope>img.on'); if (i && i.sizes !== '2800px') i.sizes = '2800px'; };
 const overUI = e => open3 || e.target.closest('button');
 let tap = null;
 ST.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; if (overUI(e)) { zoom(false); return; } aim(e); zoom(true); });
