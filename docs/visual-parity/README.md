@@ -157,6 +157,40 @@ Founder instruction, 2026-11-18: One Breath must look 100% like the demo.
 
 **Unchanged:** who is in a Circle, invitations, remove with confirmation, revoke, sharing a Moment, the membership disclosure (still shown), and the rule that no score, HydroState, rank or health data appears in a Circle.
 
+## 3f. Circles · block and report (SS-08, F-S6)
+
+Captured 2026-12-27. Left of each pair is the approved prototype; right is the real app component drawn in a browser at 390 × 844. **These are browser renders, not device screenshots.** The list images use the real `CircleMembersPanel` signed in as a made-up member, with the network answered by the capture page (two made-up people). Nothing here has been seen on a phone.
+
+| | |
+|---|---|
+| Block or report | ![](circles/block-report/1-block-or-report.png) |
+| Block, confirm | ![](circles/block-report/2-block-confirm.png) |
+| Blocked | ![](circles/block-report/3-blocked.png) |
+| Report | ![](circles/block-report/4-report.png) |
+| Report sent | ![](circles/block-report/5-report-sent.png) |
+
+App only (no prototype frame exists for these):
+
+| | |
+|---|---|
+| The list where the server says the feature is not installed (left) and where it is (right) | ![](circles/block-report/list-row-off-and-on.png) |
+| Opened from the list (left); the list after the block was confirmed (right) | ![](circles/block-report/opened-from-list-and-after-block.png) |
+| A reason chosen with words typed (left); a report the server refused (right) | ![](circles/block-report/report-chosen-and-refused.png) |
+
+| Element | Prototype | App | Match |
+|---|---|---|---|
+| Wording of all five screens | Yes | Same, except the line under "is blocked" | ◐ see below |
+| "Blocked" second line | "You can unblock anytime in You → Privacy and data." | "Annette can no longer invite you, and nothing is shared between you." | ✘ on purpose: that list does not exist until the next pull request, so the app does not point to it yet |
+| Type sizes, weights, card radius, row heights, button heights, spacing | Yes | Same measures | ✔ |
+| Distance from the top of the screen | 44pt | 60pt, to clear a real phone's status area and camera cut-out. Everything sits 16pt lower | ◐ platform |
+| Back arrow and row chevrons | Drawn icons | Text characters "‹" and "›" | ◐ |
+| Secondary text colour | `#C9C5BC` | `#AEAAA3` (`textSecondary`): the app has no token for the prototype's value | ◐ token |
+| Outline of the reasons, the text box and the outline buttons | `#3a3833` | `#292A2A` (`border`) | ◐ token |
+| A chosen reason | Warm-white outline with a faint warm wash | Warm-white outline on the raised surface colour | ◐ token |
+| "Submit report" before a reason is chosen | Dimmed | Dimmed, and cannot be pressed | ✔ |
+| Where "Block or report" sits | Third row of a card on a member screen, under "Pause sharing" and "Remove from Circle" | Under "Remove member" where a person's row opens in the list: the member screen and "Pause sharing" are not built | ◐ feature |
+| A line saying why something did not go through | Not in the prototype | Added in red above the button; the screen never says "blocked" or "sent" unless the server confirmed it | ✔ rule |
+
 ## 4. Parity checklist — remaining screens
 
 Reference captured means a real image of the prototype exists in this folder. "—" means not yet done.
