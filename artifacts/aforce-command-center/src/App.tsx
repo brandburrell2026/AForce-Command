@@ -7,6 +7,7 @@ import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
+import Intelligence from "@/pages/Intelligence";
 import Home from "@/pages/Home";
 import ExecutiveDashboard from "@/pages/ExecutiveDashboard";
 import ProductDashboard from "@/pages/ProductDashboard";
@@ -213,7 +214,7 @@ function ClerkProviderWithRoutes() {
               {() => <ProtectedRoute component={ReferralAttributionDashboard} />}
             </Route>
             <Route path="/ai">
-              {() => <ProtectedRoute component={PlaceholderDashboard} title="AI" />}
+              {() => <ProtectedRoute component={Intelligence} />}
             </Route>
             <Route path="/marketing">
               {() => <ProtectedRoute component={MarketingDashboard} />}

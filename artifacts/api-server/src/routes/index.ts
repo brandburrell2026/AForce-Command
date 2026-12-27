@@ -26,6 +26,7 @@ import earlyAccessRouter from "./earlyAccess";
 import adminDemandRouter from "./adminDemand";
 import adminDemandFromStateRouter from "./adminDemandFromState";
 import analyticsAdminRouter from "./analyticsAdmin";
+import intelligenceRouter from "./intelligence";
 import commandCenterAdminRouter from "./commandCenterAdmin";
 import adminMetricsRouter from "./adminMetrics";
 import skiniaAccessRouter from "./skiniaAccess";
@@ -221,6 +222,7 @@ router.use(adminDemandRouter);
 router.use(adminDemandFromStateRouter);
 router.use(analyticsAdminRouter);
 router.use(commandCenterAdminRouter);
+router.use(intelligenceRouter);
 router.use(adminMetricsRouter);
 // DR-015: read-only cohort entitlement check. No image route is mounted.
 router.use("/skinia", skiniaAccessRouter);
