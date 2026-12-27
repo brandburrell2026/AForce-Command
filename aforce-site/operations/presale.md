@@ -6,6 +6,9 @@ Status: **`notify`**. Visitors see prices, choose flavors and quantities, and jo
 
 - Product facts, prices and settings: `assets/shop/data.js`. That file is public, so keep internal notes out of it.
 - The competitor comparison in the design is not published. It needs legal approval first.
+- The ingredient list is not published. Add the complete current list from the manufacturer first.
+- Serving weights follow the supplier panel: 12 g, and 13 g for Soursop Edge. Pack artwork needs to match before opening.
+- The terrace photo carries an AI disclosure. Keep it with the photo.
 - The proposed pre-order terms are not shown while the state is `notify`. Confirm the cancellation policy before opening.
 
 ## Before opening
