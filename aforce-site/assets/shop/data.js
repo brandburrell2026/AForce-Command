@@ -40,6 +40,8 @@ window.AFORCE = {
   rtd: { approved: false, panel: null },
   /* Read from each Nutrition Facts label. Recheck before launch and every quarter. null = no amount stated.
      ns = "not a significant source of" on the label. Neither means zero. */
+  /* false = ingredients only. Set true once the final AFORCE label is verified and the claims are reviewed. */
+  compareAmounts: false,
   rivalsRead: 'December 27, 2026',
   rivals: [
     { id: 'gt', brand: 'Gatorade', name: 'Gatorade Thirst Quencher Lemon Lime', serving: 'one 35 g packet', K: 70, Mg: null, Ca: 'ns', fiber: 'ns', added: 32, sugars: 32, Na: 230, water: '16 fl oz', url: 'https://www.pepsicoproductfacts.com/Home/Product?gtin=00052000047004',
