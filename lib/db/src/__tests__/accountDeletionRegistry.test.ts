@@ -105,7 +105,7 @@ describe("account deletion registry: the founder decisions", () => {
 
   it("every Circle table removes the member from both sides", () => {
     const circle = entries.filter(([t]) => t.startsWith("aforce_circle_"));
-    expect(circle.length).toBe(7);
+    expect(circle.length).toBe(9);
     for (const [table, e] of circle) {
       expect(e.keys.every((k) => k.action !== "retain"), table).toBe(true);
     }
@@ -142,6 +142,10 @@ describe("account deletion registry: the founder decisions", () => {
       "aforce_athlete_sessions.entered_by_user_id",
       "aforce_athlete_soap_notes.author_user_id",
       "aforce_athlete_soap_notes.subject_user_id",
+      // Circle reports (SS-08): kept without the reporter when the reporter
+      // leaves; removed when the reported member leaves.
+      "aforce_circle_reports.reported_user_id",
+      "aforce_circle_reports.reporter_user_id",
       "aforce_medical_access_log.actor_user_id",
       "aforce_medical_access_log.subject_user_id",
       "aforce_rtp_progressions.started_by_user_id",

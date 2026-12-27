@@ -1,5 +1,6 @@
 import { lockCirclePair, clearCirclePairSharing } from "./circleSharing";
 import { revokePairMomentShares } from "./circleMoments";
+import { blockBetween } from "./circleBlocks";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq, isNull, gt, ne, or, desc, sql } from "drizzle-orm";
 import {
@@ -155,6 +156,14 @@ export async function acceptInvitation(
       );
     }
     await lockCirclePair(tx, userId, invite.ownerUserId);
+    // A block in either direction stops a new connection (SS-08). Throwing
+    // rolls the invitation back to unused. The blocked person gets the same
+    // answer as for a code that does not exist, so the block is not revealed;
+    // the person who blocked is told, because it is their own choice to undo.
+    const block = await blockBetween(tx, userId, invite.ownerUserId);
+    if (block === "mine") throw new CircleMembershipError("member_blocked", 409);
+    if (block === "theirs")
+      throw new CircleMembershipError("invitation_unavailable", 404);
     await clearCirclePairSharing(tx, userId, invite.ownerUserId);
     // A new consent to connect never revives historical health sharing.
     await tx
@@ -209,23 +218,30 @@ export async function acceptInvitation(
     return member;
   });
 }
+type RemovalTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+/**
+ * Ends the connection between two members, for both of them: sharing,
+ * shared Moments, both membership rows and both statuses. Caller holds the
+ * pair lock. Removing and blocking both end a connection through here.
+ */
+export async function removeCirclePair(
+  tx: RemovalTransaction,
+  userId: string,
+  memberUserId: string,
+) {
+  await clearCirclePairSharing(tx, userId, memberUserId);
+  await revokePairMomentShares(tx, userId, memberUserId);
+  const pair = (table: typeof members | typeof statuses) =>
+    or(
+      and(eq(table.ownerUserId, userId), eq(table.memberUserId, memberUserId)),
+      and(eq(table.ownerUserId, memberUserId), eq(table.memberUserId, userId)),
+    );
+  await tx.delete(members).where(pair(members));
+  await tx.delete(statuses).where(pair(statuses));
+}
 export async function removeMembership(userId: string, memberUserId: string) {
   await db.transaction(async (tx) => {
     await lockCirclePair(tx, userId, memberUserId);
-    await clearCirclePairSharing(tx, userId, memberUserId);
-    await revokePairMomentShares(tx, userId, memberUserId);
-    const pair = (table: typeof members | typeof statuses) =>
-      or(
-        and(
-          eq(table.ownerUserId, userId),
-          eq(table.memberUserId, memberUserId),
-        ),
-        and(
-          eq(table.ownerUserId, memberUserId),
-          eq(table.memberUserId, userId),
-        ),
-      );
-    await tx.delete(members).where(pair(members));
-    await tx.delete(statuses).where(pair(statuses));
+    await removeCirclePair(tx, userId, memberUserId);
   });
 }

@@ -183,6 +183,15 @@ export const ACCOUNT_EXPORT_REGISTRY: Readonly<Record<string, ExportTableEntry>>
   aforce_circle_invitations: by("Circle invitations you sent", "owner_user_id", ["code_hash"]),
   aforce_circle_sharing_grants: by("What you chose to share with your Circle", "source_user_id"),
   aforce_circle_moment_shares: by("Moments you shared with your Circle", "source_user_id"),
+  // Circle safety (SS-08). The member's own actions, without the other
+  // member's name or what the other member had shared.
+  aforce_circle_blocks: by("People you blocked in Circles", "blocker_user_id", ["blocked_name"]),
+  aforce_circle_reports: by("Reports you sent to AFORCE", "reporter_user_id", [
+    "reported_name",
+    "shared_moments",
+    "request_key",
+    "reviewed_at",
+  ]),
 
   // ── Trainer / athlete programme records ──────────────────────────────────
   aforce_programs: leftOut("Programme names", "no_member_data"),

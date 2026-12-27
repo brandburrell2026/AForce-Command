@@ -12,6 +12,7 @@
  *   POST   /challenges/:id/accept         → accept a challenge
  *   GET    /notifications                 → all notifications, newest first
  *   POST   /notifications/:id/read        → mark notification read
+ *   (block, unblock and report: see ./circleSafety)
  *
  * All rows are scoped to `owner_user_id = req.userId`.
  *
@@ -30,6 +31,7 @@
 
 import circleSharingRouter from "./circleSharing";
 import circleMomentsRouter from "./circleMoments";
+import circleSafetyRouter from "./circleSafety";
 import { rateLimit } from "express-rate-limit";
 import {
   createInvitation,
@@ -60,6 +62,8 @@ const router: IRouter = Router();
 router.use(requireAuth);
 router.use(circleSharingRouter);
 router.use(circleMomentsRouter);
+// Block, unblock and report (SS-08). Answers 503 until its tables are installed.
+router.use(circleSafetyRouter);
 
 function resolveUserId(req: Request): string {
   return req.userId ?? DEFAULT_USER_ID;

@@ -11,6 +11,7 @@ import { pool } from "@workspace/db";
 import { flagSources, snapshot as flagSnapshot } from "../config/featureFlags";
 import { requireFounder } from "../middlewares/requireFounder";
 import { setGauge, snapshot } from "../observability/metrics";
+import { countReportsWaiting } from "../lib/circleSafety";
 
 const router: IRouter = Router();
 
@@ -34,10 +35,35 @@ function samplePool(): { total: number; idle: number; waiting: number } {
   return stats;
 }
 
-router.get("/admin/metrics", requireFounder, (_req, res) => {
+const CIRCLE_REPORTS_COUNT_WAIT_MS = 1_500;
+
+/**
+ * Circle reports nobody has read yet (SS-08). A count only: the reports
+ * themselves are read at `/admin/circle-reports`. `null` means the count
+ * could not be read: the table is not installed, the database is down, or
+ * it took too long. None of those may take the rest of this snapshot along.
+ */
+async function circleReportsWaiting(): Promise<number | null> {
+  // This snapshot is read during incidents, when the database may be the
+  // thing that is slow. The count gets a short wait and then gives up.
+  let timer: NodeJS.Timeout | undefined;
+  const giveUp = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), CIRCLE_REPORTS_COUNT_WAIT_MS);
+  });
+  try {
+    return await Promise.race([countReportsWaiting(), giveUp]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+router.get("/admin/metrics", requireFounder, async (_req, res) => {
   samplePool();
   res.json({
     generatedAt: new Date().toISOString(),
+    circleReports: { waiting: await circleReportsWaiting() },
     // WHICH FLAGS ARE ON, AND WHY. Without this, the only way to learn
     // whether a kill switch actually took effect was to probe a route and
     // infer it from a 404. `sources` distinguishes a value someone set from
