@@ -98,6 +98,33 @@ function statementFor(
     : sql`update ${table} set ${column} = null where ${where}`;
 }
 
+/**
+ * The account email, for `email`-matched keys, and whether it is this
+ * member's alone.
+ *
+ * `aforce_users.email` is not unique. It is written once, from the verified
+ * sign-in email, and never updated, so a member who later changes their
+ * sign-in email leaves the old address on their row while another account
+ * can verify and store the same address. An email match would then select
+ * the OTHER account's rows. When any other account row holds the same email
+ * (compared without case), `shared` is true and `email` is null: the caller
+ * must not match by email at all, and must say that it did not.
+ */
+export async function readExclusiveAccountEmail(
+  dbx: Pick<NodePgDatabase<Record<string, unknown>>, "execute">,
+  userId: string,
+): Promise<{ email: string | null; shared: boolean }> {
+  const account = sql.identifier(ACCOUNT_TABLE);
+  const found = (await dbx.execute(sql`select email from ${account} where id = ${userId}`)) as Rows;
+  const value = found.rows?.[0]?.["email"];
+  const email = typeof value === "string" && value.trim() !== "" ? value : null;
+  if (email === null) return { email: null, shared: false };
+  const others = (await dbx.execute(
+    sql`select 1 as other from ${account} where lower(email) = lower(${email}) and id <> ${userId} limit 1`,
+  )) as Rows;
+  return (others.rows?.length ?? 0) > 0 ? { email: null, shared: true } : { email, shared: false };
+}
+
 export interface AccountDeletionResult {
   /** Rows deleted, per table. Tables with nothing to delete are omitted. */
   readonly purged: Readonly<Record<string, number>>;
@@ -106,9 +133,11 @@ export interface AccountDeletionResult {
   /** Registry tables that do not exist in this database. */
   readonly skippedTables: readonly string[];
   /**
-   * Tables whose rows are matched by a caller-supplied value that was not
-   * supplied. Nothing was deleted from them. Never empty by silence: a
-   * caller that forgets to pass the values sees the table named here.
+   * Tables whose rows could not be matched to this member alone, so nothing
+   * was deleted from them: a caller-supplied value that was not supplied, or
+   * an email match while another account holds the same email (see
+   * `readExclusiveAccountEmail`). Never empty by silence: the table is named
+   * here and the rows wait for a person to resolve them.
    */
   readonly unresolvedTables: readonly string[];
   /** False when no account row existed (already deleted, or never created). */
@@ -155,12 +184,9 @@ export async function executeAccountDeletion(
   const plan = buildAccountDeletionPlan(registry);
 
   let email: string | null = null;
+  let emailShared = false;
   if (present.has(ACCOUNT_TABLE) && plan.some((s) => s.match === "email")) {
-    const found = (await dbx.execute(
-      sql`select email from ${sql.identifier(ACCOUNT_TABLE)} where id = ${userId}`,
-    )) as Rows;
-    const value = found.rows?.[0]?.["email"];
-    email = typeof value === "string" && value.trim() !== "" ? value : null;
+    ({ email, shared: emailShared } = await readExclusiveAccountEmail(dbx, userId));
   }
 
   const purged: Record<string, number> = {};
@@ -171,6 +197,11 @@ export async function executeAccountDeletion(
   for (const step of plan) {
     if (!present.has(step.table) || (step.via && !present.has(step.via.table))) {
       skipped.add(step.table);
+      continue;
+    }
+    if (step.match === "email" && emailShared) {
+      // Another account holds the same email: these rows may be theirs.
+      unresolved.add(step.table);
       continue;
     }
     let derived: readonly string[] | null = null;
