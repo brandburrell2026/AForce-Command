@@ -43,16 +43,12 @@ vi.mock("@/services/travel/intelligenceNotifications", () => ({
   travelDeviceId: async () => "phone",
   travelOwnerHash: async (owner: string) => `hash-${owner}`,
 }));
-// Stand-ins for the digests: an alert is "for" a member when its binding names
-// them, and points at a leg when its ref names that trip and leg. The real
-// digest rules are tested in services/travel/__tests__/alertBinding.test.ts.
+// A stand-in for the digest: an alert is "for" a member when its binding
+// names them. The real digest rule is tested in
+// services/travel/__tests__/alertBinding.test.ts.
 vi.mock("@/services/travel/alertBindingRuntime", () => ({
   isTravelAlertForMember: async (d: any, owner: string | null) =>
-    d?.v === 3 && d.binding === `binding-${owner}`,
-  travelAlertPointsAtLeg: async (
-    d: any,
-    legs: Array<{ tripId: string; legId: string }>,
-  ) => legs.some((l) => d?.ref === `ref-${l.tripId}-${l.legId}`),
+    d?.v === 4 && d.binding === `binding-${owner}`,
 }));
 vi.mock("@/services/travel/intelligenceReminders", () => ({
   reconcileIntelligenceReminders: m.reconcile,
@@ -90,16 +86,10 @@ afterEach(async () => {
 const tap = (data: Record<string, unknown>) => ({
   notification: { request: { content: { data } } },
 });
-// Beta Sprint 004 (G5): a flight-change alert no longer carries a member
-// digest, a trip id or a leg id.
-const response = (member: string, leg = "leg") =>
-  tap({
-    kind: "travel.status.v2",
-    v: 3,
-    binding: `binding-${member}`,
-    ref: `ref-trip-${leg}`,
-    eventId: "event",
-  });
+// Beta Sprint 004/005 (G5): a flight-change alert carries no member digest,
+// no trip or leg, and no id of its own.
+const response = (member: string) =>
+  tap({ kind: "travel.status.v2", v: 4, binding: `binding-${member}` });
 it("opens only a current owner’s active trip and retires the previous listener/device on account switch", async () => {
   await act(async () => root.render(<TravelIntelligenceLifecycle enabled />));
   await vi.waitFor(() => expect(m.listener).toBeTypeOf("function"));
@@ -118,7 +108,7 @@ it("opens only a current owner’s active trip and retires the previous listener
   await old(response("A"));
   expect(m.push).not.toHaveBeenCalled();
 });
-it("does not open an alert in the old format, or one for a leg the member no longer has", async () => {
+it("does not open an alert in an older format, or one when the member has no trip left", async () => {
   await act(async () => root.render(<TravelIntelligenceLifecycle enabled />));
   await vi.waitFor(() => expect(m.listener).toBeTypeOf("function"));
   // What the server sent before this change: a digest of the member id.
@@ -130,7 +120,18 @@ it("does not open an alert in the old format, or one for a leg the member no lon
       legId: "leg",
     }),
   );
-  await m.listener!(response("A", "another-leg"));
+  // The unreleased version 3, which also carried a flight digest and an id.
+  await m.listener!(
+    tap({
+      kind: "travel.status.v2",
+      v: 3,
+      binding: "binding-A",
+      ref: "ref-trip-leg",
+      eventId: "event",
+    }),
+  );
+  m.refetch.mockResolvedValue({ data: { trips: [] } });
+  await m.listener!(response("A"));
   expect(m.push).not.toHaveBeenCalled();
 });
 it("still opens a preparation reminder scheduled on this phone for the member signed in", async () => {
@@ -158,6 +159,8 @@ it("does not route a finished or removed journey from a stale notification", asy
   });
   await act(async () => root.render(<TravelIntelligenceLifecycle enabled />));
   await vi.waitFor(() => expect(m.listener).toBeTypeOf("function"));
-  await m.listener!(response("hash-A"));
+  // Addressed to the member signed in, so only the finished trip stops it.
+  await m.listener!(response("A"));
+  await vi.waitFor(() => expect(m.refetch).toHaveBeenCalled());
   expect(m.push).not.toHaveBeenCalled();
 });

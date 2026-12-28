@@ -9,15 +9,15 @@
  */
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { travelAlertBindingInput, travelAlertRefInput } from '@workspace/api-zod';
+import { travelAlertBindingInput } from '@workspace/api-zod';
 import {
   REGISTRATION_SETTLE_MS,
   RELEASE_RETRY_MS,
   TRAVEL_ALERT_BINDING_KEY,
   TRAVEL_DEVICE_ID_KEY,
+  TravelAlertsRefused,
   createTravelAlertBinding,
   travelAlertIsForMember,
-  travelAlertMatchesLeg,
 } from '../alertBinding';
 
 const sha = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -84,7 +84,11 @@ function world() {
     w.server.set(sha(token), { binding: bindingOf(member), on: true });
   const sending = (token: string) => w.server.get(sha(token))?.on;
   const record = () => w.stored.get(TRAVEL_ALERT_BINDING_KEY) ?? null;
-  return { w, deps, open, serverRegisters, sending, record };
+  const entries = () =>
+    (record() ? JSON.parse(record()!).bindings : []) as Array<{ binding: string; releasing: boolean; settled?: boolean }>;
+  /** Registrations still active or owed a release. A settled one is owed nothing. */
+  const owed = () => entries().filter((b) => !b.settled);
+  return { w, deps, open, serverRegisters, sending, record, entries, owed };
 }
 
 /** A registers and the request lands, some time ago. */
@@ -107,7 +111,11 @@ describe('a member leaves: their flight-change alerts stop reaching this phone',
     expect(t.w.osRegistered).toBe(false);
     expect(t.sending(TOKEN), 'the server no longer sends').toBe(false);
     expect(report).toEqual({ osUnregistered: true, pending: 0, unreadable: false, retryInMs: null });
-    expect(t.record(), 'nothing is left on the phone').toBe(null);
+    expect(t.owed(), 'nothing is owed').toEqual([]);
+    expect(t.entries(), 'kept, settled, so the next member can name it').toMatchObject([
+      { binding: bindingOf(MEMBER_A), releasing: false, settled: true },
+    ]);
+    expect(t.entries()[0]).not.toHaveProperty('lastSendAt');
     // MUTATION: drop the `unregisterPush` call → osRegistered stays true.
   });
 
@@ -133,7 +141,7 @@ describe('a member leaves: their flight-change alerts stop reaching this phone',
     t.w.clock += RELEASE_RETRY_MS;
     expect((await later.flush()).pending).toBe(0);
     expect(t.sending(TOKEN)).toBe(false);
-    expect(t.record()).toBe(null);
+    expect(t.owed()).toEqual([]);
     // MUTATION: delete the record when the send fails → `later.flush()` has
     // nothing to send and the server keeps sending.
   });
@@ -230,7 +238,7 @@ describe('a registration that is still on its way when the member leaves', () =>
     t.w.clock += 1;
     expect((await app.flush()).pending).toBe(0);
     expect(t.sending(TOKEN), 'the late registration is switched off').toBe(false);
-    expect(t.record()).toBe(null);
+    expect(t.owed()).toEqual([]);
     // MUTATION: treat the first acknowledgement as final → the record is
     // deleted, the late registration stays on, and A's alerts reach B.
   });
@@ -269,7 +277,7 @@ describe('the next member on the same phone', () => {
     expect((await app.flush()).pending).toBe(0);
     expect(t.w.sent.at(-1), 'A’s release was still sent').toMatchObject({ binding: bindingOf(MEMBER_A) });
     expect(t.sending(TOKEN), 'B still receives B’s alerts').toBe(true);
-    expect(JSON.parse(t.record()!).bindings, 'B’s registration is still on record').toHaveLength(1);
+    expect(t.owed(), 'B’s registration is still active').toMatchObject([{ binding: bindingOf(MEMBER_B), releasing: false }]);
     // MUTATION: send the release without the binding, or have the server
     // ignore it → B's alerts stop.
   });
@@ -283,7 +291,7 @@ describe('the next member on the same phone', () => {
     t.w.clock += 10 * MINUTE;
     await app.releaseForDeparture();
     expect(t.sending(TOKEN)).toBe(false);
-    expect(t.record()).toBe(null);
+    expect(t.owed()).toEqual([]);
   });
 
   it('a queued release for a different token is still sent after B registers', async () => {
@@ -292,6 +300,7 @@ describe('the next member on the same phone', () => {
     t.w.online = false;
     await app.releaseForDeparture();
     t.w.online = true;
+    t.w.clock += REGISTRATION_SETTLE_MS;
     await app.begin(MEMBER_B, DEVICE, OTHER_TOKEN);
     t.serverRegisters(OTHER_TOKEN, MEMBER_B);
     t.w.clock += RELEASE_RETRY_MS;
@@ -303,8 +312,20 @@ describe('the next member on the same phone', () => {
   it('a member who turns alerts off themselves leaves nothing to release', async () => {
     const t = world();
     const app = await memberHasAlertsOn(t);
-    await app.disabled(DEVICE);
-    expect(t.record()).toBe(null);
+    await app.disabled(MEMBER_A, DEVICE);
+    expect(t.owed()).toEqual([]);
+    const report = await app.releaseForDeparture();
+    expect(t.w.sent, 'a settled registration is not released again').toEqual([]);
+    expect(report.pending).toBe(0);
+  });
+
+  it('one member turning alerts off does not settle another member’s registration', async () => {
+    const t = world();
+    const app = await memberHasAlertsOn(t);
+    await app.disabled(MEMBER_B, DEVICE);
+    expect(t.owed()).toMatchObject([{ binding: bindingOf(MEMBER_A), releasing: false }]);
+    // MUTATION: settle by device id alone, as before → A's registration is
+    // never released when A leaves.
   });
 });
 
@@ -324,6 +345,16 @@ describe('what leaves the phone and what stays on it', () => {
     await t.open().begin(MEMBER_A, DEVICE, TOKEN);
     const raw = t.record()!;
     expect(Object.keys(JSON.parse(raw).bindings[0]).sort()).toEqual(['attemptAt', 'binding', 'deviceId', 'proof', 'releasing']);
+    await t.open().disabled(MEMBER_A, DEVICE);
+    expect(Object.keys(JSON.parse(t.record()!).bindings[0]).sort(), 'settled').toEqual([
+      'attemptAt',
+      'binding',
+      'deviceId',
+      'proof',
+      'releasing',
+      'settled',
+    ]);
+    expect(t.record()).not.toMatch(/user_|owner|member/i);
     expect(raw).not.toContain(TOKEN);
     expect(raw).not.toMatch(/user_|owner|member/i);
     expect(raw, 'not a bare digest of the member id either').not.toContain(sha(MEMBER_A));
@@ -342,10 +373,8 @@ describe('an alert that arrives anyway is shown only to the member it is for', (
   });
   const alertFor = (member: string, deviceId = DEVICE) => ({
     kind: 'travel.status.v2',
-    v: 3,
+    v: 4,
     binding: sha(travelAlertBindingInput(member, deviceId)),
-    ref: sha(travelAlertRefInput(deviceId, 'trip-1', 'leg-1')),
-    eventId: 'event-1',
   });
 
   it('A’s alert: yes for A, no for B, no with nobody signed in', async () => {
@@ -362,18 +391,120 @@ describe('an alert that arrives anyway is shown only to the member it is for', (
     const legacy = { kind: 'travel.status.v2', ownerHash: sha('user_A'), tripId: 'trip-1', legId: 'leg-1' };
     expect(await travelAlertIsForMember(legacy, 'user_A', reader(DEVICE))).toBe(false);
     expect(await travelAlertIsForMember({ ...data, v: 2 }, 'user_A', reader(DEVICE))).toBe(false);
+    // The unreleased version 3, which also carried a flight digest and an id.
+    const v3 = { ...data, v: 3, ref: 'f'.repeat(64), eventId: 'event-1' };
+    expect(await travelAlertIsForMember(v3, 'user_A', reader(DEVICE))).toBe(false);
     expect(await travelAlertIsForMember({ ...data, binding: 7 }, 'user_A', reader(DEVICE))).toBe(false);
     expect(await travelAlertIsForMember(null, 'user_A', reader(DEVICE))).toBe(false);
     expect(await travelAlertIsForMember(data, 'user_A', reader(null)), 'this phone never registered').toBe(false);
     expect(await travelAlertIsForMember(data, 'user_A', reader(DEVICE, true)), 'storage failed').toBe(false);
     expect(await travelAlertIsForMember(alertFor('user_A', 'another-phone'), 'user_A', reader(DEVICE))).toBe(false);
   });
+});
 
-  it('it opens only for a leg the member still has', async () => {
-    const data = alertFor('user_A');
-    expect(await travelAlertMatchesLeg(data, [{ tripId: 'trip-1', legId: 'leg-1' }], reader(DEVICE))).toBe(true);
-    expect(await travelAlertMatchesLeg(data, [{ tripId: 'trip-1', legId: 'leg-2' }], reader(DEVICE))).toBe(false);
-    expect(await travelAlertMatchesLeg(data, [], reader(DEVICE))).toBe(false);
-    expect(await travelAlertMatchesLeg({ ...data, ref: undefined }, [{ tripId: 'trip-1', legId: 'leg-1' }], reader(DEVICE))).toBe(false);
+describe('Beta Sprint 005: a request to turn alerts on that arrives late', () => {
+  it('the request names every other registration this phone knows, and nothing it does not', async () => {
+    const t = world();
+    const app = t.open();
+    const first = await app.begin(MEMBER_A, DEVICE, TOKEN);
+    expect(first).toEqual({ proof: sha(TOKEN), replaces: [] });
+
+    t.serverRegisters(TOKEN);
+    t.w.clock += 10 * MINUTE;
+    await app.releaseForDeparture();
+    const second = await app.begin(MEMBER_B, DEVICE, TOKEN);
+    expect(second.replaces, 'A, switched off but still holding the token on the server').toEqual([bindingOf(MEMBER_A)]);
+
+    t.w.clock += 10 * MINUTE;
+    const again = await app.begin(MEMBER_B, DEVICE, TOKEN);
+    expect(again.replaces, 'never the member’s own').toEqual([bindingOf(MEMBER_A)]);
+    // MUTATION: build `replaces` from the record after a later member has
+    // been added → a delayed request can name whoever registered after it.
+  });
+
+  it('a registration still owed a release is named too', async () => {
+    const t = world();
+    const app = await memberHasAlertsOn(t);
+    t.w.online = false;
+    await app.releaseForDeparture();
+    const { replaces } = await app.begin(MEMBER_B, DEVICE, TOKEN);
+    expect(replaces).toEqual([bindingOf(MEMBER_A)]);
+    expect(t.entries().find((b) => b.binding === bindingOf(MEMBER_A))?.releasing, 'and is still owed').toBe(true);
+  });
+
+  it('it refuses to start while another member’s request may still be on its way, and records nothing', async () => {
+    const t = world();
+    const app = t.open();
+    await app.begin(MEMBER_A, DEVICE, TOKEN); // sent, not yet arrived
+    await app.releaseForDeparture(); // A leaves
+    const before = t.record();
+
+    t.w.clock += REGISTRATION_SETTLE_MS - 1;
+    await expect(app.begin(MEMBER_B, DEVICE, TOKEN)).rejects.toBeInstanceOf(TravelAlertsRefused);
+    expect(t.record(), 'B was not recorded').toBe(before);
+
+    t.w.clock += 1;
+    await expect(app.begin(MEMBER_B, DEVICE, TOKEN)).resolves.toMatchObject({ replaces: [bindingOf(MEMBER_A)] });
+    // MUTATION: remove the wait → B registers inside the window; A's request,
+    // which named B from an earlier session, lands afterwards and replaces B.
+  });
+
+  it('a clock that has been moved back is not taken as proof the window has passed', async () => {
+    const t = world();
+    const app = t.open();
+    await app.begin(MEMBER_A, DEVICE, TOKEN);
+    t.w.clock -= 60_000;
+    await expect(app.begin(MEMBER_B, DEVICE, TOKEN)).rejects.toBeInstanceOf(TravelAlertsRefused);
+  });
+
+  it('the same member is never made to wait for their own request', async () => {
+    const t = world();
+    const app = t.open();
+    await app.begin(MEMBER_A, DEVICE, TOKEN);
+    await expect(app.begin(MEMBER_A, DEVICE, TOKEN)).resolves.toMatchObject({ replaces: [] });
+    expect(t.entries()).toHaveLength(1);
+  });
+
+  it('settled entries make room first; one still owed a release is never dropped for them', async () => {
+    const t = world();
+    const app = await memberHasAlertsOn(t);
+    t.w.online = false;
+    await app.releaseForDeparture(); // A is owed a release and cannot be reached
+    for (let i = 0; i < 8; i += 1) {
+      const member = `user_${i}`;
+      await app.begin(member, DEVICE, TOKEN);
+      await app.disabled(member, DEVICE);
+      t.w.clock += 10 * MINUTE;
+    }
+    expect(t.entries().length).toBeLessThanOrEqual(6);
+    expect(t.entries().find((b) => b.binding === bindingOf(MEMBER_A))?.releasing).toBe(true);
+    // MUTATION: keep the newest six regardless → A's release is lost and the
+    // server is never told.
+  });
+
+  it('a record written before this change is still read', async () => {
+    const t = world();
+    t.w.stored.set(
+      TRAVEL_ALERT_BINDING_KEY,
+      JSON.stringify({
+        v: 1,
+        bindings: [{ deviceId: DEVICE, proof: sha(TOKEN), binding: bindingOf(MEMBER_A), attemptAt: 1, releasing: true, lastSendAt: 2 }],
+      }),
+    );
+    t.serverRegisters(TOKEN);
+    expect((await t.open().flush()).pending).toBe(0);
+    expect(t.sending(TOKEN)).toBe(false);
+  });
+
+  it('a record that says settled and owed at once is damaged, not trusted', async () => {
+    const t = world();
+    t.w.stored.set(
+      TRAVEL_ALERT_BINDING_KEY,
+      JSON.stringify({
+        v: 1,
+        bindings: [{ deviceId: DEVICE, proof: sha(TOKEN), binding: bindingOf(MEMBER_A), attemptAt: 1, releasing: true, settled: true }],
+      }),
+    );
+    expect((await t.open().releaseForDeparture()).unreadable).toBe(true);
   });
 });

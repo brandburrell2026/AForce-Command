@@ -7,11 +7,13 @@ import {
   travelDeviceSchema,
   travelDeviceReleaseSchema,
   travelLinkCodeSchema,
+  TRAVEL_ALERTS_HELD_CODE,
 } from "@workspace/api-zod";
 import { requireRealAuth } from "../middlewares/requireRealAuth";
 import {
   defaultTravelRepository,
   TravelConflict,
+  TravelAlertsHeld,
   type TravelAccount,
   type TravelRepository,
 } from "../lib/travel/repository";
@@ -160,6 +162,14 @@ export function buildTravelIntelligenceRouter(
             .json({ error: error.message, current: error.current });
           return;
         }
+        if (error instanceof TravelAlertsHeld) {
+          // Nothing was changed. The code lets the phone tell this apart
+          // from a sync conflict, which also answers 409.
+          res
+            .status(409)
+            .json({ error: error.message, code: TRAVEL_ALERTS_HELD_CODE });
+          return;
+        }
         res.status(error instanceof z.ZodError ? 400 : 503).json({
           error:
             error instanceof z.ZodError
@@ -269,6 +279,7 @@ export function buildTravelIntelligenceRouter(
         ),
         travelDigest(p.token),
         p.enabled,
+        p.replaces ?? [],
       );
       return { enabled: p.enabled };
     }),

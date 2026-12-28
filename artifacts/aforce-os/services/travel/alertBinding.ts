@@ -19,6 +19,12 @@
  *      the phone and is retried until the server acknowledges it.
  *   3. It decides whether an alert that did arrive is for the member who is
  *      signed in. Anything it cannot verify is not shown and not opened.
+ *   4. (Beta Sprint 005) It tells the server which registrations this phone
+ *      already knew about when a member turns alerts on, and it refuses to
+ *      start while another member's request may still be on its way. Together
+ *      these stop a request that arrives late from replacing the member who
+ *      is using the phone now. For that, a registration that has been
+ *      switched off stays on the record, marked as settled.
  *
  * The record names no member. It holds a device id and digests, and
  * says nothing about who owns any stored data. It is never used to read,
@@ -27,12 +33,7 @@
  * This file imports nothing from Expo or React Native, so the rules can be
  * tested as they are. `alertBindingRuntime.ts` supplies the real phone.
  */
-import {
-  TRAVEL_ALERT_KIND,
-  TRAVEL_ALERT_VERSION,
-  travelAlertBindingInput,
-  travelAlertRefInput,
-} from '@workspace/api-zod';
+import { TRAVEL_ALERT_KIND, TRAVEL_ALERT_VERSION, travelAlertBindingInput } from '@workspace/api-zod';
 
 export const TRAVEL_ALERT_BINDING_KEY = 'aforce.travel.alertBinding.v1';
 /** The one-per-phone Travel device id (`intelligenceNotifications.ts`). */
@@ -52,8 +53,25 @@ export const TRAVEL_DEVICE_ID_KEY = 'aforce.travel.device.v2';
 export const REGISTRATION_SETTLE_MS = 120_000;
 /** The shortest gap between two unforced attempts for the same record. */
 export const RELEASE_RETRY_MS = 600_000;
-/** A phone has one push token at a time; this only bounds a damaged record. */
+/**
+ * A phone has one push token at a time and the server keeps one registration
+ * per token, so only the most recent few can matter. Settled entries are
+ * dropped first; one still owed a release is dropped only for another.
+ */
 const MAX_RECORDS = 6;
+
+/**
+ * Alerts were not turned on, on purpose: either another member's request may
+ * still be on its way from this phone, or the server found the phone's push
+ * token registered to someone this phone could not name. Nothing was
+ * registered. The caller takes the phone off remote notifications again.
+ */
+export class TravelAlertsRefused extends Error {
+  constructor(message = 'Flight-change alerts could not be turned on for this device.') {
+    super(message);
+    this.name = 'TravelAlertsRefused';
+  }
+}
 
 const HEX_64 = /^[a-f0-9]{64}$/;
 const ID = /^[a-zA-Z0-9_-]{1,80}$/;
@@ -74,6 +92,19 @@ export interface AlertBinding {
   readonly releasing: boolean;
   /** When a release was last sent. */
   readonly lastSendAt?: number;
+  /**
+   * Nothing is owed: the server acknowledged the release for good, or the
+   * member turned alerts off and the server confirmed it. Kept so that the
+   * next member to turn alerts on can name this registration to the server.
+   */
+  readonly settled?: boolean;
+}
+
+/** What `begin` hands back for the registration request. */
+export interface AlertRegistrationTicket {
+  readonly proof: string;
+  /** The other registrations on this phone's record when the request was written. */
+  readonly replaces: readonly string[];
 }
 
 export interface AlertBindingDeps {
@@ -118,7 +149,9 @@ function parse(raw: string | null): AlertBinding[] {
       typeof b.binding !== 'string' ||
       !HEX_64.test(b.binding) ||
       typeof b.attemptAt !== 'number' ||
-      typeof b.releasing !== 'boolean'
+      typeof b.releasing !== 'boolean' ||
+      (b.settled !== undefined && typeof b.settled !== 'boolean') ||
+      (b.settled === true && b.releasing)
     ) {
       throw new Error('unreadable');
     }
@@ -129,6 +162,7 @@ function parse(raw: string | null): AlertBinding[] {
       attemptAt: b.attemptAt,
       releasing: b.releasing,
       ...(typeof b.lastSendAt === 'number' ? { lastSendAt: b.lastSendAt } : {}),
+      ...(b.settled === true ? { settled: true } : {}),
     };
   });
 }
@@ -161,6 +195,23 @@ export function createTravelAlertBinding(deps: AlertBindingDeps) {
   };
 
   const wire = (b: AlertBinding) => ({ deviceId: b.deviceId, proof: b.proof, binding: b.binding });
+  const settle = (b: AlertBinding): AlertBinding => ({
+    deviceId: b.deviceId,
+    proof: b.proof,
+    binding: b.binding,
+    attemptAt: b.attemptAt,
+    releasing: false,
+    settled: true,
+  });
+  /** Keeps the newest, giving up settled entries before ones still owed a release. */
+  const bounded = (bindings: readonly AlertBinding[]): AlertBinding[] => {
+    const kept = [...bindings];
+    while (kept.length > MAX_RECORDS) {
+      const settled = kept.findIndex((b) => b.settled);
+      kept.splice(settled >= 0 ? settled : 0, 1);
+    }
+    return kept;
+  };
 
   async function send(force: boolean): Promise<{ pending: number; retryInMs: number | null }> {
     const bindings = await load();
@@ -183,7 +234,10 @@ export function createTravelAlertBinding(deps: AlertBindingDeps) {
       }
       // Final only when it was sent after the settle window: nothing this
       // phone asked for can still be on its way to switch the alerts on.
-      if (acknowledged && sentAt >= binding.attemptAt + REGISTRATION_SETTLE_MS) continue;
+      if (acknowledged && sentAt >= binding.attemptAt + REGISTRATION_SETTLE_MS) {
+        kept.push(settle(binding));
+        continue;
+      }
       kept.push({ ...binding, lastSendAt: sentAt });
     }
     await save(kept);
@@ -200,8 +254,19 @@ export function createTravelAlertBinding(deps: AlertBindingDeps) {
      * and still sent. The server holds one registration per token and
      * releases it only for the member it belongs to, so that release cannot
      * switch this member's alerts off.
+     *
+     * Beta Sprint 005. Two more rules, both about a request that lands late:
+     *
+     *   - It refuses (`TravelAlertsRefused`) while another member's request
+     *     from this phone is younger than the settle window. That request may
+     *     still be on its way, and it names the registrations the phone knew
+     *     then. If this member registered first, the late one could name them
+     *     and replace them. Waiting lets it land first.
+     *   - It returns `replaces`: every other registration on the record, as
+     *     it stands at this moment. The server replaces another member's
+     *     registration only if it is on that list.
      */
-    begin(member: string, deviceId: string, token: string): Promise<string> {
+    begin(member: string, deviceId: string, token: string): Promise<AlertRegistrationTicket> {
       return inOrder(async () => {
         if (!member || !ID.test(deviceId)) throw new Error('Alerts could not be enabled on this device.');
         const proof = await deps.digest(token);
@@ -215,21 +280,35 @@ export function createTravelAlertBinding(deps: AlertBindingDeps) {
         } catch {
           bindings = []; // a damaged record is replaced by a good one
         }
-        const next = [
+        const now = deps.now();
+        const others = bindings.filter((b) => b.binding !== binding);
+        // A clock that has been moved is not evidence the window has passed.
+        if (others.some((b) => Math.abs(now - b.attemptAt) < REGISTRATION_SETTLE_MS)) {
+          throw new TravelAlertsRefused(
+            'Alerts were changed on this device a moment ago. Try again in two minutes.',
+          );
+        }
+        const next = bounded([
           ...bindings.filter((b) => b.proof !== proof || b.binding !== binding),
-          { deviceId, proof, binding, attemptAt: deps.now(), releasing: false },
-        ].slice(-MAX_RECORDS);
+          { deviceId, proof, binding, attemptAt: now, releasing: false },
+        ]);
         await save(next);
-        return proof;
+        return { proof, replaces: [...new Set(next.filter((b) => b.binding !== binding).map((b) => b.binding))] };
       });
     },
 
-    /** The member turned alerts off and the server confirmed it. */
-    disabled(deviceId: string): Promise<void> {
+    /**
+     * The member turned alerts off and the server confirmed it. Their
+     * registration is marked settled, not removed: the server still holds the
+     * row, switched off, and the next member needs to be able to name it.
+     * Another member's entry is left exactly as it is.
+     */
+    disabled(member: string, deviceId: string): Promise<void> {
       return inOrder(async () => {
         try {
+          const binding = await deps.digest(travelAlertBindingInput(member, deviceId));
           const bindings = await load();
-          await save(bindings.filter((b) => b.deviceId !== deviceId || b.releasing));
+          await save(bindings.map((b) => (b.binding === binding && !b.releasing ? settle(b) : b)));
         } catch {
           // Left as it is: a record that stays is released at the next departure.
         }
@@ -262,14 +341,16 @@ export function createTravelAlertBinding(deps: AlertBindingDeps) {
           await deps.storage.removeItem(TRAVEL_ALERT_BINDING_KEY).catch(() => undefined);
           return { osUnregistered, pending: 0, unreadable: true, retryInMs: null };
         }
-        if (bindings.length === 0) return { osUnregistered, pending: 0, unreadable: false, retryInMs: null };
+        // A settled entry is owed nothing and is not sent again.
+        const owed = bindings.filter((b) => !b.settled);
+        if (owed.length === 0) return { osUnregistered, pending: 0, unreadable: false, retryInMs: null };
         try {
-          await save(bindings.map((b) => ({ ...b, releasing: true })));
+          await save(bindings.map((b) => (b.settled ? b : { ...b, releasing: true })));
         } catch {
           // Could not be marked. Send now anyway; an unmarked record is
           // marked again at the next departure.
           let pending = 0;
-          for (const b of bindings) {
+          for (const b of owed) {
             const ok = await deps.sendRelease(wire(b)).catch(() => false);
             if (!ok) pending += 1;
           }
@@ -278,7 +359,7 @@ export function createTravelAlertBinding(deps: AlertBindingDeps) {
         try {
           return { osUnregistered, unreadable: false, ...(await send(true)) };
         } catch {
-          return { osUnregistered, pending: bindings.length, unreadable: false, retryInMs: 0 };
+          return { osUnregistered, pending: owed.length, unreadable: false, retryInMs: 0 };
         }
       });
     },
@@ -310,8 +391,8 @@ type Reader = Pick<AlertBindingDeps, 'digest'> & { storage: Pick<AlertBindingDep
  * Is this flight-change alert for the member signed in on this phone?
  *
  * True only when the alert carries the digest this phone computes for that
- * member. No member, no device id, an older payload, an unreadable store or
- * any error is "no": the alert is not shown and not opened.
+ * member. No member, no device id, any other version of the payload, an
+ * unreadable store or any error is "no": the alert is not shown and not opened.
  */
 export async function travelAlertIsForMember(
   data: unknown,
@@ -326,26 +407,6 @@ export async function travelAlertIsForMember(
     const deviceId = await deps.storage.getItem(TRAVEL_DEVICE_ID_KEY);
     if (!deviceId) return false;
     return d.binding === (await deps.digest(travelAlertBindingInput(member, deviceId)));
-  } catch {
-    return false;
-  }
-}
-
-/** Does the alert point at one of these legs? The legs are the member's own, read on the phone. */
-export async function travelAlertMatchesLeg(
-  data: unknown,
-  legs: ReadonlyArray<{ tripId: string; legId: string }>,
-  deps: Reader,
-): Promise<boolean> {
-  try {
-    const ref = (data as { ref?: unknown } | null)?.ref;
-    if (typeof ref !== 'string' || !HEX_64.test(ref)) return false;
-    const deviceId = await deps.storage.getItem(TRAVEL_DEVICE_ID_KEY);
-    if (!deviceId) return false;
-    for (const leg of legs) {
-      if (ref === (await deps.digest(travelAlertRefInput(deviceId, leg.tripId, leg.legId)))) return true;
-    }
-    return false;
   } catch {
     return false;
   }

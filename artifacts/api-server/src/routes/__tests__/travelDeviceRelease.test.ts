@@ -162,7 +162,9 @@ describe("POST /travel/intelligence/device/release", () => {
     vi.stubEnv("AFORCE_TRAVEL_MEMBER_IDS", "A,B");
     vi.stubEnv("AFORCE_TRAVEL_MONITOR_ENABLED", "true");
     vi.stubEnv("TRAVELGATE_BRIDGE_KEY", "a".repeat(64));
-    await repo.device("B", PHONE, "cipher-b", sha(TOKEN), true);
+    await repo.device("B", PHONE, "cipher-b", sha(TOKEN), true, [
+      release.binding,
+    ]);
     auth.owner = "A";
     const late = await fetch(base + "/device", {
       method: "POST",
@@ -182,6 +184,90 @@ describe("POST /travel/intelligence/device/release", () => {
         )
       ).rows,
     ).toEqual([{ user_id: "B", token_ciphertext: "cipher-b", enabled: true }]);
+  });
+
+  describe("Beta Sprint 005: a member's late 'on' through the route", () => {
+    const bindingB = sha(travelAlertBindingInput("B", PHONE));
+    const rows = async () =>
+      (
+        await query(
+          "SELECT user_id,token_ciphertext,enabled FROM aforce_travel_devices ORDER BY user_id",
+        )
+      ).rows;
+    const enable = (extra: Record<string, unknown> = {}) =>
+      fetch(base + "/device", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deviceId: PHONE,
+          token: TOKEN,
+          enabled: true,
+          consent: true,
+          ...extra,
+        }),
+      });
+    beforeEach(() => {
+      vi.stubEnv("AFORCE_TRAVEL_MEMBER_IDS", "A,B");
+      vi.stubEnv("AFORCE_TRAVEL_MONITOR_ENABLED", "true");
+      vi.stubEnv("TRAVELGATE_BRIDGE_KEY", "a".repeat(64));
+    });
+
+    it("B, whose phone knows A's registration, takes the phone over", async () => {
+      auth.owner = "B";
+      const response = await enable({ replaces: [release.binding] });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ enabled: true });
+      expect(await rows()).toMatchObject([{ user_id: "B", enabled: true }]);
+    });
+
+    it("A's request, written before B registered and arriving after, is refused and changes nothing", async () => {
+      await repo.device("B", PHONE, "cipher-b", sha(TOKEN), true, [
+        release.binding,
+      ]);
+      const accounts = async () =>
+        (
+          await query(
+            "SELECT user_id,monitoring,next_check_at FROM aforce_travel_accounts ORDER BY user_id",
+          )
+        ).rows;
+      const accountsBefore = await accounts();
+      auth.owner = "A";
+      for (const late of [
+        await enable(), // an app from before this change sends no list
+        await enable({ replaces: [] }),
+        await enable({ replaces: [release.binding] }), // A cannot name B
+      ]) {
+        expect(late.status).toBe(409);
+        const answer = await late.json();
+        expect(answer).toEqual({
+          error: "Flight-change alerts could not be turned on for this device.",
+          code: "travel_alerts_held",
+        });
+        expect(JSON.stringify(answer), "says nothing about B").not.toMatch(
+          /B|binding|current/,
+        );
+      }
+      expect(await rows(), "B is exactly as B was").toEqual([
+        { user_id: "B", token_ciphertext: "cipher-b", enabled: true },
+      ]);
+      expect(await accounts(), "and nothing about either account").toEqual(
+        accountsBefore,
+      );
+      // MUTATION: drop the check in `repo.device` → B's row is deleted and
+      // A's is written in its place.
+    });
+
+    it("the list is digests only, and bounded", async () => {
+      auth.owner = "B";
+      for (const replaces of [
+        ["A"],
+        [TOKEN],
+        "not-a-list",
+        Array.from({ length: 9 }, () => bindingB),
+      ])
+        expect((await enable({ replaces })).status).toBe(400);
+      expect(await rows()).toMatchObject([{ user_id: "A", enabled: true }]);
+    });
   });
 
   it("the legacy /travel route stores no device, token or alert, so it has no such case", async () => {

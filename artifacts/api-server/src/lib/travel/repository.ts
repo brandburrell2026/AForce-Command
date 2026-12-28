@@ -27,6 +27,17 @@ export class TravelConflict extends Error {
     this.current = { revision: current.revision, trips: current.trips };
   }
 }
+/**
+ * Beta Sprint 005 (G5): alerts could not be turned on because this phone's
+ * push token is registered to another member and the request did not name
+ * that registration. Nothing was changed.
+ */
+export class TravelAlertsHeld extends Error {
+  constructor() {
+    // Says nothing about who holds the registration, or that anyone does.
+    super("Flight-change alerts could not be turned on for this device.");
+  }
+}
 export class TravelRepository {
   constructor(private pool: Pick<Pool, "query" | "connect">) {}
   private async tx<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -246,6 +257,23 @@ export class TravelRepository {
    * the old member's row back in its place. An "off" now touches only the
    * caller's own row. It creates nothing, deletes nothing and never changes a
    * stored token. If the caller has no row, there is nothing to switch off.
+   *
+   * Beta Sprint 005 (G5): an "on" can arrive late too. Member A's request to
+   * turn alerts on, delayed until B had enabled alerts on the same phone,
+   * used to delete B's registration and put A's in its place. The server has
+   * no column that orders two requests, so the phone supplies the order: an
+   * "on" lists, in `replaces`, the registrations the phone knew about when it
+   * wrote the request. Another member's registration for this token is
+   * replaced only if it is on that list. A's delayed request was written
+   * before B registered, so it cannot list B, and it is refused with
+   * `TravelAlertsHeld` and changes nothing. A request that lists nothing, or
+   * comes from a phone that has lost its record, is refused the same way:
+   * when the server cannot tell which request is the newer one, the
+   * registration already there stays.
+   *
+   * The caller's own earlier registration for the token (a phone that was
+   * given a new device id) needs no listing; replacing it takes nothing from
+   * anyone else.
    */
   async device(
     owner: string,
@@ -253,6 +281,7 @@ export class TravelRepository {
     tokenCipher: string,
     hash: string,
     enabled: boolean,
+    replaces: readonly string[] = [],
   ): Promise<void> {
     await this.tx(async (client) => {
       if (!enabled) {
@@ -265,6 +294,20 @@ export class TravelRepository {
           [owner, id],
         );
         return;
+      }
+      // Locked until this transaction ends, so two requests for one token
+      // are decided one after the other.
+      const held = await client.query(
+        "SELECT user_id,device_id FROM aforce_travel_devices WHERE token_hash=$1 FOR UPDATE",
+        [hash],
+      );
+      for (const row of held.rows) {
+        const holder = String(row.user_id);
+        if (holder === owner) continue;
+        const binding = travelDigest(
+          travelAlertBindingInput(holder, String(row.device_id)),
+        );
+        if (!replaces.includes(binding)) throw new TravelAlertsHeld();
       }
       await client.query(
         "INSERT INTO aforce_travel_accounts(user_id) VALUES($1) ON CONFLICT DO NOTHING",

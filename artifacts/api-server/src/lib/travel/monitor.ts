@@ -5,7 +5,6 @@ import {
   TRAVEL_ALERT_VERSION,
   travelAlertBindingInput,
   travelAlertDataSchema,
-  travelAlertRefInput,
 } from "@workspace/api-zod";
 import { defaultTravelRepository, type TravelRepository } from "./repository";
 import { snapshot } from "./bridge";
@@ -123,19 +122,16 @@ export async function monitorTravel(
           title: "AForce Travel",
           body: "Travel update available. Open AForce to review your journey.",
           sound: "default",
-          // Beta Sprint 004 (G5): no member id, no digest of one, and no trip
-          // or leg id leaves this server. The strict parse fails the send if a
-          // field is ever added here without being added to the shared schema.
+          // Beta Sprint 004/005 (G5): no member id, no digest of one, no
+          // trip or leg, and no id of this alert leaves this server. The
+          // strict parse fails the send if a field is ever added here
+          // without being added to the shared schema.
           data: travelAlertDataSchema.parse({
             kind: TRAVEL_ALERT_KIND,
             v: TRAVEL_ALERT_VERSION,
             binding: travelDigest(
               travelAlertBindingInput(job.user_id, job.device_id),
             ),
-            ref: travelDigest(
-              travelAlertRefInput(job.device_id, job.trip_id, job.leg_id),
-            ),
-            eventId: job.id,
           }),
         }),
       );
