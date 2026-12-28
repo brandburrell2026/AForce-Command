@@ -17,6 +17,10 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+// Counts registrations of the auth getter. A request that asked for its token
+// under one registration must not be sent under another: between the two the
+// member may have signed out, or a different member signed in.
+let _authRegistration = 0;
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -41,7 +45,28 @@ export function setBaseUrl(url: string | null): void {
  * token cookies are automatically associated with API calls by the browser.
  */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
+  // Registering the getter that is already registered changes nothing, so it
+  // does not cancel requests already waiting on it. Clearing and registering
+  // again does, even with the same function: the sign-out in between is real.
+  if (getter === _authTokenGetter) return;
   _authTokenGetter = getter;
+  _authRegistration += 1;
+}
+
+/**
+ * Thrown by `customFetch` when the auth getter was cleared or replaced while
+ * a request was waiting for its token. The request is never sent.
+ *
+ * Carries nothing about the request or the session on purpose: no token, no
+ * URL, no cause.
+ */
+export class AuthChangedError extends Error {
+  readonly name = "AuthChangedError";
+
+  constructor() {
+    super("Request cancelled: the signed-in session changed before it was sent.");
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -351,8 +376,21 @@ export async function customFetch<T = unknown>(
 
   // Attach bearer token when an auth getter is configured and no
   // Authorization header has been explicitly provided.
+  //
+  // The getter can take a while (a token refresh). If it was cleared or
+  // replaced in the meantime, the answer belongs to a session that is no
+  // longer the current one, so the request is dropped before it is sent,
+  // whether the getter answered or threw.
   if (_authTokenGetter && !headers.has("authorization")) {
-    const token = await _authTokenGetter();
+    const startedUnder = _authRegistration;
+    let token: string | null;
+    try {
+      token = await _authTokenGetter();
+    } catch (error) {
+      if (_authRegistration !== startedUnder) throw new AuthChangedError();
+      throw error;
+    }
+    if (_authRegistration !== startedUnder) throw new AuthChangedError();
     if (token) {
       headers.set("authorization", `Bearer ${token}`);
     }
