@@ -26,6 +26,7 @@
  */
 
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { describeProviderTokenError } from "@workspace/db";
 import type { Logger } from "pino";
 import { pool as defaultPool } from "@workspace/db";
 import {
@@ -218,7 +219,8 @@ export function maybeStartWhoopFetchSweep(
             gate = await eligibilityGate(userId);
           } catch (err) {
             log.warn(
-              { userId, err: err instanceof Error ? err.message : String(err) },
+              // Name and SQLSTATE only: this reads the token table (SS-03).
+              { userId, ...describeProviderTokenError(err) },
               "whoopFetchSweep:eligibility read failed — fetching anyway",
             );
           }

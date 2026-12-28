@@ -35,6 +35,7 @@
  * current single-replica topology, same as WHOOP's default.
  */
 
+import { describeProviderTokenError } from "@workspace/db";
 import type { Logger } from "pino";
 import type { ProviderFetchOutcomeStatus } from "./fetchWorker";
 
@@ -102,10 +103,15 @@ export interface RunProviderFetchSweepArgs {
   logPrefix?: string;
 }
 
-/** Defensive: never let an Error's message leak into a sweep tally log. */
-function serializeSweepErr(err: unknown): { name: string; message?: string } {
-  if (err instanceof Error) return { name: err.name, message: err.message };
-  return { name: "unknown_error" };
+/**
+ * Never let an Error's message into a sweep log (stop-ship SS-03). A sweep
+ * ends in token reads and writes, and a failed token statement's message
+ * carries its bound parameters: the encryption key and the tokens. Class
+ * name and SQLSTATE only.
+ */
+export function serializeSweepErr(err: unknown): { name: string; sqlState?: string } {
+  const { errorName, sqlState } = describeProviderTokenError(err);
+  return sqlState === undefined ? { name: errorName } : { name: errorName, sqlState };
 }
 
 /**

@@ -41,6 +41,7 @@
  */
 
 import { type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { describeProviderTokenError } from "@workspace/db";
 import type { Logger } from "pino";
 import { pool as defaultPool } from "@workspace/db";
 import {
@@ -319,7 +320,8 @@ export function maybeStartOuraAuthStatePurge(
     } catch (err) {
       // Never let a purge failure crash the process. Next tick
       // retries.
-      log.error({ err }, "ouraAuthStatePurge: tick failed");
+      // Name and SQLSTATE only, as for every provider-token path (SS-03).
+      log.error(describeProviderTokenError(err), "ouraAuthStatePurge: tick failed");
     }
   };
 

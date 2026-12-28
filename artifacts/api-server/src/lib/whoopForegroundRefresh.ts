@@ -23,6 +23,7 @@
  */
 
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { describeProviderTokenError } from "@workspace/db";
 import type { Logger } from "pino";
 import {
   buildDefaultWhoopFetchDeps,
@@ -113,7 +114,9 @@ export function triggerWhoopRefreshIfStale(userId: string): void {
       );
     } catch (err) {
       d.log.warn(
-        { userId, err: err instanceof Error ? err.message : String(err) },
+        // Name and SQLSTATE only: a refresh ends in a token write, and a
+        // failed write's message carries the key and the tokens (SS-03).
+        { userId, ...describeProviderTokenError(err) },
         "whoopForegroundRefresh:failed",
       );
     } finally {
