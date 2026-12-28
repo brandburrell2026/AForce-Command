@@ -24,8 +24,12 @@
  * neither of theirs:
  *   - an environment file in the app folder (Expo inlines `EXPO_PUBLIC_*`
  *     from `.env*` files, which the preflight never reads);
- *   - an EAS submit route named for an external profile;
- *   - the member-isolation marker on a profile that is not external.
+ *   - an EAS submit profile named for an external profile. This is a name
+ *     check only: EAS can send any build through any submit profile, so a
+ *     clear result never shows that store submission is impossible;
+ *   - the member-isolation marker on a profile that is not external, and any
+ *     profile that inherits from the external beta without being one of the
+ *     audited profiles (or whose inheritance cannot be resolved).
  *
  * The report prints names, fields and reason codes. It never prints a value.
  */
@@ -63,8 +67,10 @@ export const MANUAL_GATES = Object.freeze([
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const SILENT = { out: () => {}, err: () => {}, now: () => Date.now() };
 
-function gate(id, title, held) {
-  return { id, title, status: held.length === 0 ? 'CLEAR' : 'HELD', findings: held };
+function gate(id, title, held, note) {
+  const g = { id, title, status: held.length === 0 ? 'CLEAR' : 'HELD', findings: held };
+  if (note) g.note = note;
+  return g;
 }
 
 /** Which profiles set the marker themselves, at the top level or per platform. */
@@ -86,7 +92,61 @@ export function checkMarker(eas) {
       held.push({ code: 'MARKER_ON_OTHER_PROFILE', field: `build.${name}.env`, detail: 'a profile other than the external beta sets the member-isolation marker' });
     }
   }
+  return [...held, ...checkDescendants(eas)];
+}
+
+/**
+ * Profiles the preflight never audits but which inherit the external beta's
+ * configuration, directly or through any number of `extends` steps. A chain
+ * that loops or is malformed cannot be shown to stay clear of the external
+ * beta, so it is held too.
+ */
+export function checkDescendants(eas) {
+  const held = [];
+  const build = isObject(eas) && isObject(eas.build) ? eas.build : {};
+  for (const name of Object.keys(build).sort()) {
+    if (PROFILES.includes(name) || !isObject(build[name])) continue;
+    const field = `build.${name}.extends`;
+    const seen = new Set([name]);
+    let profile = build[name];
+    for (;;) {
+      if (!Object.hasOwn(profile, 'extends')) break;
+      const parent = profile.extends;
+      if (typeof parent !== 'string' || parent.trim() === '') {
+        held.push({ code: 'EXTENDS_UNRESOLVED', field, detail: 'an extends value in the chain is not a profile name, so descent from the external beta cannot be ruled out' });
+        break;
+      }
+      if (PROFILES.includes(parent)) {
+        held.push({ code: 'UNAUDITED_EXTERNAL_DESCENDANT', field, detail: 'inherits from the external beta but is not one of the audited profiles' });
+        break;
+      }
+      if (seen.has(parent)) {
+        held.push({ code: 'EXTENDS_UNRESOLVED', field, detail: 'the extends chain loops, so descent from the external beta cannot be ruled out' });
+        break;
+      }
+      seen.add(parent);
+      if (!Object.hasOwn(build, parent)) break; // undefined parent: EAS cannot build it, and it is not the external beta
+      if (!isObject(build[parent])) {
+        held.push({ code: 'EXTENDS_UNRESOLVED', field, detail: 'the chain extends a profile that is not an object, so descent from the external beta cannot be ruled out' });
+        break;
+      }
+      profile = build[parent];
+    }
+  }
   return held;
+}
+
+/**
+ * Printed with the gate every time. A submit profile is not tied to a build
+ * profile, so its name proves nothing about which build it can send.
+ */
+export const SUBMIT_NOTE =
+  'Name check only. EAS can send any build through any submit profile, so CLEAR does not mean store submission is impossible.';
+
+/** How many submit profiles exist under names this check does not hold. */
+export function otherSubmitProfiles(eas) {
+  const submit = isObject(eas) && isObject(eas.submit) ? eas.submit : {};
+  return Object.keys(submit).filter((name) => !PROFILES.includes(name) && !/external/i.test(name)).length;
 }
 
 export function checkSubmitRoutes(eas) {
@@ -98,7 +158,7 @@ export function checkSubmitRoutes(eas) {
   }
   for (const name of Object.keys(submit)) {
     if (PROFILES.includes(name) || /external/i.test(name)) {
-      held.push({ code: 'EXTERNAL_SUBMIT_ROUTE', field: `submit.${name}`, detail: 'a store submission route for the external beta exists before release is authorized' });
+      held.push({ code: 'EXTERNAL_SUBMIT_ROUTE', field: `submit.${name}`, detail: 'a submit profile named for the external beta exists before release is authorized' });
     }
   }
   return held;
@@ -111,9 +171,39 @@ export function checkEnvFiles(names) {
     .map((n) => ({ code: 'ENV_FILE_PRESENT', field: n, detail: 'an environment file in the app folder can add build variables the preflight never reads' }));
 }
 
-/** Unticked boxes in the beta release checklist (M64: the checklist must pass). */
+/**
+ * A task box: optional block-quote markers, then a bullet (`-`, `*`, `+`, `•`)
+ * or a number (`1.`, `1)`), optionally both, then `[mark]`. The mark is at most one
+ * character or any run of white space; `[text](link)` items are not boxes.
+ */
+const TASK_BOX = /^\s*(?:>\s*)*(?:(?:[-*+\u2022]|\d+[.)])\s+){1,2}\[(\s*|[^\]\s])\](?![(\[])/;
+
+/**
+ * Count the boxes in the beta release checklist (M64: the checklist must
+ * pass). Only `x` or `X` is ticked; an empty box and any other mark are open.
+ */
+export function checklistBoxes(markdown) {
+  let open = 0;
+  let ticked = 0;
+  if (typeof markdown !== 'string') return { open, ticked };
+  for (const line of markdown.split(/\r\n|\r|\n/)) {
+    const box = TASK_BOX.exec(line);
+    if (!box) continue;
+    if (/^[xX]$/.test(box[1])) ticked += 1;
+    else open += 1;
+  }
+  return { open, ticked };
+}
+
 export function openChecklistBoxes(markdown) {
-  return markdown.split('\n').filter((line) => /^\s*- \[ \]/.test(line)).length;
+  return checklistBoxes(markdown).open;
+}
+
+export function checkChecklist(markdown) {
+  const field = 'governance/BETA-RELEASE-CHECKLIST.md';
+  const { open, ticked } = checklistBoxes(markdown);
+  if (open + ticked === 0) return [{ code: 'CHECKLIST_EMPTY', field, detail: 'the checklist has no box at all, so nothing shows it was worked through' }];
+  return open === 0 ? [] : [{ code: 'CHECKLIST_OPEN', field, detail: `${open} box(es) are not ticked` }];
 }
 
 /**
@@ -126,18 +216,19 @@ export function openChecklistBoxes(markdown) {
 export function evaluateReleaseHold({ preflightExit, pairingExit, eas, appFiles, checklist }) {
   const exitFinding = (code, exit, name) =>
     exit === 0 ? [] : [{ code, field: name, detail: exit === 1 ? 'the guard reports BLOCKED' : 'the guard could not run' }];
-  const open = openChecklistBoxes(checklist);
+  const others = otherSubmitProfiles(eas);
   const gates = [
     gate('PREFLIGHT', 'External beta release preflight exits 0', exitFinding('PREFLIGHT_BLOCKED', preflightExit, 'beta-external-preflight')),
     gate('CLERK_PAIRING', 'Clerk pairing guard exits 0 with accepted server evidence', exitFinding('PAIRING_BLOCKED', pairingExit, 'clerk-pairing-guard')),
     gate('ENV_FILES', 'No environment file in the app folder', checkEnvFiles(appFiles)),
-    gate('SUBMIT_ROUTE', 'No store submission route for the external beta', checkSubmitRoutes(eas)),
-    gate('ISOLATION_MARKER', 'Only the external beta sets the member-isolation marker', checkMarker(eas)),
     gate(
-      'CHECKLIST',
-      'Beta release checklist has no open box',
-      open === 0 ? [] : [{ code: 'CHECKLIST_OPEN', field: 'governance/BETA-RELEASE-CHECKLIST.md', detail: `${open} box(es) are not ticked` }],
+      'SUBMIT_ROUTE',
+      'No submit profile is named for the external beta',
+      checkSubmitRoutes(eas),
+      `${SUBMIT_NOTE} ${others} other submit profile(s) are defined.`,
     ),
+    gate('ISOLATION_MARKER', 'Only the external beta sets the member-isolation marker, and nothing unaudited inherits from it', checkMarker(eas)),
+    gate('CHECKLIST', 'Beta release checklist has boxes and none is open', checkChecklist(checklist)),
   ];
   const held = gates.filter((g) => g.status === 'HELD');
   return {
@@ -153,6 +244,7 @@ export function formatReport(result) {
   for (const g of result.gates) {
     lines.push(`  ${g.status.padEnd(5)} ${g.id} — ${g.title}`);
     for (const f of g.findings) lines.push(`          [${f.code}] ${f.field} — ${f.detail}`);
+    if (g.note) lines.push(`          note: ${g.note}`);
   }
   lines.push('', 'Not checkable here (cleared only by recorded evidence):');
   for (const m of result.manual) lines.push(`  ${m.status} ${m.id} — ${m.title}`);
