@@ -1,4 +1,4 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type RequestHandler } from "express";
 import { serializeError } from "../../lib/serializeError";
 import { z } from "zod";
 import { db, aforceConfirmations, aforceUserState, type SafeUserStatePatch } from "@workspace/db";
@@ -9,6 +9,7 @@ import { logger } from "../../lib/logger";
 import { weatherLimiter } from "../../middlewares/rateLimits";
 import { resolveUserId, broadcastState } from "./shared";
 import { sendApiError } from "../../lib/apiError";
+import { requireEntitlement } from "../../middlewares/requireEntitlement";
 
 const router: IRouter = Router();
 
@@ -109,7 +110,7 @@ router.post("/confirm", async (req, res) => {
     sendApiError(req, res, 400, "invalid_body", "confirm_failed");
     return;
   }
-  const { followed, inClutch: clientInClutch = false } = parsed.data;
+  const { followed } = parsed.data;
   try {
     const userId = resolveUserId(req);
     // Ensure row exists before opening the tx (avoids the seed dance
@@ -118,11 +119,13 @@ router.post("/confirm", async (req, res) => {
     const now = new Date();
     const result = await db.transaction(async (tx) => {
       // Read current row inside tx to authoritatively decide whether
-      // we're really in Clutch (server is source of truth post-T6;
-      // client `inClutch` is just a hint).
+      // we're really in Clutch. The server row is the only source (SS-02):
+      // the client's `inClutch` is still accepted in the body so older
+      // builds validate, and is never read. A client claim used to be
+      // OR-ed in here, which let any member assert Clutch state.
       const [current] = await tx.select().from(aforceUserState).where(eq(aforceUserState.userId, userId)).limit(1);
       if (!current) throw new Error("user_state_missing");
-      const inClutch = current.clutchActive || clientInClutch;
+      const inClutch = current.clutchActive === true;
       const patch: SafeUserStatePatch = {
         confirmationDelta: followed ? 3 : -3,
         confirmationDeltaSetAt: now,
@@ -150,7 +153,25 @@ router.post("/confirm", async (req, res) => {
 // ─── POST /flags ───────────────────────────────────────────────────────────────
 const flagsSchema = z.object({ clutchActive: z.boolean() });
 
-router.post("/flags", async (req, res) => {
+// SS-02: Clutch is an enterprise capability. Turning it ON in the member's
+// server state needs a server-resolved Clutch plan; the client's own flag is
+// not authorization. Turning it OFF is always allowed, so a member is never
+// left stuck in Clutch, and a malformed body falls through to the 400 below.
+export const CLUTCH_STATE_FEATURE = "clutch_grid";
+const requireClutchPlan = requireEntitlement(CLUTCH_STATE_FEATURE);
+const clutchOnGuard: RequestHandler = (req, res, next) => {
+  const body: unknown = req.body;
+  const turningOn =
+    typeof body === "object" && body !== null &&
+    (body as { clutchActive?: unknown }).clutchActive === true;
+  if (!turningOn) {
+    next();
+    return;
+  }
+  void requireClutchPlan(req, res, next);
+};
+
+router.post("/flags", clutchOnGuard, async (req, res) => {
   // Validation runs BEFORE the try, so a bad body is answered 400 by a
   // separate path and can never be confused with an operation failure.
   const parsed = flagsSchema.safeParse(req.body);
