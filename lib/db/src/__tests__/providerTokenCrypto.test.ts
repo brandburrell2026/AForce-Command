@@ -302,14 +302,17 @@ describe("isDatabaseQueryError", () => {
   });
 });
 
-describe("the production guard", () => {
-  it("only refuses a missing key in production", () => {
-    expect(() => assertProviderTokenWriteAllowed("aforce_whoop_tokens", null, "production")).toThrow(
-      ProviderTokenEncryptionRequiredError,
-    );
-    expect(() => assertProviderTokenWriteAllowed("aforce_whoop_tokens", KEY, "production")).not.toThrow();
-    expect(() => assertProviderTokenWriteAllowed("aforce_whoop_tokens", null, "development")).not.toThrow();
-    expect(() => assertProviderTokenWriteAllowed("aforce_whoop_tokens", null, undefined)).not.toThrow();
+describe("the keyless-write guard", () => {
+  // Sprint 004: was "only refuses in production". Now closed unless the run
+  // is explicitly local. Full matrix: sprint004ProviderPlaintextFailClosed.test.ts.
+  it("refuses a missing key everywhere except an explicit local run", () => {
+    const guard = (key: string | null, env: Record<string, string | undefined>) => () =>
+      assertProviderTokenWriteAllowed("aforce_whoop_tokens", key, env);
+    expect(guard(null, { NODE_ENV: "production" })).toThrow(ProviderTokenEncryptionRequiredError);
+    expect(guard(KEY, { NODE_ENV: "production" })).not.toThrow();
+    expect(guard(null, { NODE_ENV: "development" })).toThrow(ProviderTokenEncryptionRequiredError);
+    expect(guard(null, {})).toThrow(ProviderTokenEncryptionRequiredError);
+    expect(guard(null, { NODE_ENV: "test" })).not.toThrow();
   });
 
   it("treats an empty or whitespace key as no key", () => {
