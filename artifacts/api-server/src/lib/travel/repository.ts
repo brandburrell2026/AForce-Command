@@ -5,6 +5,7 @@ import {
   flightChanges,
   flightIdentity,
   freshMatchingSnapshot,
+  travelAlertBindingInput,
   travelCloudStateSchema,
   travelSnapshotSchema,
   travelTripsSchema,
@@ -230,6 +231,22 @@ export class TravelRepository {
       [owner, ciphertext],
     );
   }
+  /**
+   * Registers this phone's push token for a member, or switches a member's
+   * registration off.
+   *
+   * A push token belongs to one phone, and the server keeps one registration
+   * per token. Turning alerts ON therefore replaces whatever registration
+   * held that token before: the last member to enable alerts on a phone is
+   * the only one who receives them there.
+   *
+   * Turning alerts OFF must never do that. A member's "off" can arrive late,
+   * after someone else has enabled alerts on the same phone, and it used to
+   * run the same replace: it deleted the new member's registration and wrote
+   * the old member's row back in its place. An "off" now touches only the
+   * caller's own row. It creates nothing, deletes nothing and never changes a
+   * stored token. If the caller has no row, there is nothing to switch off.
+   */
   async device(
     owner: string,
     id: string,
@@ -238,6 +255,17 @@ export class TravelRepository {
     enabled: boolean,
   ): Promise<void> {
     await this.tx(async (client) => {
+      if (!enabled) {
+        await client.query(
+          "UPDATE aforce_travel_devices SET enabled=false WHERE user_id=$1 AND device_id=$2",
+          [owner, id],
+        );
+        await client.query(
+          "UPDATE aforce_travel_alerts SET state='superseded' WHERE user_id=$1 AND device_id=$2 AND state IN('queued','sending')",
+          [owner, id],
+        );
+        return;
+      }
       await client.query(
         "INSERT INTO aforce_travel_accounts(user_id) VALUES($1) ON CONFLICT DO NOTHING",
         [owner],
@@ -247,19 +275,13 @@ export class TravelRepository {
         [hash, owner, id],
       );
       await client.query(
-        "INSERT INTO aforce_travel_devices(user_id,device_id,token_ciphertext,token_hash,enabled) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,device_id) DO UPDATE SET token_ciphertext=EXCLUDED.token_ciphertext,token_hash=EXCLUDED.token_hash,enabled=EXCLUDED.enabled",
-        [owner, id, tokenCipher, hash, enabled],
+        "INSERT INTO aforce_travel_devices(user_id,device_id,token_ciphertext,token_hash,enabled) VALUES($1,$2,$3,$4,true) ON CONFLICT(user_id,device_id) DO UPDATE SET token_ciphertext=EXCLUDED.token_ciphertext,token_hash=EXCLUDED.token_hash,enabled=true",
+        [owner, id, tokenCipher, hash],
       );
-      if (enabled)
-        await client.query(
-          "UPDATE aforce_travel_accounts SET monitoring=true,next_check_at=now() WHERE user_id=$1",
-          [owner],
-        );
-      else
-        await client.query(
-          "UPDATE aforce_travel_alerts SET state='superseded' WHERE user_id=$1 AND device_id=$2 AND state IN('queued','sending')",
-          [owner, id],
-        );
+      await client.query(
+        "UPDATE aforce_travel_accounts SET monitoring=true,next_check_at=now() WHERE user_id=$1",
+        [owner],
+      );
     });
   }
   async disableDevice(owner: string, id: string): Promise<void> {
@@ -271,6 +293,40 @@ export class TravelRepository {
       "UPDATE aforce_travel_alerts SET state='superseded' WHERE user_id=$1 AND device_id=$2 AND state IN('queued','sending')",
       [owner, id],
     );
+  }
+  /**
+   * Beta Sprint 004 (G5): stop alerts for a registration, named by the phone
+   * that made it rather than by a member. `tokenHash` is unique, so at most
+   * one row can match, and it is switched off only if `binding` is the digest
+   * for the member that row belongs to. A release that arrives after someone
+   * else has enabled alerts on the same phone therefore changes nothing.
+   * The row is kept, switched off; nothing else about the member changes.
+   * Returns nothing, so a caller cannot learn whether a registration existed.
+   */
+  async releaseDevice(
+    id: string,
+    tokenHash: string,
+    binding: string,
+  ): Promise<void> {
+    await this.tx(async (client) => {
+      const r = await client.query(
+        "SELECT user_id FROM aforce_travel_devices WHERE device_id=$1 AND token_hash=$2 FOR UPDATE",
+        [id, tokenHash],
+      );
+      for (const row of r.rows) {
+        const owner = String(row.user_id);
+        if (travelDigest(travelAlertBindingInput(owner, id)) !== binding)
+          continue;
+        await client.query(
+          "UPDATE aforce_travel_devices SET enabled=false WHERE user_id=$1 AND device_id=$2",
+          [owner, id],
+        );
+        await client.query(
+          "UPDATE aforce_travel_alerts SET state='superseded' WHERE user_id=$1 AND device_id=$2 AND state IN('queued','sending')",
+          [owner, id],
+        );
+      }
+    });
   }
   async deviceEnabled(owner: string, id: string): Promise<boolean> {
     const r = await this.pool.query(
