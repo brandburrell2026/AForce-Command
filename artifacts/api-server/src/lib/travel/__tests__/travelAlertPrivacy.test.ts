@@ -13,11 +13,10 @@ import { readFile } from "node:fs/promises";
 import {
   flightIdentity,
   travelAlertBindingInput,
-  travelAlertRefInput,
   type TravelSnapshot,
   type TravelTrip,
 } from "@workspace/api-zod";
-import { TravelRepository } from "../repository";
+import { TravelAlertsHeld, TravelRepository } from "../repository";
 import { travelCrypto } from "../crypto";
 import { monitorTravel } from "../monitor";
 
@@ -99,9 +98,9 @@ const alertStates = async () =>
   );
 
 /** A member with a trip, alerts on for this phone, and one alert queued. */
-async function memberWithQueuedAlert(member: string) {
+async function memberWithQueuedAlert(member: string, replaces: string[] = []) {
   await repo.replace(member, 0, [trip]);
-  await repo.device(member, PHONE, crypto.encrypt(TOKEN), HASH, true);
+  await repo.device(member, PHONE, crypto.encrypt(TOKEN), HASH, true, replaces);
   // Keep the monitor from re-checking the provider in these tests.
   await db.exec(
     "UPDATE aforce_travel_accounts SET next_check_at=now()+interval '1 day'",
@@ -142,7 +141,7 @@ beforeEach(async () => {
 afterAll(() => db.close());
 
 describe("what a flight-change alert carries through the push services", () => {
-  it("exactly five fields, and none of them is the member, a digest of the member, the trip or the leg", async () => {
+  it("exactly three fields: no member, digest of the member, trip, leg, digest of either, or id of the alert", async () => {
     await memberWithQueuedAlert(A);
     const [sent] = await monitorPass([A]);
 
@@ -153,13 +152,11 @@ describe("what a flight-change alert carries through the push services", () => {
       "title",
       "to",
     ]);
-    expect(Object.keys(sent.data).sort()).toEqual([
-      "binding",
-      "eventId",
-      "kind",
-      "ref",
-      "v",
-    ]);
+    expect(Object.keys(sent.data).sort()).toEqual(["binding", "kind", "v"]);
+    expect(sent.data).toMatchObject({ kind: "travel.status.v2", v: 4 });
+    const alertRow = (
+      await query("SELECT id,event_key FROM aforce_travel_alerts")
+    ).rows[0] as { id: string; event_key: string };
     const wire = JSON.stringify({ ...sent, to: undefined });
     for (const secret of [
       A,
@@ -172,25 +169,49 @@ describe("what a flight-change alert carries through the push services", () => {
       "AA123",
       "B2",
       trip.title,
+      // Beta Sprint 005: the server's own id for this alert, and anything
+      // that stays the same from one alert about a flight to the next.
+      alertRow.id,
+      alertRow.event_key,
+      sha(`aforce-travel-alert-ref-v3:${PHONE}:${trip.id}:${trip.legs[0].id}`),
     ])
       expect(wire, `must not contain ${secret}`).not.toContain(secret);
-    expect(sent.data).not.toHaveProperty("ownerHash");
+    for (const gone of ["ownerHash", "tripId", "legId", "ref", "eventId"])
+      expect(sent.data).not.toHaveProperty(gone);
     expect(sent.title).toBe("AForce Travel");
     expect(sent.body).toBe(
       "Travel update available. Open AForce to review your journey.",
     );
-    // MUTATION: put `ownerHash: travelDigest(job.user_id)` back → the strict
-    // schema in monitor.ts rejects the send and this alert is never sent.
+    // MUTATION: put `ownerHash: travelDigest(job.user_id)` or
+    // `eventId: job.id` back → the strict schema in monitor.ts rejects the
+    // send and this alert is never sent.
   });
 
-  it("the two digests are the ones the phone recomputes", async () => {
+  it("two alerts about the same flight share nothing but the member's digest", async () => {
+    await memberWithQueuedAlert(A);
+    const [first] = await monitorPass([A]);
+    await db.exec("UPDATE aforce_travel_devices SET last_sent_at=NULL");
+    await repo.observe(
+      A,
+      trip.legs[0].id,
+      flightIdentity(trip.legs[0]),
+      report({ departureGate: "C3" }, -1000),
+    );
+    const [second] = await monitorPass([A]);
+    expect(second, "a second alert was sent").toBeTruthy();
+    expect(second.data).toEqual(first.data);
+    expect(first.data).toEqual({
+      kind: "travel.status.v2",
+      v: 4,
+      binding: bindingFor(A),
+    });
+  });
+
+  it("the digest is the one the phone recomputes", async () => {
     await memberWithQueuedAlert(A);
     const [sent] = await monitorPass([A]);
     expect(sent.data.binding).toBe(bindingFor(A));
     expect(sent.data.binding).not.toBe(bindingFor(B));
-    expect(sent.data.ref).toBe(
-      sha(travelAlertRefInput(PHONE, trip.id, trip.legs[0].id)),
-    );
   });
 });
 
@@ -242,10 +263,12 @@ describe("a phone releases its registration with nobody signed in", () => {
 });
 
 describe("two members, one phone, and requests that arrive late", () => {
-  it("B enabling alerts takes the phone over from A", async () => {
+  it("B enabling alerts takes the phone over from A, when B's phone names A's registration", async () => {
     await memberWithQueuedAlert(A);
     await repo.replace(B, 0, []);
-    await repo.device(B, PHONE, crypto.encrypt(TOKEN), HASH, true);
+    await repo.device(B, PHONE, crypto.encrypt(TOKEN), HASH, true, [
+      bindingFor(A),
+    ]);
     expect(await devices()).toMatchObject([{ user_id: B, enabled: true }]);
     expect(await monitorPass([A, B]), "A's queued alert is gone").toEqual([]);
   });
@@ -254,7 +277,7 @@ describe("two members, one phone, and requests that arrive late", () => {
     const oldCipher = crypto.encrypt(TOKEN);
     const newCipher = crypto.encrypt(TOKEN);
     await repo.device(A, PHONE, oldCipher, HASH, true);
-    await repo.device(B, PHONE, newCipher, HASH, true);
+    await repo.device(B, PHONE, newCipher, HASH, true, [bindingFor(A)]);
 
     // A's request to turn alerts off, delayed until after B registered.
     await repo.device(A, PHONE, oldCipher, HASH, false);
@@ -307,16 +330,129 @@ describe("two members, one phone, and requests that arrive late", () => {
 
   it("A's late authenticated 'turn off' (DELETE /device) does not touch B", async () => {
     await repo.device(A, PHONE, crypto.encrypt(TOKEN), HASH, true);
-    await repo.device(B, PHONE, crypto.encrypt(TOKEN), HASH, true);
+    await repo.device(B, PHONE, crypto.encrypt(TOKEN), HASH, true, [
+      bindingFor(A),
+    ]);
     await repo.disableDevice(A, PHONE);
     expect(await devices()).toMatchObject([{ user_id: B, enabled: true }]);
   });
 
   it("A's late release from the phone does not switch B off", async () => {
     await repo.device(A, PHONE, crypto.encrypt(TOKEN), HASH, true);
-    await memberWithQueuedAlert(B);
+    await memberWithQueuedAlert(B, [bindingFor(A)]);
     await repo.releaseDevice(PHONE, HASH, bindingFor(A));
     expect(await devices()).toMatchObject([{ user_id: B, enabled: true }]);
     expect(await monitorPass([A, B])).toHaveLength(1);
+  });
+});
+
+describe("Beta Sprint 005: a request to turn alerts ON that arrives late", () => {
+  const C = "user_SyntheticMemberC";
+  const everything = async () => ({
+    devices: await devices(),
+    alerts: await alertStates(),
+    accounts: (
+      await query(
+        "SELECT user_id,monitoring FROM aforce_travel_accounts ORDER BY user_id",
+      )
+    ).rows,
+  });
+
+  it("A's delayed 'on' does not take the phone from B (reported as residual risk R4)", async () => {
+    // A's phone wrote this request while A was signed in. It names nobody:
+    // B had not registered. It is still on its way when A is replaced by B.
+    const lateFromA = () =>
+      repo.device(A, PHONE, crypto.encrypt(TOKEN), HASH, true, []);
+
+    await memberWithQueuedAlert(B);
+    const before = await everything();
+
+    await expect(lateFromA()).rejects.toBeInstanceOf(TravelAlertsHeld);
+
+    expect(await everything(), "nothing at all changed").toEqual(before);
+    const sent = await monitorPass([A, B]);
+    expect(sent, "B's alert still goes to B").toHaveLength(1);
+    expect(sent[0].data.binding).toBe(bindingFor(B));
+    // MUTATION: remove the holder check in `device` → B's row and queued
+    // alert are deleted and A is registered on the phone B is using.
+  });
+
+  it("naming somebody else does not help: only the registration actually there counts", async () => {
+    await repo.device(B, PHONE, crypto.encrypt(TOKEN), HASH, true);
+    for (const replaces of [
+      [bindingFor(A)], // itself
+      [bindingFor(C)], // an earlier member of this phone
+      [sha(B)], // a bare digest of B's id
+      [sha(travelAlertBindingInput(B, "another-phone"))],
+      [HASH],
+    ])
+      await expect(
+        repo.device(A, PHONE, crypto.encrypt(TOKEN), HASH, true, replaces),
+      ).rejects.toBeInstanceOf(TravelAlertsHeld);
+    expect(await devices()).toMatchObject([{ user_id: B, enabled: true }]);
+  });
+
+  it("a registration that has been switched off still cannot be replaced unnamed", async () => {
+    // B enabled alerts and then turned them off. B is still using the phone.
+    await repo.device(B, PHONE, crypto.encrypt(TOKEN), HASH, true);
+    await repo.disableDevice(B, PHONE);
+    await expect(
+      repo.device(A, PHONE, crypto.encrypt(TOKEN), HASH, true),
+    ).rejects.toBeInstanceOf(TravelAlertsHeld);
+    expect(await devices(), "A is not registered on B's phone").toMatchObject([
+      { user_id: B, enabled: false },
+    ]);
+  });
+
+  it("the normal handover still works after A has been released", async () => {
+    await memberWithQueuedAlert(A);
+    await repo.releaseDevice(PHONE, HASH, bindingFor(A));
+    await repo.replace(B, 0, []);
+    await repo.device(B, PHONE, crypto.encrypt(TOKEN), HASH, true, [
+      bindingFor(C),
+      bindingFor(A),
+    ]);
+    expect(await devices()).toMatchObject([{ user_id: B, enabled: true }]);
+    expect((await repo.get(A)).trips, "A's trips are untouched").toHaveLength(
+      1,
+    );
+  });
+
+  it("a member re-enabling their own alerts needs to name nobody", async () => {
+    await repo.device(A, PHONE, crypto.encrypt(TOKEN), HASH, true);
+    await repo.disableDevice(A, PHONE);
+    await repo.device(A, PHONE, crypto.encrypt(TOKEN), HASH, true);
+    expect(await devices()).toMatchObject([{ user_id: A, enabled: true }]);
+  });
+
+  it("the same member on a phone that was given a new device id replaces their own old row", async () => {
+    await repo.device(A, "old-device-id", crypto.encrypt(TOKEN), HASH, true);
+    await repo.device(A, PHONE, crypto.encrypt(TOKEN), HASH, true);
+    expect(await devices()).toMatchObject([
+      { user_id: A, device_id: PHONE, enabled: true },
+    ]);
+  });
+
+  it("a new push token on the same phone is not held by anyone", async () => {
+    await repo.device(A, PHONE, crypto.encrypt(TOKEN), HASH, true);
+    const rotated = "ExpoPushToken[synthetic-rotated]";
+    await repo.device(B, PHONE, crypto.encrypt(rotated), sha(rotated), true);
+    expect(await devices()).toMatchObject([
+      { user_id: A, token_hash: HASH },
+      { user_id: B, token_hash: sha(rotated) },
+    ]);
+  });
+
+  it("a refused 'on' does not switch the caller's own older registration on or off", async () => {
+    // A has an older row for this phone under a token that has since changed.
+    const old = "ExpoPushToken[synthetic-old]";
+    await repo.device(A, PHONE, crypto.encrypt(old), sha(old), true);
+    await repo.disableDevice(A, PHONE);
+    await repo.device(B, PHONE, crypto.encrypt(TOKEN), HASH, true);
+    const before = await devices();
+    await expect(
+      repo.device(A, PHONE, crypto.encrypt(TOKEN), HASH, true),
+    ).rejects.toBeInstanceOf(TravelAlertsHeld);
+    expect(await devices()).toEqual(before);
   });
 });

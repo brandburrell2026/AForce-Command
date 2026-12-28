@@ -154,10 +154,11 @@ async function launch(build: 'external-beta' | 'store') {
 }
 
 const releases = () => server.requests.filter((r) => r.url.endsWith('/travel/intelligence/device/release'));
-const queued = () =>
-  h.secure.has(BINDING_KEY)
-    ? (JSON.parse(h.secure.get(BINDING_KEY) as string).bindings as Array<{ releasing: boolean }>)
-    : [];
+type Recorded = { binding: string; releasing: boolean; settled?: boolean };
+const recorded = () =>
+  h.secure.has(BINDING_KEY) ? (JSON.parse(h.secure.get(BINDING_KEY) as string).bindings as Recorded[]) : [];
+/** Registrations still active or owed a release. A settled one is owed nothing. */
+const queued = () => recorded().filter((b) => !b.settled);
 
 beforeEach(() => {
   h.mem.clear();
@@ -492,10 +493,8 @@ describe('the member leaves while the registration is still in progress', () => 
 describe('an alert that arrives while the app is open', () => {
   const alertFor = (member: string) => ({
     kind: 'travel.status.v2',
-    v: 3,
+    v: 4,
     binding: sha(travelAlertBindingInput(member, DEVICE)),
-    ref: 'f'.repeat(64),
-    eventId: 'event-1',
   });
 
   it('is for the member signed in, or it is not shown', async () => {
@@ -510,5 +509,102 @@ describe('an alert that arrives while the app is open', () => {
     const app = await launch('external-beta');
     expect(await app.runtime.isTravelAlertForMember(alertFor('user_A'), 'user_A')).toBe(false);
     expect(h.secure.has('aforce.travel.device.v2')).toBe(false);
+  });
+});
+
+describe('Beta Sprint 005: a request to turn alerts on that arrives late', () => {
+  const bindingOf = (member: string) => sha(travelAlertBindingInput(member, DEVICE));
+  const registration = async () => {
+    h.os.registered = true; // fetching a push token registers the phone
+    h.os.autoRegister = true;
+    return { deviceId: DEVICE, token: TOKEN, enabled: true, consent: true as const };
+  };
+
+  it('B’s request names A’s registration; A’s own request named nobody', async () => {
+    const app = await launch('external-beta');
+    await app.answer(A);
+    const posted: Array<{ replaces: readonly string[] }> = [];
+    await app.runtime.enableTravelAlerts('user_A', registration, async (r) => void posted.push(r));
+    clock += 10 * MINUTE;
+    await app.answer(B);
+    await app.runtime.enableTravelAlerts('user_B', registration, async (r) => void posted.push(r));
+
+    expect(posted[0].replaces, 'written before B existed on this phone').toEqual([]);
+    expect(posted[1].replaces).toEqual([bindingOf('user_A')]);
+    expect(JSON.stringify(posted)).not.toContain('user_A');
+    // MUTATION: send no `replaces` → the server refuses B, who is using the phone.
+  });
+
+  it('after A’s release is acknowledged for good, A stays on record so B can still name them', async () => {
+    const app = await launch('external-beta');
+    await app.answer(A);
+    await app.memberEnablesAlerts('user_A');
+    await app.answer(SIGNED_OUT);
+    expect(queued(), 'nothing is owed').toEqual([]);
+    expect(recorded()).toMatchObject([{ binding: bindingOf('user_A'), settled: true }]);
+
+    await app.answer(B);
+    let named: readonly string[] = [];
+    await app.runtime.enableTravelAlerts('user_B', registration, async (r) => void (named = r.replaces));
+    expect(named).toEqual([bindingOf('user_A')]);
+    // MUTATION: delete the record on the final acknowledgement → `named` is
+    // empty and the server, still holding A's switched-off row, refuses B.
+  });
+
+  it('B cannot start while A’s request may still be on its way; the phone goes back off remote notifications', async () => {
+    const app = await launch('external-beta');
+    await app.answer(A);
+    // A's request leaves the phone and is not answered before A is replaced.
+    void app.runtime.enableTravelAlerts('user_A', registration, () => new Promise(() => {})).catch(() => undefined);
+    await vi.waitFor(() => expect(recorded()).toHaveLength(1));
+    clock += 30_000;
+    await app.answer(B);
+    h.os.calls.length = 0;
+
+    const post = vi.fn(async () => {});
+    await expect(app.runtime.enableTravelAlerts('user_B', registration, post)).rejects.toThrow('Try again in two minutes');
+    expect(post, 'nothing was sent for B').not.toHaveBeenCalled();
+    expect(h.os.registered, 'fetching B’s token put the phone back on; it is taken off again').toBe(false);
+    expect(h.os.calls).toEqual(['auto-register false', 'unregister']);
+    expect(recorded().map((b) => b.binding), 'and B is not on record').toEqual([bindingOf('user_A')]);
+
+    clock += 2 * MINUTE;
+    await app.runtime.enableTravelAlerts('user_B', registration, post);
+    expect(post).toHaveBeenCalledTimes(1);
+    // MUTATION: drop the wait → B registers, A's delayed request (which
+    // names nobody, or names B from an earlier session) can land after it.
+  });
+
+  it('the server refuses: the phone is taken off remote notifications and the member is told', async () => {
+    const app = await launch('external-beta');
+    await app.answer(B);
+    const { TravelAlertsRefused } = await import('../travel/alertBinding');
+    h.os.calls.length = 0;
+
+    await expect(
+      app.runtime.enableTravelAlerts('user_B', registration, async () => {
+        throw new TravelAlertsRefused();
+      }),
+    ).rejects.toThrow('could not be turned on');
+
+    expect(h.os.registered, 'whoever holds the registration must not have alerts shown here').toBe(false);
+    expect(h.os.autoRegister).toBe(false);
+    expect(server.requests, 'and B’s departure release is not sent early').toEqual([]);
+    // MUTATION: leave the phone registered → the holder's alerts reach the
+    // Lock Screen while B is using the phone.
+  });
+
+  it('any other failure leaves the phone as it was, so a member who already has alerts keeps them', async () => {
+    const app = await launch('external-beta');
+    await app.answer(A);
+    await app.memberEnablesAlerts('user_A');
+    h.os.calls.length = 0;
+    await expect(
+      app.runtime.enableTravelAlerts('user_A', registration, async () => {
+        throw new Error('Travel service unavailable.');
+      }),
+    ).rejects.toThrow('unavailable');
+    expect(h.os.registered).toBe(true);
+    expect(h.os.calls).toEqual([]);
   });
 });

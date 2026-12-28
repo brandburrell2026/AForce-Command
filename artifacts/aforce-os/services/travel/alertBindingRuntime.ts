@@ -7,9 +7,9 @@ import { AppState, Platform } from 'react-native';
 import { API_BASE } from '@/lib/apiBase';
 import { getScopeState, getUserScopeGeneration } from '@/services/userScope';
 import {
+  TravelAlertsRefused,
   createTravelAlertBinding,
   travelAlertIsForMember,
-  travelAlertMatchesLeg,
   type AlertBindingDeps,
 } from './alertBinding';
 import { travelStorage } from './storage';
@@ -110,11 +110,19 @@ export function startTravelAlertReleaseRetry(): void {
  * checked again after the token arrives and again after the request settles.
  * If they have gone, the phone is taken off remote notifications again
  * (fetching the token put it back on) and the registration is released.
+ *
+ * Beta Sprint 005: the request also carries `replaces`, the registrations
+ * this phone knew about when the request was written. If the phone or the
+ * server refuses (`TravelAlertsRefused`), nothing was registered for this
+ * member, so the phone is taken off remote notifications again: whoever does
+ * hold the registration must not have their alerts shown here.
  */
 export async function enableTravelAlerts<T>(
   member: string,
   getRegistration: () => Promise<{ deviceId: string; token: string } & T>,
-  post: (registration: { deviceId: string; token: string } & T) => Promise<unknown>,
+  post: (
+    registration: { deviceId: string; token: string } & T & { replaces: readonly string[] },
+  ) => Promise<unknown>,
 ): Promise<void> {
   const generation = getUserScopeGeneration();
   const stillHere = () => {
@@ -135,9 +143,18 @@ export async function enableTravelAlerts<T>(
     await releaseTravelAlertsForDeparture();
     throw new Error('Account changed.');
   }
-  await travelAlerts.begin(member, registration.deviceId, registration.token);
+  let replaces: readonly string[];
   try {
-    await post(registration);
+    ({ replaces } = await travelAlerts.begin(member, registration.deviceId, registration.token));
+  } catch (error) {
+    if (error instanceof TravelAlertsRefused) await unregisterPush().catch(() => undefined);
+    throw error;
+  }
+  try {
+    await post({ ...registration, replaces });
+  } catch (error) {
+    if (error instanceof TravelAlertsRefused) await unregisterPush().catch(() => undefined);
+    throw error;
   } finally {
     if (!stillHere()) await releaseTravelAlertsForDeparture();
   }
@@ -146,5 +163,3 @@ export async function enableTravelAlerts<T>(
 /** For the notification handler and the tap handler. */
 export const isTravelAlertForMember = (data: unknown, member: string | null | undefined) =>
   travelAlertIsForMember(data, member, deps);
-export const travelAlertPointsAtLeg = (data: unknown, legs: ReadonlyArray<{ tripId: string; legId: string }>) =>
-  travelAlertMatchesLeg(data, legs, deps);

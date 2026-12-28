@@ -908,7 +908,10 @@ export function TravelIntelligenceScreen() {
                         );
                       // Checks the member is still the one signed in after
                       // the push token arrives, and records the registration
-                      // before it is sent so it can always be released.
+                      // before it is sent so it can always be released. The
+                      // request names the registrations this phone already
+                      // knew about (`replaces`), so it cannot replace anyone
+                      // who registered after it was written.
                       const { enableTravelAlerts } =
                         await import("@/services/travel/alertBindingRuntime");
                       await enableTravelAlerts(
@@ -963,7 +966,7 @@ export function TravelIntelligenceScreen() {
                       await travel.request("/device", "DELETE", { deviceId });
                       const { travelAlerts } =
                         await import("@/services/travel/alertBindingRuntime");
-                      await travelAlerts.disabled(deviceId);
+                      await travelAlerts.disabled(travel.owner!, deviceId);
                     }, "Flight-change alerts disabled on this device."),
                 )}
               </View>
