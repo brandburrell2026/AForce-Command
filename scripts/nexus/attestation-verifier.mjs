@@ -83,6 +83,12 @@ export async function createAttestationVerifier({ trustedRootBytes, pin, load = 
     expect('attestation_wrong_revision', field(13, x.sha));
     expect('attestation_wrong_workflow_revision', field(10, x.sha));
     expect('attestation_wrong_event', field(20, x.event));
+    const manual = x.event === 'workflow_dispatch';
+    if (manual) {
+      expect('attestation_wrong_ref', field(14, 'refs/heads/main'));
+      expect('attestation_wrong_builder_ref', { subjectAlternativeName:
+        new RegExp('^' + esc('https://github.com/' + x.fullName + '/' + x.workflowPath + '@refs/heads/main') + '$') });
+    }
     expect('attestation_not_latest_run',
       field(21, `https://github.com/${x.fullName}/actions/runs/${x.runId}/attempts/${x.attempt}`));
 
@@ -103,6 +109,9 @@ export async function createAttestationVerifier({ trustedRootBytes, pin, load = 
     if (s?.predicateType !== SLSA_PROVENANCE_V1) failures.push('attestation_wrong_predicate_type');
     if (!(Array.isArray(s?.subject) && s.subject.some(d => `sha256:${d?.digest?.sha256}` === x.subjectDigest))) {
       failures.push('attestation_wrong_subject');
+    }
+    if (manual && (wf?.ref !== 'refs/heads/main' || s?.subject?.length !== 1)) {
+      failures.push('attestation_manual_provenance_mismatch');
     }
     const bound = def?.buildType === GITHUB_WORKFLOW_BUILD &&
       wf?.repository === repoUrl && wf?.path === x.workflowPath && typeof wf?.ref === 'string' &&

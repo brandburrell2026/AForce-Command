@@ -117,13 +117,17 @@ const policyOk = p => exact(p, ['v', 'repo', 'baseBranch', 'maxAgeMs', 'approver
  * Load the policy from outside the candidate checkout and check it against
  * a digest the caller pinned in advance. Throws a reason code.
  */
-export function loadPolicy(file, { pin, candidateDir }) {
+export function loadPolicy(file, options) {
+  return JSON.parse(loadPinnedBytes(file, options).toString('utf8'));
+}
+
+export function loadPinnedBytes(file, { pin, candidateDir }) {
   const f = realpathSync(file);
   const c = realpathSync(candidateDir);
   if (f.startsWith(c + path.sep)) throw new Error('policy_inside_candidate');
   const bytes = readFileSync(f);
   if (!dig(pin) || sha256(bytes) !== pin) throw new Error('policy_pin_mismatch');
-  return JSON.parse(bytes.toString('utf8'));
+  return bytes;
 }
 
 export async function collectEvidence({ policy, prNumber, get, artifactBytes, approvedDigest,

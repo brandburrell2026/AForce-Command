@@ -127,7 +127,7 @@ const mapRows = /<!-- field-map:start -->\n([\s\S]*?)\n<!-- field-map:end -->/.e
   .map(([field, carriedIn, expects, reason, status]) => ({ field, carriedIn, expects, reason: reason.replaceAll('`', ''), status }));
 
 test('every field in the design map is a check the verifier really makes, and none is left out', () => {
-  assert.equal(mapRows.length, 14);
+  assert.equal(mapRows.length, 17);
   for (const row of mapRows) {
     assert.ok(['tested', 'unconfirmed'].includes(row.status), row.field);
     assert.ok(['certificate', 'signed statement', 'transparency-log entry', 'bundle'].includes(row.carriedIn), row.field);

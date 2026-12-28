@@ -43,6 +43,9 @@ Sources for this table: the verifier's code, the 007 synthetic bundles, and the 
 | Log time | transparency-log entry | within the policy's maximum age | `stale_attestation` | tested |
 | Log time present | transparency-log entry | a signed log time above zero | `attestation_untimed` | unconfirmed |
 | Signature, chain, log entry | bundle | accepted by the library under the pinned root | `attestation_rejected` | tested |
+| Manual source ref | certificate | OID 1.3.6.1.4.1.57264.1.14 equals `refs/heads/main` | `attestation_wrong_ref` | unconfirmed |
+| Manual builder ref | certificate | Exact workflow SAN on `refs/heads/main` | `attestation_wrong_builder_ref` | unconfirmed |
+| Manual provenance | signed statement | One subject and workflow ref `refs/heads/main` | `attestation_manual_provenance_mismatch` | unconfirmed |
 <!-- field-map:end -->
 
 The verifier compares the provenance fields for exact equality, so any difference in how GitHub writes them stops a pilot instead of passing quietly.
@@ -247,3 +250,22 @@ All offline, with the 007 synthetic bundles only.
 - **I-5, I-6 (fork behaviour), I-9, I-10 and I-11 are not tested here.** They concern GitHub's behaviour or the real trust root.
 - **Who may start a manual run is a repository setting**, not something this phase reads or changes.
 - **Earlier gaps remain:** provider observations are supplied, the live transport is untested against GitHub, branch protection is not read.
+
+## Manual compatibility addendum (before Phase B)
+
+Section 4.2 and I-7 describe the Phase A baseline. The PR collector still refuses the pilot template.
+The separate offline function `reviewManualSnapshot` in `scripts/nexus/manual-evidence.mjs` now
+passes `workflow_dispatch` directly to the verifier. It never starts a run or grants release authority.
+
+Use the test's policy shape, with independently reviewed values. The reviewer pins the exact main
+commit, author and operator IDs, workflow ID and path, job, run and attempt, review time in epoch
+milliseconds and external root digest. Supply the final policy digest separately and keep both files
+outside the candidate directory. The reviewer must confirm authorship, prior review, workflow contents
+and provider controls independently. IDs in a pinned policy are assertions, not proof of review.
+The snapshot is a replay of the five read-only GitHub responses illustrated in the test.
+It cannot prove live freshness, provider state or absence of subsequent reruns.
+Multiple runs for this workflow at the same SHA or full result pages block review.
+
+An evidence match only describes the supplied snapshot. The existing synthetic push bundle proves
+rejection. A genuine manual certificate, statement shape and positive end-to-end match remain
+unconfirmed. Phase B requires separate approval. No workflow, permission or signing change is included.
