@@ -1809,7 +1809,7 @@
       "accept": "Accept invitation",
       "expires": "Invitation expires {{date}}",
       "revoke": "Revoke invitation",
-      "blocked_invite": "You blocked this person, so their code can't be used."
+      "blocked_invite": "You blocked this person, so their code can't be used. You can unblock them in Profile → Blocked people."
     },
     "v2": {
       "sec_rankings": "RANK",

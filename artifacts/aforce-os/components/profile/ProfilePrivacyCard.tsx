@@ -10,6 +10,8 @@
  *   badge is YOU CHOOSE, not the demo's ALWAYS PRIVATE (Brandon, 2026-11-29).
  * - Circles: opens the existing "What your Circle can see" screen.
  * - What AFORCE remembers: opens /remembers, only where that screen is on.
+ * - Blocked people: handed in by the page (`blockedPeople`), and draws itself
+ *   only where blocking is installed (`BlockedPeopleRow`).
  * Not drawn (nothing behind them yet): skin check history, deleting skin
  * photos, and downloading your data.
  */
@@ -27,9 +29,11 @@ export interface ProfilePrivacyCardProps {
   /** Present only where /remembers is on. */
   onOpenRemembers?: () => void;
   remembersSummary?: string;
+  /** The "Blocked people" row. It draws nothing where blocking is not installed. */
+  blockedPeople?: React.ReactNode;
 }
 
-export function ProfilePrivacyCard({ onOpenCircle, onOpenRemembers, remembersSummary }: ProfilePrivacyCardProps) {
+export function ProfilePrivacyCard({ onOpenCircle, onOpenRemembers, remembersSummary, blockedPeople }: ProfilePrivacyCardProps) {
   return (
     <View style={styles.card} testID="profile-privacy-card">
       <View style={styles.row} accessible accessibilityLabel={`Health and hydration. You choose. ${PRIVACY_HEALTH_LINE}`}>
@@ -67,6 +71,7 @@ export function ProfilePrivacyCard({ onOpenCircle, onOpenRemembers, remembersSum
           <Icon name="chevron-right" size={16} color={af.textTertiary} />
         </Pressable>
       ) : null}
+      {blockedPeople}
     </View>
   );
 }
@@ -86,3 +91,13 @@ const styles = StyleSheet.create({
   title: { fontFamily: 'Inter_500Medium', fontSize: 16, color: af.textPrimary },
   sub: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 18, color: af.textSecondary },
 });
+
+/** The card's row measures, for a row that is drawn by its own component. */
+export const profilePrivacyRowStyles = {
+  row: styles.row,
+  ruled: styles.ruled,
+  pressed: styles.pressed,
+  text: styles.text,
+  title: styles.title,
+  sub: styles.sub,
+};
