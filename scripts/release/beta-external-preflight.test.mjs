@@ -51,7 +51,7 @@ function good() {
       'beta-external': {
         extends: 'production',
         channel: 'beta-external',
-        env: { ...DEFAULT_POLICY.capabilities },
+        env: { ...DEFAULT_POLICY.capabilities, ...DEFAULT_POLICY.requiredEnv },
       },
       'beta-external-apk': {
         extends: 'beta-external',
@@ -212,6 +212,16 @@ for (const profile of PROFILES) {
   blocks('approved capability switched off', profile, 'CAPABILITY_VALUE', (b) => {
     b[profile].env.EXPO_PUBLIC_CAP_TRAVEL = 'false';
   });
+  // Beta Sprint 002: the marker that makes the binary keep each member's
+  // device data under that member's own keys. Missing or altered is a block.
+  blocks('member-isolation marker missing', profile, 'REQUIRED_ENV_MISSING', (b) => {
+    delete b['beta-external'].env.EXPO_PUBLIC_BETA_EXTERNAL;
+  });
+  for (const value of ['true', '0', '']) {
+    blocks(`member-isolation marker set to ${JSON.stringify(value)}`, profile, 'REQUIRED_ENV_VALUE', (b) => {
+      b[profile].env.EXPO_PUBLIC_BETA_EXTERNAL = value;
+    });
+  }
   blocks('capability value not a string', profile, 'ENV_VALUE_MALFORMED', (b) => {
     b[profile].env.EXPO_PUBLIC_CAP_TRAVEL = true;
   });

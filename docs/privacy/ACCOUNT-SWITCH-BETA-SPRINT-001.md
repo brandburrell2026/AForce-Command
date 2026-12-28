@@ -4,6 +4,10 @@ Status: implemented on a branch, **not run under Vitest and not run on a device*
 Checked with a plain-Node harness only (see "Evidence"). No flag, build, deployment, database or
 workflow was changed, and no stored record is migrated, copied or deleted.
 
+> **Update, Beta Sprint 002.** The release blocker below is closed for the external beta builds
+> only: `beta-external` and `beta-external-apk` now enforce per-member storage from launch. See
+> `MEMBER-ISOLATION-BETA-SPRINT-002.md`. Everything here still describes every other build.
+
 ## The defect
 
 `per_user_storage_isolation_enabled` is `false` in `DEFAULT_FLAGS`, which is what every store build

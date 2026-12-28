@@ -67,7 +67,10 @@ const B = { status: 'AUTHENTICATED', userId: 'user_B' } as const;
 const SIGNED_OUT = { status: 'ANONYMOUS' } as const;
 const UNKNOWN = { status: 'UNVERIFIABLE', reason: 'watchdog' } as const;
 
-/** A launch: fresh modules, the flag OFF (the store and external-beta default). */
+/**
+ * A launch: fresh modules, the flag OFF (the store default). The external beta
+ * builds no longer run this way — see `externalBetaMemberIsolation.test.ts`.
+ */
 async function launch() {
   vi.resetModules();
   const userScope = await import('../userScope');

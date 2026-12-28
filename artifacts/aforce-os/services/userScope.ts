@@ -96,6 +96,27 @@
  * re-hydrate from the same bare keys. That is the open blocker (RA-N2), and it
  * is deliberately not solved here by guessing who the bare keys belong to.
  * A first sign-in is not a departure and changes nothing, exactly as before.
+ *
+ * ── BETA SPRINT 002 — THE EXTERNAL BETA BUILD ENFORCES ISOLATION AT BOOT ───
+ *
+ * RA-N2 is closed for ONE build family, without touching the default. A build
+ * whose profile carries the external-beta marker (`EXPO_PUBLIC_BETA_EXTERNAL`
+ * = '1', set only on `beta-external` in eas.json and inherited by
+ * `beta-external-apk`) starts with isolation ON, from module load — before
+ * React mounts, before the feature flags are read, before Clerk answers — and
+ * nothing at runtime can turn it off: `setScopeIsolationEnabled(false)` is
+ * ignored in such a build. So the first durable read of the launch already
+ * resolves to `pending`, never to a bare key.
+ *
+ * `per_user_storage_isolation_enabled` stays `false` in `DEFAULT_FLAGS`, and
+ * every build without the marker (production, internal, preview, staging)
+ * behaves exactly as before.
+ *
+ * Bytes already sitting under the bare keys are handled by the existing
+ * quarantine (`migrateLegacyGlobals`, #987 / DR-016): detected, marked, and
+ * left in place. They are not assigned to anyone, copied or deleted. A member
+ * upgrading from a shared-key build therefore starts with empty device-local
+ * data — the accepted cost named in ACCOUNT-SWITCH-BETA-SPRINT-001.md.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -174,6 +195,23 @@ export const MIGRATED_GLOBAL_KEYS: readonly string[] = [
  * left to except from. The export that carried it had no consumers and is
  * retired; DR-016 names it.
  */
+
+// ─── Build enforcement (Beta Sprint 002) ──────────────────────────────
+
+/** The eas.json variable that marks an external-beta build. */
+export const EXTERNAL_BETA_MARKER_ENV = 'EXPO_PUBLIC_BETA_EXTERNAL';
+
+/**
+ * Whether THIS BUILD enforces per-member storage regardless of the feature
+ * flag. True only for the exact marker value '1'; anything else — unset,
+ * 'true', '0', '' — is not the marker and leaves the flag in charge.
+ *
+ * The read is a literal `process.env.EXPO_PUBLIC_…` so the Expo build
+ * inlines it. Do not replace it with a computed key.
+ */
+export function memberIsolationEnforcedByBuild(): boolean {
+  return process.env.EXPO_PUBLIC_BETA_EXTERNAL === '1';
+}
 
 // ─── The state machine ────────────────────────────────────────────────
 
@@ -255,7 +293,13 @@ export type ScopeCleanup = (prev: ScopeState, next: ScopeState) => Promise<unkno
 const UNRESOLVED: ScopeState = { status: 'UNRESOLVED' };
 
 let state: ScopeState = UNRESOLVED;
-let isolationEnabled = false;
+/**
+ * Read ONCE, at module load: the answer is a property of the binary, not of
+ * the session, and it must already hold for the first storage call of the
+ * launch.
+ */
+let enforcedByBuild = memberIsolationEnforcedByBuild();
+let isolationEnabled = enforcedByBuild;
 let generation = 0;
 let migration: Promise<void> = Promise.resolve();
 let cleanupSettled: Promise<void> = Promise.resolve();
@@ -566,8 +610,12 @@ async function runCleanups(prev: ScopeState, next: ScopeState): Promise<void> {
  * Tell the scope authority whether per-user isolation is enabled. Driven by
  * the feature flag from the Clerk bridge. Deleted at cutover along with the
  * flag itself.
+ *
+ * In a build that enforces isolation (`memberIsolationEnforcedByBuild`) the
+ * flag cannot lower it: the bridge reporting the default `false` is a no-op.
  */
-export function setScopeIsolationEnabled(enabled: boolean): void {
+export function setScopeIsolationEnabled(requested: boolean): void {
+  const enabled = requested || enforcedByBuild;
   if (enabled === isolationEnabled) return;
   const prevNs = effectiveNamespaceId(state);
   isolationEnabled = enabled;
@@ -607,7 +655,8 @@ async function migrateLegacyGlobals(_userId: string): Promise<void> {
 export function __resetUserScopeForTests(): void {
   clearWatchdog();
   state = UNRESOLVED;
-  isolationEnabled = false;
+  enforcedByBuild = memberIsolationEnforcedByBuild();
+  isolationEnabled = enforcedByBuild;
   generation = 0;
   migration = Promise.resolve();
   cleanupSettled = Promise.resolve();
