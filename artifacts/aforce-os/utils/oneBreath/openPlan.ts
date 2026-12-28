@@ -11,7 +11,7 @@
  * The words are the existing Lock In, Quiet, Plans changed and Heading back
  * screens' own, unchanged.
  */
-import { preparationClosed } from '@/services/momentPreparationLifecycle';
+import { openPlanStale, preparationClosed } from '@/services/momentPreparationLifecycle';
 import type { Moment } from '@/types/moments';
 import type { ConversationItem } from './conversation';
 import { LOCK_IN_NOT_YET, lockInOpensInMs } from './lockInWindow';
@@ -52,10 +52,17 @@ export const OPEN_PLAN_LINES = {
   contactHint: '+1…',
 } as const;
 
-/** The one open One Breath plan, if there is one. The latest sealed wins if the store ever holds more. */
-export function openOneBreathPlan(moments: readonly Moment[]): Moment | undefined {
+/**
+ * The one open One Breath plan, if there is one. The latest sealed wins if the store ever holds more.
+ *
+ * A plan left open more than a day past its Moment is not the open plan: One
+ * Breath opens fresh instead of showing a Quiet from weeks ago. Nothing is
+ * written for it. It stays in the store as saved, with no Return and no
+ * cancellation recorded, and it can still be opened by its id.
+ */
+export function openOneBreathPlan(moments: readonly Moment[], nowMs: number): Moment | undefined {
   return moments
-    .filter((m) => m.preparation?.context === 'one_breath' && !preparationClosed(m.preparation))
+    .filter((m) => m.preparation?.context === 'one_breath' && !preparationClosed(m.preparation) && !openPlanStale(m, nowMs))
     .sort((a, b) => Date.parse(b.preparation!.sealedAtIso || '') - Date.parse(a.preparation!.sealedAtIso || ''))[0];
 }
 

@@ -20,9 +20,11 @@ export function oneBreathOpensConversation(args: {
   /** The Moments store has loaded. Until it has, nothing is decided. */
   hydrated: boolean;
   moments: readonly Moment[];
+  /** The clock at the visit: a plan left open long past its Moment is not picked up. */
+  nowMs: number;
 }): boolean {
   if (!args.internal || !args.hydrated) return false;
   if (args.momentId || args.proposal) return false;
-  const open = openOneBreathPlan(args.moments);
+  const open = openOneBreathPlan(args.moments, args.nowMs);
   return !open || openPlanPhase(open) !== 'draft' || resumableDraft(open);
 }

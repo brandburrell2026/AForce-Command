@@ -22,7 +22,7 @@ export type LiveActivityDecision =
   | { readonly kind: 'none' };
 
 export function liveActivityDecision(moments: readonly Moment[], nowMs: number): LiveActivityDecision {
-  const open = openOneBreathPlan(moments);
+  const open = openOneBreathPlan(moments, nowMs);
   if (!open || openPlanPhase(open) !== 'quiet') return { kind: 'none' };
   const lockedAt = Date.parse(open.preparation?.lockedInAtIso ?? '');
   if (!Number.isFinite(lockedAt)) return { kind: 'none' };
