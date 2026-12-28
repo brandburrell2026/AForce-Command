@@ -17,7 +17,8 @@ test('the NEXUS workflow is read-only and unprivileged', () => {
 
 test('the NEXUS workflow runs every NEXUS test and nothing else', () => {
   const runs = code.split('\n').filter(l => /^\s+run:/.test(l)).map(l => l.trim());
-  assert.deepEqual(runs, ['run: node --test "scripts/nexus/*.test.mjs"']);
+  assert.deepEqual(runs, ['run: node --test "scripts/nexus/*.test.mjs"',
+    'run: node scripts/nexus/capture-revision.mjs']);
   const uses = code.split('\n').filter(l => /uses:/.test(l)).map(l => l.trim().replace(/^- /, ''));
   assert.deepEqual(uses, ['uses: actions/checkout@v7', 'uses: actions/setup-node@v7']);
   const tests = readdirSync(new URL('.', import.meta.url)).filter(n => n.endsWith('.test.mjs'));

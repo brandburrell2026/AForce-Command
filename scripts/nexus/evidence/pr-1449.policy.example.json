@@ -14,7 +14,8 @@
   "builder": "unverified-builder-placeholder",
   "providers": [
     { "provider": "railway", "account": "unverified-account", "project": "unverified-project",
-      "service": "unverified-service", "environment": "unverified-environment", "branch": "main" }
+      "service": "unverified-service", "environment": "unverified-environment", "branch": "main",
+      "baseline": { "gitConnection": "disconnected", "settingsRevision": "unverified-revision" } }
   ],
   "observers": ["observer-one-placeholder", "observer-two-placeholder"]
 }

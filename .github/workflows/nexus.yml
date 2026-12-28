@@ -39,3 +39,9 @@ jobs:
 
       - name: Run all NEXUS tests
         run: node --test "scripts/nexus/*.test.mjs"
+
+      # Prints the commit this job checked out, its parents, the run and a
+      # fixture digest. Unsigned and written by the candidate: for comparison
+      # with GitHub's own metadata only. It proves nothing by itself.
+      - name: Capture revision (unsigned, comparison only)
+        run: node scripts/nexus/capture-revision.mjs
