@@ -63,25 +63,26 @@ const press = (el: HTMLElement) =>
 
 describe('HydroState card (D9: the engine words, display only)', () => {
   const at = new Date(2026, 10, 29, 9, 5);
+  const now = new Date(2026, 10, 29, 12, 0);
   it('uses Peak · Balanced · Recovering · Depleted, in that order', () => {
     expect(HYDROSTATE_SEGMENTS.map((s) => s.label)).toEqual(['Peak', 'Balanced', 'Recovering', 'Depleted']);
     expect(HYDROSTATE_SEGMENTS.map((s) => s.key)).toEqual(['PEAK', 'BALANCED', 'RECOVERING', 'DEPLETED']);
   });
   it('names the level the engine resolved, with its source and "not a medical measure"', () => {
-    const m = hydroStateCard({ evidence: 'established', level: 'BALANCED', lastLoggedAt: at, hasConnectedSignals: false });
+    const m = hydroStateCard({ evidence: 'established', level: 'BALANCED', lastLoggedAt: at, hasConnectedSignals: false, now });
     expect(m).toMatchObject({ title: 'Balanced', selected: 'BALANCED' });
     expect(m.sourceLine).toBe("From your confirmed logs and AFORCE's rules · updated 9:05 AM. An estimate, not a medical measure.");
-    expect(hydroStateCard({ evidence: 'established', level: 'RECOVERING', lastLoggedAt: at, hasConnectedSignals: true }).sourceLine).toContain(
+    expect(hydroStateCard({ evidence: 'established', level: 'RECOVERING', lastLoggedAt: at, hasConnectedSignals: true, now }).sourceLine).toContain(
       'connected signals',
     );
   });
   it('shows no reading before there is one, and never invents a level', () => {
-    expect(hydroStateCard({ evidence: 'pending', level: 'PEAK', lastLoggedAt: null, hasConnectedSignals: true }).selected).toBeNull();
-    expect(hydroStateCard({ evidence: 'building', level: 'DEPLETED', lastLoggedAt: null, hasConnectedSignals: false })).toMatchObject({
+    expect(hydroStateCard({ evidence: 'pending', level: 'PEAK', lastLoggedAt: null, hasConnectedSignals: true, now }).selected).toBeNull();
+    expect(hydroStateCard({ evidence: 'building', level: 'DEPLETED', lastLoggedAt: null, hasConnectedSignals: false, now })).toMatchObject({
       title: 'Not enough yet',
       selected: null,
     });
-    expect(hydroStateCard({ evidence: 'established', level: undefined, lastLoggedAt: at, hasConnectedSignals: false }).selected).toBeNull();
+    expect(hydroStateCard({ evidence: 'established', level: undefined, lastLoggedAt: at, hasConnectedSignals: false, now }).selected).toBeNull();
   });
   it('the four lines are the approved pace wording (Brandon, 2026-11-29)', () => {
     expect(STATE_LINE).toEqual({
@@ -96,7 +97,7 @@ describe('HydroState card (D9: the engine words, display only)', () => {
   });
   it('no line claims a diagnosis or a body state', () => {
     for (const s of HYDROSTATE_SEGMENTS) {
-      const m = hydroStateCard({ evidence: 'established', level: s.key, lastLoggedAt: at, hasConnectedSignals: true });
+      const m = hydroStateCard({ evidence: 'established', level: s.key, lastLoggedAt: at, hasConnectedSignals: true, now });
       expect(m.line).not.toMatch(/dehydrat|medical|diagnos|you are|your body/i);
     }
   });
