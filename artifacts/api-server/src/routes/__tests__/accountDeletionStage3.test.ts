@@ -105,7 +105,12 @@ function depsFor(w: World): AccountDeletionDeps {
         purged: had > 0 ? { aforce_users: 1, aforce_intake_logs: had - 1 } : {},
         anonymised: {},
         skippedTables: [],
-  unresolvedTables: [],
+        unresolvedTables: [],
+        heldForReview: {},
+        retained: {},
+        // A repeat run cannot check email-keyed tables: the account row is gone.
+        uncheckedTables: had > 0 ? [] : ["early_access_signups"],
+        complete: had > 0,
         accountRowDeleted: had > 0,
       };
     },
@@ -157,6 +162,11 @@ describe("POST /account/delete: one request deletes everything", () => {
       expect(res.body).toEqual({
         ok: true,
         status: "deleted",
+        complete: true,
+        recordsHeldForReview: false,
+        heldRowCount: 0,
+        unresolvedTableCount: 0,
+        uncheckedTableCount: 0,
         accountRowDeleted: true,
         dataDeleted: true,
         signInAccountDeleted: true,
@@ -300,6 +310,11 @@ describe("POST /account/delete: partial failures are reported honestly", () => {
         dataDeleted: true,
         signInAccountDeleted: false,
         shopifySubscriptionActive: false,
+        complete: true,
+        recordsHeldForReview: false,
+        heldRowCount: 0,
+        unresolvedTableCount: 0,
+        uncheckedTableCount: 0,
       });
       expect(w.dataRows).toBe(0);
       expect(w.clerkUserExists).toBe(true);
@@ -309,6 +324,11 @@ describe("POST /account/delete: partial failures are reported honestly", () => {
       const retry = await s.post();
       expect(retry.status).toBe(200);
       expect(retry.body["signInAccountDeleted"]).toBe(true);
+      // Sprint 005: the retry found no account row, so it could not look for
+      // email-keyed rows. It finishes the deletion and does not call it complete.
+      expect(retry.body["status"]).toBe("deleted_pending_review");
+      expect(retry.body["complete"]).toBe(false);
+      expect(retry.body["uncheckedTableCount"]).toBe(1);
       expect(w.calls).toEqual(["describe", "cancel", "data", "clerk"]);
       expect(w.clerkUserExists).toBe(false);
     } finally {

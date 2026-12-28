@@ -239,8 +239,13 @@ describe("executeAccountDeletion (real PostgreSQL)", () => {
     expect(await count("early_access_signups", "email = $1", [A_EMAIL.toLowerCase()])).toBe(1);
     expect(await count("early_access_signups", "email = $1", [B_EMAIL])).toBe(1);
     expect(result.purged["early_access_signups"]).toBeUndefined();
-    expect(result.heldForReview).toEqual({ early_access_signups: 1 });
+    // Sprint 005: the plan row filed under the email and not tied to A by
+    // member id is retained either way, and is counted as held too.
+    expect(result.heldForReview).toEqual({ early_access_signups: 1, aforce_web_entitlements: 1 });
     expect(result.unresolvedTables).toContain("early_access_signups");
+    expect(result.unresolvedTables).toContain("aforce_web_entitlements");
+    expect(result.retained["aforce_web_entitlements"]).toBe(1);
+    expect(result.complete).toBe(false);
   });
 
   it("clears the acceptor on a Circle invitation and keeps the invitation", async () => {

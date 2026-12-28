@@ -6,7 +6,10 @@
  * what the server reported. The app never shows "deleted" for a step the
  * server did not confirm.
  *
- *   deleted                           data, sign-in (and any Stripe subscription) gone
+ *   deleted                           data, sign-in (and any Stripe subscription) gone;
+ *                                     `recordsHeldForReview` when the server says some
+ *                                     records were left for a person to review or could
+ *                                     not be checked (it never reads as "nothing deleted")
  *   nothing_deleted                   no step ran, or every step that ran was rolled back
  *   subscription_cancelled_data_kept  Stripe cancelled, the data step failed
  *   data_deleted_signin_kept          data gone, the Clerk step failed; retry finishes it
@@ -20,6 +23,8 @@ export const ACCOUNT_DELETION_PATH = '/account/delete';
 /** The exact word the member types, and the server requires. */
 export const DELETE_CONFIRMATION_WORD = 'DELETE';
 export const ACCOUNT_DELETION_TIMEOUT_MS = 30_000;
+/** The server's `status` when the account is gone but records wait for review. */
+export const DELETED_PENDING_REVIEW_STATUS = 'deleted_pending_review';
 
 export interface AccountDeletionPreview {
   readonly available: boolean;
@@ -28,7 +33,13 @@ export interface AccountDeletionPreview {
 }
 
 export type AccountDeletionOutcome =
-  | { readonly kind: 'deleted'; readonly subscriptionCancelled: boolean; readonly shopifySubscriptionActive: boolean }
+  | {
+      readonly kind: 'deleted';
+      readonly subscriptionCancelled: boolean;
+      readonly shopifySubscriptionActive: boolean;
+      /** Present only when the server did not report the deletion as complete. */
+      readonly recordsHeldForReview?: true;
+    }
   | { readonly kind: 'nothing_deleted' }
   | { readonly kind: 'subscription_cancelled_data_kept' }
   | { readonly kind: 'data_deleted_signin_kept'; readonly shopifySubscriptionActive: boolean }
@@ -105,8 +116,22 @@ export function outcomeFromResponse(
 ): AccountDeletionOutcome {
   const b = json ?? {};
   const shopify = b['shopifySubscriptionActive'] === true;
-  if (status === 200 && b['status'] === 'deleted' && b['dataDeleted'] === true && b['signInAccountDeleted'] === true) {
-    return { kind: 'deleted', subscriptionCancelled: b['subscriptionCancelled'] === true, shopifySubscriptionActive: shopify };
+  const pendingReview = b['status'] === DELETED_PENDING_REVIEW_STATUS;
+  if (
+    status === 200 &&
+    (b['status'] === 'deleted' || pendingReview) &&
+    b['dataDeleted'] === true &&
+    b['signInAccountDeleted'] === true
+  ) {
+    // The account and sign-in are gone either way. What differs is whether
+    // the server also said nothing was left behind.
+    const held = pendingReview || b['complete'] === false || b['recordsHeldForReview'] === true;
+    return {
+      kind: 'deleted',
+      subscriptionCancelled: b['subscriptionCancelled'] === true,
+      shopifySubscriptionActive: shopify,
+      ...(held ? { recordsHeldForReview: true as const } : {}),
+    };
   }
   if (status === 503 && b['error'] === 'account_deletion_unavailable') return { kind: 'unavailable' };
   if (b['dataDeleted'] === true && b['signInAccountDeleted'] === false) {

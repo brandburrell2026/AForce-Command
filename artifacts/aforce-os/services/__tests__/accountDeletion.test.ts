@@ -30,6 +30,31 @@ describe('outcomeFromResponse', () => {
     expect(outcomeFromResponse(200, { status: 'deleted' }).kind).toBe('nothing_deleted');
   });
 
+  // Beta Sprint 005: the server no longer says "deleted" when records were
+  // left for review. The account and sign-in are gone, so this must never
+  // read as "nothing deleted"; it is "deleted", flagged.
+  it('a deletion that left records for review is deleted, and flagged', () => {
+    const base = { ok: true, dataDeleted: true, signInAccountDeleted: true, subscriptionCancelled: false, shopifySubscriptionActive: true };
+    const flagged = { kind: 'deleted', subscriptionCancelled: false, shopifySubscriptionActive: true, recordsHeldForReview: true };
+    expect(outcomeFromResponse(200, { ...base, status: 'deleted_pending_review', complete: false, recordsHeldForReview: true }))
+      .toEqual(flagged);
+    // Any one of the three signals is enough.
+    expect(outcomeFromResponse(200, { ...base, status: 'deleted_pending_review' })).toEqual(flagged);
+    expect(outcomeFromResponse(200, { ...base, status: 'deleted', complete: false })).toEqual(flagged);
+    expect(outcomeFromResponse(200, { ...base, status: 'deleted', recordsHeldForReview: true })).toEqual(flagged);
+    // A complete deletion carries no flag at all.
+    expect(outcomeFromResponse(200, { ...base, status: 'deleted', complete: true, recordsHeldForReview: false }))
+      .toEqual({ kind: 'deleted', subscriptionCancelled: false, shopifySubscriptionActive: true });
+  });
+
+  it('a pending-review status still needs both steps confirmed', () => {
+    expect(outcomeFromResponse(200, { status: 'deleted_pending_review' }).kind).toBe('nothing_deleted');
+    expect(outcomeFromResponse(200, { status: 'deleted_pending_review', dataDeleted: true, signInAccountDeleted: false }).kind)
+      .toBe('data_deleted_signin_kept');
+    expect(outcomeFromResponse(500, { status: 'deleted_pending_review', dataDeleted: true, signInAccountDeleted: true }).kind)
+      .toBe('nothing_deleted');
+  });
+
   it('maps every partial failure honestly', () => {
     expect(outcomeFromResponse(502, {
       error: 'subscription_cancel_failed', subscriptionCancelled: false, dataDeleted: false, signInAccountDeleted: false,
