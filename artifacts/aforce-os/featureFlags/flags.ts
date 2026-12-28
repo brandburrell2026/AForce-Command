@@ -823,13 +823,23 @@ export function smartCaptureAvailable(ctx: UnlockContext = currentUnlockContext(
   return ctx.dev || ctx.internalTestflight;
 }
 
+/**
+ * Whether this build may talk to Circle at all: a local or internal build.
+ * No stored flag, demo mode or build capability opens it, so an outside
+ * build (store or external beta) never can. This is the build half of the
+ * pilot; the Developer switch below is the other half.
+ */
+export function circlePilotBuild(ctx: UnlockContext = currentUnlockContext()): boolean {
+  return ctx.dev === true || ctx.internalTestflight === true;
+}
+
 /** A stored flag or generic demo must not expose the real-membership pilot
  * in an ordinary public build. Server authorization is a separate boundary. */
 export function circleMembershipPilotAvailable(
   flags: Pick<FeatureFlags, 'circle_membership_enabled'>,
   ctx: UnlockContext = currentUnlockContext(),
 ): boolean {
-  return flags.circle_membership_enabled && (ctx.dev || ctx.internalTestflight);
+  return flags.circle_membership_enabled === true && circlePilotBuild(ctx);
 }
 
 export function isCircleSharingPilotEnabled(

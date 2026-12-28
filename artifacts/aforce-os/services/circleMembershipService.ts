@@ -2,6 +2,7 @@ import { API_BASE } from '@/lib/apiBase';
 import { getAuthHeaders } from './authToken';
 import { getScopeState, type ScopeState } from './userScope';
 import type { CircleUser } from '@/types/circle';
+import { circlePilotBuild } from '@/featureFlags/flags';
 
 export interface CircleInvitation {
   id: string;
@@ -55,9 +56,19 @@ function readTokenSubject(authorization: string): unknown {
     : undefined;
 }
 
-/** No shared cache: each client belongs to one exact identity transition. */
+/**
+ * No shared cache: each client belongs to one exact identity transition.
+ *
+ * Sprint 006 containment: every Circle request the app sends (members,
+ * invitations, sharing, Moment shares, block and report) goes through this
+ * one function, so the build check lives here. An outside build refuses
+ * before a token is read or a request leaves the device, whatever screen
+ * asked. The server refuses separately; this is not the boundary.
+ */
 export function createCircleAuthenticatedRequest(scope: ScopeState) {
   function assertCurrent() {
+    if (!circlePilotBuild())
+      throw new CircleMembershipError('circle_membership_unavailable');
     if (getScopeState() !== scope)
       throw new CircleMembershipError('session_changed');
     if (scope.status !== 'AUTHENTICATED')

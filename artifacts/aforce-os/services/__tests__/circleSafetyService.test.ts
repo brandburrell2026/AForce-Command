@@ -23,6 +23,8 @@ import type { ScopeState } from '../userScope';
 const fetchMock = vi.fn();
 const answer = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body });
 beforeEach(() => {
+  // Circle requests leave only an internal or local build (Sprint 006).
+  vi.stubEnv('EXPO_PUBLIC_INTERNAL_TESTFLIGHT', 'true');
   vi.clearAllMocks();
   mocks.scope = { status: 'AUTHENTICATED', userId: 'A' };
   mocks.headers.mockResolvedValue({
@@ -30,7 +32,10 @@ beforeEach(() => {
   });
   vi.stubGlobal('fetch', fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 const client = () => createCircleSafetyClient(mocks.scope as ScopeState);
 const sent = (call = 0) => {
   const [url, init] = fetchMock.mock.calls[call]!;
