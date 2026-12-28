@@ -166,9 +166,11 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
       return null;
     }
   };
-  // An inventory read keeps three answers apart. `missing`: GitHub answered
-  // and there is nothing (an empty list, or "not found"). `inaccessible`:
-  // no usable answer, so nothing is known. `present`: rows were listed.
+  // An inventory read keeps three answers apart. `missing`: GitHub listed
+  // the collection and it is empty; only that confirms absence.
+  // `inaccessible`: nothing is known, either because there was no usable
+  // answer or because GitHub said "not found", which it also says to a
+  // caller who may not see the rows. `present`: rows were listed.
   const inventory = async (kind, p, rowsOf) => {
     const at = reader.root + p;
     try {
@@ -181,8 +183,8 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
       return rows.length ? { state: 'present', answer: 'listed', rows } : { state: 'missing', answer: 'empty', rows };
     } catch (err) {
       sources.push({ kind, path: at, observedAt: null });
-      return err?.message === 'not_found' ? { state: 'missing', answer: 'not_found', rows: [] }
-        : { state: 'inaccessible', answer: 'no_answer', rows: [] };
+      return { state: 'inaccessible', rows: [],
+        answer: err?.message === 'not_found' ? 'not_found_unconfirmed' : 'no_answer' };
     }
   };
   const full = (kind, rows) => {

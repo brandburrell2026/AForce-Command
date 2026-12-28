@@ -67,7 +67,7 @@ const trustedRoot = specs.TrustedRoot.toJSON({
 const jwt = claims => ['{"alg":"none"}', JSON.stringify(claims), 'unsigned']
   .map(p => Buffer.from(p).toString('base64url')).join('.');
 
-async function attest(change = {}, { by = trusted, subject = sha256(artifact) } = {}) {
+async function attest(change = {}, { by = trusted, subject = sha256(artifact), alter = s => s } = {}) {
   const c = { workflow: 'ci.yml', runId: 8001, attempt: 2, sha: HEAD, event: 'push', ref: 'refs/heads/feature',
     issuer: ISSUER, repositoryId: 9001, ...change };
   const signer = `${REPO}/.github/workflows/${c.workflow}@${c.ref}`;
@@ -82,9 +82,24 @@ async function attest(change = {}, { by = trusted, subject = sha256(artifact) } 
     signer: new FulcioSigner({ fulcioBaseURL: FULCIO, identityProvider: { getToken: async () => jwt(claims) } }),
     witnesses: [new RekorWitness({ rekorBaseURL: REKOR, entryType: 'intoto' })],
   });
-  const statement = { _type: 'https://in-toto.io/Statement/v1',
+  // The shape GitHub's build-provenance action signs (SLSA provenance v1).
+  const statement = alter({ _type: 'https://in-toto.io/Statement/v1',
     subject: [{ name: 'artifact.fixture.txt', digest: { sha256: subject } }],
-    predicateType: 'https://slsa.dev/provenance/v1', predicate: { synthetic: true } };
+    predicateType: 'https://slsa.dev/provenance/v1',
+    predicate: {
+      buildDefinition: {
+        buildType: 'https://actions.github.io/buildtypes/workflow/v1',
+        externalParameters: { workflow: { ref: c.ref, repository: `https://github.com/${REPO}`,
+          path: `.github/workflows/${c.workflow}` } },
+        internalParameters: { github: { event_name: c.event, repository_id: String(c.repositoryId),
+          repository_owner_id: '9000', runner_environment: 'github-hosted' } },
+        resolvedDependencies: [{ uri: `git+https://github.com/${REPO}@${c.ref}`, digest: { gitCommit: c.sha } }],
+      },
+      runDetails: {
+        builder: { id: `https://github.com/${signer}` },
+        metadata: { invocationId: `https://github.com/${REPO}/actions/runs/${c.runId}/attempts/${c.attempt}` },
+      },
+    } });
   return bundleToJSON(await builder.create({ data: Buffer.from(JSON.stringify(statement)),
     type: 'application/vnd.in-toto+json' }));
 }
@@ -103,6 +118,23 @@ const bundles = {
   wrongSubject: await attest({}, { subject: sha256(Buffer.from('other bytes')) }),
   stale: await attest({}, { by: old }),
   untrustedRoot: await attest({}, { by: stranger }),
+  // Correctly signed by the right run for the right bytes, but not build provenance.
+  sbom: await attest({}, { alter: s => ({ ...s, predicateType: 'https://spdx.dev/Document',
+    predicate: { spdxVersion: 'SPDX-2.3', name: 'synthetic' } }) }),
+  otherPredicateType: await attest({}, { alter: s => ({ ...s, predicateType: 'https://slsa.dev/provenance/v0.2' }) }),
+  oldStatementType: await attest({}, { alter: s => ({ ...s, _type: 'https://in-toto.io/Statement/v0.1' }) }),
+  emptyProvenance: await attest({}, { alter: s => ({ ...s, predicate: {} }) }),
+  // Provenance that disagrees with the certificate that signed it.
+  provenanceOtherRun: await attest({}, { alter: s => { s.predicate.runDetails.metadata.invocationId =
+    `https://github.com/${REPO}/actions/runs/7000/attempts/1`; return s; } }),
+  provenanceOtherBuilder: await attest({}, { alter: s => { s.predicate.runDetails.builder.id =
+    `https://github.com/${REPO}/.github/workflows/other.yml@refs/heads/feature`; return s; } }),
+  provenanceOtherWorkflow: await attest({}, { alter: s => {
+    s.predicate.buildDefinition.externalParameters.workflow.path = '.github/workflows/other.yml'; return s; } }),
+  provenanceOtherCommit: await attest({}, { alter: s => {
+    s.predicate.buildDefinition.resolvedDependencies[0].digest.gitCommit = OTHER; return s; } }),
+  provenanceOtherBuildType: await attest({}, { alter: s => {
+    s.predicate.buildDefinition.buildType = 'https://example.invalid/buildtypes/custom/v1'; return s; } }),
 };
 
 writeFileSync(path.join(out, 'trusted-root.fixture.json'), `${JSON.stringify(trustedRoot, null, 1)}\n`);

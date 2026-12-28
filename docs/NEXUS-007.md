@@ -31,10 +31,11 @@ For the artifact's SHA-256 the collector asks GitHub for attestations, and for t
 | State | `answer` | Meaning | Reason code |
 |---|---|---|---|
 | `present` | `listed` | GitHub listed rows. | none by itself |
-| `missing` | `empty` or `not_found` | GitHub answered, and there is nothing. | `build_attestation_missing` |
+| `missing` | `empty` | GitHub listed the collection and it is empty. Only this confirms absence. | `build_attestation_missing` |
+| `inaccessible` | `not_found_unconfirmed` | GitHub answered 404. It says the same to a caller who may not see the rows, so absence is not confirmed. | `build_attestation_inaccessible` |
 | `inaccessible` | `no_answer` or `malformed` | No usable answer (401, 403, 429, 5xx, timeout, redirect, bad body). Nothing is known. | `build_attestation_inaccessible` |
 
-Both block. They are never merged, and silence is never read as absence.
+Both states block. They are never merged, and neither a 404 nor silence is read as absence.
 
 ### What exists today (read 2026-12-28, about 00:17 to 00:27 UTC)
 
@@ -42,19 +43,19 @@ Read with this session's read-only GitHub access, GET only. The live transport w
 
 | Evidence | Finding |
 |---|---|
-| Attestations for the fixture digest | **GitHub answered 404.** The route asks for an attestations read permission, so from this session a 404 cannot be told apart from "not visible to this caller". Treat as *not found, unconfirmed*. |
+| Attestations for the fixture digest | **Inaccessible (not found, unconfirmed).** GitHub answered 404. The route asks for an attestations read permission, so a 404 cannot be told apart from "not visible to this caller". |
 | Workflows that sign or attest | **None.** No workflow requests an identity token or calls an attestation action, so no build in this repository can have produced one. |
 | Stored artifacts, latest `nexus.yml` run | **Missing:** GitHub listed zero. |
 | Stored artifacts, latest `ci.yml` run | **Present:** one, `vitest-report`, with a GitHub-computed digest. It is a test report archive, not a deployable build, and it expires. |
 | Releases | **Missing:** GitHub listed zero. |
 
-So there is no existing attestation to verify. The verifier is exercised on synthetic fixtures only.
+No existing attestation was found to verify, and no workflow could have produced one. The verifier is exercised on synthetic fixtures only.
 
 ## Verification
 
 - **Established verifier.** `@sigstore/verify` 4.1.5 checks the signature, certificate chain, transparency-log entry, certificate-transparency timestamp and the identity policy. The wrapper only prepares inputs and reads the result.
 - **Pinned trust root, outside the candidate.** The policy names the SHA-256 of the trust root. The policy is itself pinned and loaded from outside the checkout. A root with any other digest is refused before anything is verified.
-- **Identity comes from the certificate, not the build.** These certificate fields are checked, each by the library:
+- **Identity is decided by the certificate, not the build.** These certificate fields are checked, each by the library:
 
 | Check | Certificate field | Reason code |
 |---|---|---|
@@ -66,7 +67,16 @@ So there is no existing attestation to verify. The verifier is exercised on synt
 | Event | build trigger | `attestation_wrong_event` |
 | Run and latest attempt | run invocation URI | `attestation_not_latest_run` |
 
-- **Subject.** The signed statement must name the SHA-256 the collector computed from the fixture bytes (`attestation_wrong_subject`). The statement's predicate is written by the build, so it is ignored.
+- **The statement must be build provenance.** Being signed by the right run for the right bytes is not enough. The signed statement must be:
+
+| Check | Requirement | Reason code |
+|---|---|---|
+| Statement type | in-toto Statement v1 | `attestation_wrong_statement_type` |
+| Predicate type | SLSA provenance v1 | `attestation_wrong_predicate_type` |
+| Subject | names the SHA-256 the collector computed from the fixture bytes | `attestation_wrong_subject` |
+| Provenance binding | GitHub workflow build type; this repository, workflow file and ref; builder ID for that workflow; this run and attempt; this event and repository ID; a source dependency at the tested commit | `attestation_provenance_unbound` |
+
+  An SBOM, a scan result or any other attestation for the same bytes is rejected as build proof and as test linkage. The provenance is written by the build, so it can only narrow the answer: every field must also agree with the certificate, and a certificate mismatch fails whatever the statement says.
 - **Age.** The transparency-log time must be within the policy's maximum age (`stale_attestation`).
 - **Anything the library rejects** (altered statement or signature, unknown root, malformed bundle) is `attestation_rejected`.
 - **Ordered parents and base** are still taken from GitHub's commit record, as in 005 and 006. An attestation does not carry them.
@@ -102,13 +112,14 @@ Bundle contents (certificates, signatures, statements) never appear in the repor
 
 - **Valid fixture:** the synthetic build attestation verifies under the pinned synthetic root; the clean case has no blocking reason and is still not eligible, because replayed evidence never is.
 - **Blocked:** altered bytes, altered statement, altered signature, unknown root, wrong issuer, wrong builder, wrong repository, wrong commit, wrong event, old attempt, superseded attempt, stale attestation, unsigned provenance alone, wrong or missing trust root.
+- **Blocked though correctly signed:** a signed SBOM, an older statement or provenance version, empty provenance, and provenance naming another run, builder, workflow, commit or build type.
 - **Carried over from 005 and 006:** reversed parents, changed base, moved base branch, missing approval, missing provider observation.
-- **Missing versus inaccessible:** empty list and 404 report `missing`; 401, 403, 429, 5xx, timeout and malformed listings report `inaccessible`.
+- **Missing versus inaccessible:** only a listed, empty collection reports `missing`. A 404 reports `inaccessible` as not found, unconfirmed; 401, 403, 429, 5xx, timeout and malformed listings report `inaccessible`.
 - **Test linkage:** attested test-merge runs read `authenticated`; unattested ones block exactly as before.
 
 ## The fixtures are synthetic
 
-`make-attestation-fixture.mjs` used the sigstore project's own mock certificate authority and logs to sign twelve bundles. Every key was generated in memory and discarded; no private key is stored anywhere. The synthetic root is trusted only because the test policy pins it. No real trust root would accept these bundles.
+`make-attestation-fixture.mjs` used the sigstore project's own mock certificate authority and logs to sign twenty-one bundles, including the signed negatives above. Every key was generated in memory and discarded; no private key is stored anywhere. The synthetic root is trusted only because the test policy pins it. No real trust root would accept these bundles.
 
 ## Dependency and workflow change
 
@@ -122,7 +133,7 @@ This mission adds the first third-party dependency to the NEXUS scripts, because
 
 - **No real attestation has been verified.** None exists, and the real sigstore trust root is not pinned or fetched here.
 - **The workflow change is untested in CI.** It first runs when a pull request is opened. A clean checkout with the same two commands passes locally on Node 22.
-- **A 404 is ambiguous for a caller without access.** For a public repository read without credentials it means none exist; the report records `not_found` so a reader can tell it from an empty list.
+- **A 404 never confirms absence.** If GitHub answers 404 when no attestation exists, a repository with none will always read as inaccessible here, never as missing. Confirming absence needs a caller GitHub will list the collection for.
 - **Only attestations GitHub lists inline are read.** A row that points to a bundle elsewhere is counted and rejected, not followed.
 - **The certificate proves the run's event commit, not what the job checked out.** A workflow can check out something else after it starts.
 - **Trust is whatever the policy pins.** A policy that pins a weak or wrong root gets weak or wrong answers. The policy owner must pin the real root deliberately.

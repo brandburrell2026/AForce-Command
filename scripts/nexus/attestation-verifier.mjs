@@ -10,12 +10,18 @@
 // match a digest pinned in the policy, which itself sits outside the
 // candidate checkout. Whoever pins the policy decides who is trusted.
 //
-// Identity is read from the signing certificate only (the fields the
-// issuer vouches for). The statement's predicate is written by the build
-// itself, so it is never used; only the statement's subject digest is.
+// Identity is decided by the signing certificate (the fields the issuer
+// vouches for). The signed statement must also be build provenance and
+// nothing else: an in-toto Statement v1 carrying SLSA provenance v1 that
+// names the same workflow, builder, commit and run as the certificate.
+// The provenance is written by the build, so it can only narrow the
+// answer: it is never trusted in place of the certificate.
 import { createHash } from 'node:crypto';
 
 const FULCIO = [1, 3, 6, 1, 4, 1, 57264, 1];
+const STATEMENT_V1 = 'https://in-toto.io/Statement/v1';
+const SLSA_PROVENANCE_V1 = 'https://slsa.dev/provenance/v1';
+const GITHUB_WORKFLOW_BUILD = 'https://actions.github.io/buildtypes/workflow/v1';
 /** DER UTF8String, as the certificate carries these fields. Encoding only. */
 const utf8 = text => {
   const b = Buffer.from(String(text), 'utf8');
@@ -80,15 +86,33 @@ export async function createAttestationVerifier({ trustedRootBytes, pin, load = 
     expect('attestation_not_latest_run',
       field(21, `https://github.com/${x.fullName}/actions/runs/${x.runId}/attempts/${x.attempt}`));
 
-    // The signed statement must name the bytes we hashed ourselves.
-    let named = false;
+    // The signed statement: the right kind, about the bytes we hashed
+    // ourselves, with provenance that names this builder and this run.
+    // Another kind of attestation for the same bytes (an SBOM, a scan
+    // result) is not build proof, however well it is signed.
+    let s = null;
     try {
       const env = bundle.content.dsseEnvelope;
-      const statement = JSON.parse(env.payload.toString('utf8'));
-      named = env.payloadType === 'application/vnd.in-toto+json' && Array.isArray(statement.subject) &&
-        statement.subject.some(s => `sha256:${s?.digest?.sha256}` === x.subjectDigest);
-    } catch { /* not a statement: fails below */ }
-    if (!named) failures.push('attestation_wrong_subject');
+      if (env.payloadType === 'application/vnd.in-toto+json') s = JSON.parse(env.payload.toString('utf8'));
+    } catch { /* not a statement: every check below fails */ }
+    const repoUrl = `https://github.com/${x.fullName}`;
+    const def = s?.predicate?.buildDefinition;
+    const run = s?.predicate?.runDetails;
+    const wf = def?.externalParameters?.workflow;
+    if (s?._type !== STATEMENT_V1) failures.push('attestation_wrong_statement_type');
+    if (s?.predicateType !== SLSA_PROVENANCE_V1) failures.push('attestation_wrong_predicate_type');
+    if (!(Array.isArray(s?.subject) && s.subject.some(d => `sha256:${d?.digest?.sha256}` === x.subjectDigest))) {
+      failures.push('attestation_wrong_subject');
+    }
+    const bound = def?.buildType === GITHUB_WORKFLOW_BUILD &&
+      wf?.repository === repoUrl && wf?.path === x.workflowPath && typeof wf?.ref === 'string' &&
+      run?.builder?.id === `${repoUrl}/${x.workflowPath}@${wf.ref}` &&
+      run?.metadata?.invocationId === `${repoUrl}/actions/runs/${x.runId}/attempts/${x.attempt}` &&
+      def?.internalParameters?.github?.event_name === x.event &&
+      def?.internalParameters?.github?.repository_id === String(x.repoId) &&
+      Array.isArray(def?.resolvedDependencies) && def.resolvedDependencies.some(d =>
+        d?.uri === `git+${repoUrl}@${wf.ref}` && d?.digest?.gitCommit === x.sha);
+    if (!bound) failures.push('attestation_provenance_unbound');
 
     // Log time, covered by the log's own signature the library just checked.
     const times = bundle.verificationMaterial.tlogEntries.map(e => Number(e.integratedTime) * 1000)
