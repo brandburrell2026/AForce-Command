@@ -852,6 +852,23 @@ export function developerControlsAvailable(
 }
 
 /**
+ * Whether this build may change feature flags from the client at all
+ * (stop-ship SS-01). The store's `setFeatureFlags` asks this before it
+ * writes, so the rule holds at the one place every flag change passes
+ * through, not only on the screens that were known to offer a control. In
+ * an ordinary production or outside-tester build the answer is no: flags
+ * there come from `DEFAULT_FLAGS` and the build's own capabilities, and no
+ * screen, deep link or later caller can turn one on. This is a client
+ * clamp, not authorization; server entitlement is a separate boundary.
+ */
+export function clientFlagWritesAllowed(
+  ctx: UnlockContext = currentUnlockContext(),
+  demoMode = process.env['EXPO_PUBLIC_DEMO_MODE'] === 'true',
+): boolean {
+  return developerControlsAvailable(ctx, demoMode);
+}
+
+/**
  * Whether a locked `<FeatureGate>` may offer its client-side "Activate Demo"
  * control for `flag` (stop-ship RA-N1, 2026-11-17). The gate used to flip the
  * flag for any member in any build, which made a default-OFF flag a

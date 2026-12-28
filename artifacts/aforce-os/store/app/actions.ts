@@ -23,6 +23,7 @@ import {
   generateCycleIdentityMessage,
   calculateScore as _initialOnly,
 } from '../../utils/scoringEngine';
+import { clientFlagWritesAllowed } from '../../featureFlags/flags';
 import { inferFlavorFromLabel } from '../../utils/inferFlavorFromLabel';
 import { buildAppleHealthProviderSnapshot } from '../../utils/biometricsAggregator';
 import { PRODUCTS } from '../../data/products';
@@ -479,6 +480,9 @@ export function useStoreActions({
   }, [state.userState, applyServerUserState]);
 
   const setFeatureFlags = useCallback((flags: FeatureFlags) => {
+    // SS-01: an ordinary production or outside-tester build never changes
+    // flags from the client, whichever screen or link asked.
+    if (!clientFlagWritesAllowed()) return;
     dispatch({ type: 'SET_FLAGS', payload: flags });
     // Mirror clutch_access_enabled into UserState so the engine's decay
     // function picks up the ×1.3 multiplier (T3) without needing flags
