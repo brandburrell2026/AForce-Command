@@ -185,15 +185,173 @@ describe('what is unchanged', () => {
     expect(fetchStub).not.toHaveBeenCalled();
   });
 
-  it('a request already handed to fetch is not cancelled by a later change', async () => {
+});
+
+/**
+ * Beta Sprint 002. Sprint 001 stopped a request from being SENT under a
+ * session it did not start in. A request that has already left with the
+ * getter's token is bound to that session too: if the getter is cleared or
+ * replaced before its answer has been fully read, the answer is discarded.
+ */
+describe('the getter changed after the request was sent with its token', () => {
+  const A_BODY = { secret: 'SENTINEL-member-A-data' };
+  const ok = (body: unknown = A_BODY) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  const flush = async () => { for (let i = 0; i < 5; i += 1) await new Promise((r) => setTimeout(r, 0)); };
+  const getterA = async () => SENTINEL_TOKEN;
+
+  /** Send a request as session A and hold its answer back. */
+  const sentAsA = async () => {
     const gate = deferred<Response>();
     fetchStub.mockImplementationOnce(() => gate.promise);
+    setAuthTokenGetter(getterA);
+    const pending = customFetch(SENTINEL_URL);
+    pending.catch(() => {});
+    await flush();
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+    expect(sentAuthorization()).toBe(`Bearer ${SENTINEL_TOKEN}`);
+    return { gate, pending };
+  };
+  const expectDiscarded = async (pending: Promise<unknown>) => {
+    const err = await caught(pending);
+    expect(err).toBeInstanceOf(AuthChangedError);
+    expect(Object.keys(err as object)).toEqual(['name']);
+    expect(everythingAbout(err).includes('SENTINEL')).toBe(false);
+    expect(everythingAbout(err).includes('api.invalid')).toBe(false);
+  };
+
+  it('cleared (sign-out): the answer is discarded', async () => {
+    const { gate, pending } = await sentAsA();
+    setAuthTokenGetter(null);
+    gate.resolve(ok());
+    await expectDiscarded(pending);
+  });
+
+  it('replaced (A → B): the answer is discarded, and B then gets their own', async () => {
+    const { gate, pending } = await sentAsA();
+    setAuthTokenGetter(async () => 'SENTINEL-second-session');
+    gate.resolve(ok());
+    await expectDiscarded(pending);
+
+    expect(await customFetch(SENTINEL_URL)).toEqual({ ok: true });
+    expect(sentAuthorization(1)).toBe('Bearer SENTINEL-second-session');
+  });
+
+  it('A, cleared, the same A again: the answer from before the clear is still discarded', async () => {
+    const { gate, pending } = await sentAsA();
+    setAuthTokenGetter(null);
+    setAuthTokenGetter(getterA);
+    gate.resolve(ok());
+    await expectDiscarded(pending);
+  });
+
+  it('the change lands while the body is still being read: discarded', async () => {
+    const { gate, pending } = await sentAsA();
+    const body = deferred<string>();
+    const response = ok();
+    response.text = () => body.promise;
+    gate.resolve(response);
+    await flush();
+    setAuthTokenGetter(null);
+    body.resolve(JSON.stringify(A_BODY));
+    await expectDiscarded(pending);
+  });
+
+  it('an error status is discarded too: no ApiError carrying the old response', async () => {
+    const { gate, pending } = await sentAsA();
+    setAuthTokenGetter(null);
+    gate.resolve(new Response(JSON.stringify({ message: 'SENTINEL-member-A-error' }), { status: 403, headers: { 'content-type': 'application/json' } }));
+    await expectDiscarded(pending);
+  });
+
+  it('an error body still being read when the change lands: discarded', async () => {
+    const { gate, pending } = await sentAsA();
+    const body = deferred<string>();
+    const response = new Response('x', { status: 500, headers: { 'content-type': 'application/json' } });
+    response.text = () => body.promise;
+    gate.resolve(response);
+    await flush();
+    setAuthTokenGetter(async () => 'SENTINEL-second-session');
+    body.resolve(JSON.stringify({ message: 'SENTINEL-member-A-error' }));
+    await expectDiscarded(pending);
+  });
+
+  it('a body that cannot be parsed: no ResponseParseError carrying the old raw body', async () => {
+    const { gate, pending } = await sentAsA();
+    setAuthTokenGetter(null);
+    gate.resolve(new Response('SENTINEL-not-json {', { status: 200, headers: { 'content-type': 'application/json' } }));
+    await expectDiscarded(pending);
+  });
+
+  it('a network failure is reported as the same cancellation, not as its own error', async () => {
+    const { gate, pending } = await sentAsA();
+    setAuthTokenGetter(null);
+    gate.reject(new TypeError(`Network request failed SENTINEL ${SENTINEL_URL}`));
+    await expectDiscarded(pending);
+  });
+});
+
+describe('what is unchanged once a request has been sent', () => {
+  const ok = () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } });
+  const flush = async () => { for (let i = 0; i < 5; i += 1) await new Promise((r) => setTimeout(r, 0)); };
+  const held = () => { const gate = deferred<Response>(); fetchStub.mockImplementationOnce(() => gate.promise); return gate; };
+
+  it('the getter stays registered: the answer is delivered', async () => {
+    const gate = held();
     setAuthTokenGetter(async () => SENTINEL_TOKEN);
     const pending = customFetch(SENTINEL_URL);
-    await new Promise((r) => setTimeout(r, 0));
-    expect(fetchStub).toHaveBeenCalledTimes(1);
-    setAuthTokenGetter(null);
-    gate.resolve(new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } }));
+    await flush();
+    gate.resolve(ok());
     expect(await pending).toEqual({ ok: true });
+  });
+
+  it('registering the same getter again without clearing does not discard the answer', async () => {
+    const gate = held();
+    const getterA = async () => SENTINEL_TOKEN;
+    setAuthTokenGetter(getterA);
+    const pending = customFetch(SENTINEL_URL);
+    await flush();
+    setAuthTokenGetter(getterA);
+    gate.resolve(ok());
+    expect(await pending).toEqual({ ok: true });
+  });
+
+  it('errors with the session unchanged are the usual ones', async () => {
+    setAuthTokenGetter(async () => SENTINEL_TOKEN);
+    fetchStub.mockImplementationOnce(async () => new Response(JSON.stringify({ message: 'nope' }), { status: 404, headers: { 'content-type': 'application/json' } }));
+    expect(((await caught(customFetch(SENTINEL_URL))) as Error).name).toBe('ApiError');
+    const failure = new TypeError('Network request failed');
+    fetchStub.mockImplementationOnce(async () => { throw failure; });
+    expect(await caught(customFetch(SENTINEL_URL))).toBe(failure);
+  });
+
+  it('no getter: a request sent with no token is delivered even if someone signs in meanwhile', async () => {
+    const gate = held();
+    const pending = customFetch(SENTINEL_URL);
+    await flush();
+    expect(sentAuthorization()).toBeNull();
+    setAuthTokenGetter(async () => SENTINEL_TOKEN);
+    gate.resolve(ok());
+    expect(await pending).toEqual({ ok: true });
+  });
+
+  it('a getter that answered null: the request went out with no token and is delivered after a change', async () => {
+    const gate = held();
+    setAuthTokenGetter(() => null);
+    const pending = customFetch(SENTINEL_URL);
+    await flush();
+    expect(sentAuthorization()).toBeNull();
+    setAuthTokenGetter(null);
+    gate.resolve(ok());
+    expect(await pending).toEqual({ ok: true });
+  });
+
+  it('a request sent with no token still reports its own error after a change', async () => {
+    const gate = held();
+    const pending = customFetch(SENTINEL_URL);
+    pending.catch(() => {});
+    await flush();
+    setAuthTokenGetter(async () => SENTINEL_TOKEN);
+    gate.resolve(new Response('', { status: 401 }));
+    expect(((await caught(pending)) as Error).name).toBe('ApiError');
   });
 });
