@@ -16,27 +16,41 @@ import { buildClientIdentityHeader, CLIENT_HEADER_NAME } from './clientIdentity'
 
 type TokenGetter = () => Promise<string | null>;
 let tokenGetter: TokenGetter | null = null;
+/**
+ * Counts registrations. A lookup that started under one registration must
+ * not hand its token to a request made under another: between the two, the
+ * member may have signed out, or a different member signed in.
+ */
+let registration = 0;
 export function setTokenGetter(getter: TokenGetter | null): void {
+  // Registering the getter that is already registered changes nothing, so it
+  // does not strand the lookups already in flight. Clearing and registering
+  // again does, even with the same function: the sign-out in between is real.
+  if (getter === tokenGetter) return;
   tokenGetter = getter;
+  registration += 1;
 }
 
-
-
+/**
+ * The current session token, or null when there is none to send.
+ *
+ * A lookup that outlives its registration (the getter was cleared or replaced
+ * while it was pending) resolves null rather than a token from the earlier
+ * session.
+ *
+ * Deliberately silent. The token, any part of it, and whatever the getter
+ * throws stay out of the device log and are never turned into text: a session
+ * token is a credential, and an auth exception can carry one.
+ */
 export async function getAuthToken(): Promise<string | null> {
-  if (!tokenGetter) {
-    console.log('[TOK] no getter');
-    return null;
-  }
+  const getter = tokenGetter;
+  if (!getter) return null;
+  const startedUnder = registration;
   try {
-    const token = await tokenGetter();
-    if (!token) {
-      console.log('[TOK] got NULL');
-      return null;
-    }
-    console.log('[TOK] got', token.slice(0, 12) + '…');
-    return token;
-  } catch (e) {
-    console.log('[TOK] threw', String(e));
+    const token = await getter();
+    if (registration !== startedUnder) return null;
+    return token || null;
+  } catch {
     return null;
   }
 }
