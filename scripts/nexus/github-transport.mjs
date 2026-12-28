@@ -36,6 +36,8 @@ export function liveGitHubTransport({ fetchImpl, now = Date.now } = {}) {
     const res = await doFetch(API_ORIGIN + p, { method: 'GET', headers: HEADERS, redirect: 'error',
       credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // "Not found" is an answer from GitHub; anything else unusual is no answer.
+    if (res.status === 404 && !res.redirected) throw new Error('not_found');
     if (res.status !== 200 || res.redirected || (res.url && res.url !== API_ORIGIN + p)) throw new Error('unavailable');
     if (!/^application\/json\b/.test(res.headers.get('content-type') ?? '')) throw new Error('unavailable');
     if (Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) throw new Error('too_large');

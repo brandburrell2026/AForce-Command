@@ -12,6 +12,8 @@
     { "id": 470846250, "path": ".github/workflows/nexus.yml", "ranOn": "test_merge", "jobs": ["nexus"] }
   ],
   "builder": "unverified-builder-placeholder",
+  "attestation": { "issuer": "https://token.actions.githubusercontent.com", "buildWorkflow": ".github/workflows/ci.yml",
+    "trustedRootDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
   "providers": [
     { "provider": "railway", "account": "unverified-account", "project": "unverified-project",
       "service": "unverified-service", "environment": "unverified-environment", "branch": "main",

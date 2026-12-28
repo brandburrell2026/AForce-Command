@@ -1,9 +1,15 @@
 # NEXUS policy and simulation tests.
 #
 # Read-only by design: no secrets, no write permissions, no stored checkout
-# credentials, no privileged trigger, no dependency install. The tests use
-# Node built-ins and synthetic fixtures only. scripts/nexus/workflow.test.mjs
-# fails if any of that changes.
+# credentials, no privileged trigger, no dependency cache. The tests use
+# synthetic fixtures only. scripts/nexus/workflow.test.mjs fails if any of
+# that changes.
+#
+# One install step exists, for one purpose: the attestation tests verify
+# synthetic bundles with the sigstore project's own verifier, pinned by
+# exact version and integrity hash in pnpm-lock.yaml. It is installed from
+# the frozen lockfile with package scripts disabled. Nothing is signed here
+# and this job holds no identity to sign with.
 #
 # This job tests code. It does not gate, approve or perform a release, and
 # it does not make these checks "required": that is a repository setting.
@@ -32,10 +38,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node 24
-        uses: actions/setup-node@v7
+      - name: Setup pnpm + Node 24
+        uses: pnpm/setup@v1
         with:
-          node-version: 24
+          runtime: node@24
+          cache: false
+          install: false
+
+      - name: Install the pinned verifier (frozen lockfile, no package scripts)
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter @workspace/scripts
 
       - name: Run all NEXUS tests
         run: node --test "scripts/nexus/*.test.mjs"
