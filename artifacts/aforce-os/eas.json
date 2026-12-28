@@ -127,7 +127,8 @@
         "EXPO_PUBLIC_CAP_PREPARATION_PREVIEW": "true",
         "EXPO_PUBLIC_CAP_TRAVEL": "true",
         "EXPO_PUBLIC_CAP_APPLE_HEALTH": "true",
-        "EXPO_PUBLIC_CAP_HYDROSCAN_FILM": "true"
+        "EXPO_PUBLIC_CAP_HYDROSCAN_FILM": "true",
+        "EXPO_PUBLIC_BETA_EXTERNAL": "1"
       }
     },
     "beta-external-apk": {

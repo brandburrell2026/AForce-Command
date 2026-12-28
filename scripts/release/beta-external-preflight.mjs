@@ -63,6 +63,16 @@ export const DEFAULT_POLICY = Object.freeze({
     EXPO_PUBLIC_CAP_APPLE_HEALTH: 'true',
     EXPO_PUBLIC_CAP_HYDROSCAN_FILM: 'true',
   }),
+  /**
+   * Variables an external build must set, exactly, that are not capabilities.
+   * `EXPO_PUBLIC_BETA_EXTERNAL=1` is what makes the binary keep each member's
+   * device data under that member's own keys from launch
+   * (artifacts/aforce-os/services/userScope.ts). Without it two testers on
+   * one handset read each other's saved data, so its absence is a block.
+   */
+  requiredEnv: Object.freeze({
+    EXPO_PUBLIC_BETA_EXTERNAL: '1',
+  }),
   /** Build-tooling variables that open nothing in the app. */
   allowedBuildEnv: Object.freeze(['PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS']),
   /**
@@ -300,6 +310,7 @@ function checkProfile(build, name, policy) {
     API_BASE,
     CLERK_KEY,
     ...Object.keys(policy.capabilities),
+    ...Object.keys(policy.requiredEnv ?? {}),
     ...policy.allowedBuildEnv,
   ]);
   for (const [key, value] of Object.entries(env)) {
@@ -318,6 +329,12 @@ function checkProfile(build, name, policy) {
     if (!own(env, key)) block('CAPABILITY_MISSING', `env.${key}`, 'an approved capability is not set');
     else if (env[key] !== expected) {
       block('CAPABILITY_VALUE', `env.${key}`, 'does not have its approved value');
+    }
+  }
+  for (const [key, expected] of Object.entries(policy.requiredEnv ?? {})) {
+    if (!own(env, key)) block('REQUIRED_ENV_MISSING', `env.${key}`, 'a required external-build marker is not set');
+    else if (env[key] !== expected) {
+      block('REQUIRED_ENV_VALUE', `env.${key}`, 'does not have its required value');
     }
   }
 
