@@ -66,8 +66,18 @@ export async function ensureForegroundHandler(): Promise<void> {
       const data=notification.request.content.data;
       if(data?.kind==='travel.status.v2'||data?.kind==='travel.preparation.v2'){
         const {getScopeState}=await import('@/services/userScope');const identity=getScopeState();
-        const Crypto=await import('expo-crypto');
-        const allowed=identity.status==='AUTHENTICATED'&&data.ownerHash===await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256,identity.userId);
+        const member=identity.status==='AUTHENTICATED'?identity.userId:null;
+        let allowed=false;
+        if(data.kind==='travel.status.v2'){
+          // Sent by the server. It carries no member id; the phone checks it
+          // against whoever is signed in (services/travel/alertBinding.ts).
+          const {isTravelAlertForMember}=await import('@/services/travel/alertBindingRuntime');
+          allowed=await isTravelAlertForMember(data,member).catch(()=>false);
+        }else if(member){
+          // Scheduled on this phone; never leaves it.
+          const Crypto=await import('expo-crypto');
+          allowed=data.ownerHash===await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256,member);
+        }
         if(!allowed)return {shouldShowBanner:false,shouldShowList:false,shouldPlaySound:false,shouldSetBadge:false};
       }
       return ({

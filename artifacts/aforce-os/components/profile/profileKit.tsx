@@ -81,6 +81,7 @@ import { useGetMyReferralInfo } from '@workspace/api-client-react';
 import { openShareSheet } from '@/services/shareService';
 import { saveProfileVersion } from '@/services/profileSyncService';
 import { refreshEntitlement } from '@/hooks/useEntitlement';
+import { MEMBERSHIP_BADGE_KEY, membershipDisplay } from '@/services/membershipDisplay';
 import { AFORCE_VOICES } from '@/services/voiceCatalog';
 import {
   BRAND_LANGUAGE,
@@ -408,22 +409,22 @@ export function SubscriptionPanel() {
     sub.planId.startsWith('clutch')   ? af.cyan :
     sub.planId === 'system' || sub.planId === 'athlete' ? af.green :
     af.cyan;
-  const statusLabel =
-    sub.status === 'active'   ? t('profile.v2.status_active') :
-    sub.status === 'trialing' ? t('profile.v2.status_trial') :
-    sub.status === 'paused'   ? t('profile.v2.status_paused') :
-    sub.status === 'past_due' ? t('profile.v2.status_past_due') : t('profile.v2.status_canceled');
+  // One shared rule decides the label (services/membershipDisplay), so the
+  // free tier reads FREE rather than ACTIVE or CANCELED, and CANCELED shows
+  // only when the server reported a cancellation.
+  const membership = membershipDisplay(sub);
+  const statusLabel = t(MEMBERSHIP_BADGE_KEY[membership.badge]);
+  const tierDesc =
+    membership.note === 'paid_plan_ended' ? t('profile.v2.tier_desc_plan_ended') :
+    membership.note === 'free' ? t('profile.v2.tier_desc_free') :
+    sub.product ? t('profile.v2.tier_desc_product') : t('profile.v2.tier_desc_sub');
 
   return (
     <View style={[styles.subscriptionCard, { borderColor: `${accent}33` }]}>
       <View style={styles.subscriptionTop}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.tierName, { color: accent }]}>{planName}</Text>
-          <Text style={styles.tierDesc}>
-            {sub.product
-              ? t('profile.v2.tier_desc_product')
-              : t('profile.v2.tier_desc_sub')}
-          </Text>
+          <Text style={styles.tierDesc}>{tierDesc}</Text>
         </View>
         <View style={[styles.tierTag, { backgroundColor: `${accent}1A`, borderColor: `${accent}55` }]}>
           <Text style={[styles.tierTagText, { color: accent }]}>{statusLabel}</Text>

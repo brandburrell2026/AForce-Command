@@ -823,13 +823,23 @@ export function smartCaptureAvailable(ctx: UnlockContext = currentUnlockContext(
   return ctx.dev || ctx.internalTestflight;
 }
 
+/**
+ * Whether this build may talk to Circle at all: a local or internal build.
+ * No stored flag, demo mode or build capability opens it, so an outside
+ * build (store or external beta) never can. This is the build half of the
+ * pilot; the Developer switch below is the other half.
+ */
+export function circlePilotBuild(ctx: UnlockContext = currentUnlockContext()): boolean {
+  return ctx.dev === true || ctx.internalTestflight === true;
+}
+
 /** A stored flag or generic demo must not expose the real-membership pilot
  * in an ordinary public build. Server authorization is a separate boundary. */
 export function circleMembershipPilotAvailable(
   flags: Pick<FeatureFlags, 'circle_membership_enabled'>,
   ctx: UnlockContext = currentUnlockContext(),
 ): boolean {
-  return flags.circle_membership_enabled && (ctx.dev || ctx.internalTestflight);
+  return flags.circle_membership_enabled === true && circlePilotBuild(ctx);
 }
 
 export function isCircleSharingPilotEnabled(
@@ -849,6 +859,23 @@ export function developerControlsAvailable(
   demoMode = process.env['EXPO_PUBLIC_DEMO_MODE'] === 'true',
 ): boolean {
   return ctx.dev || ctx.internalTestflight || demoMode;
+}
+
+/**
+ * Whether this build may change feature flags from the client at all
+ * (stop-ship SS-01). The store's `setFeatureFlags` asks this before it
+ * writes, so the rule holds at the one place every flag change passes
+ * through, not only on the screens that were known to offer a control. In
+ * an ordinary production or outside-tester build the answer is no: flags
+ * there come from `DEFAULT_FLAGS` and the build's own capabilities, and no
+ * screen, deep link or later caller can turn one on. This is a client
+ * clamp, not authorization; server entitlement is a separate boundary.
+ */
+export function clientFlagWritesAllowed(
+  ctx: UnlockContext = currentUnlockContext(),
+  demoMode = process.env['EXPO_PUBLIC_DEMO_MODE'] === 'true',
+): boolean {
+  return developerControlsAvailable(ctx, demoMode);
 }
 
 /**

@@ -10,6 +10,7 @@ import {
 } from "../../lib/clientVersion";
 import { logger } from "../../lib/logger";
 import { resolveUserId } from "./shared";
+import { presentUserState } from "../../lib/clutchRevalidation";
 
 const router: IRouter = Router();
 
@@ -17,7 +18,9 @@ const router: IRouter = Router();
 router.get("/state", async (req, res) => {
   try {
     const userId = resolveUserId(req);
-    const row = await getUserState(userId);
+    // The stored Clutch flag is revalidated against the member's plan
+    // before it leaves the server (Sprint 004). The row itself is unchanged.
+    const userState = await presentUserState(userId, await getUserState(userId));
     // ADDITIVE, ON THE BOOTSTRAP EVERY CLIENT ALREADY CALLS. A new endpoint
     // would be a second round trip and a second thing to fail; an unknown key
     // costs an old build nothing, because JSON readers ignore what they do
@@ -25,7 +28,7 @@ router.get("/state", async (req, res) => {
     // that gates nobody — raising them is a separate founder decision.
     const clientIdentity = parseClientHeader(req.headers[CLIENT_HEADER]);
     res.json({
-      userState: row,
+      userState,
       serverTime: new Date().toISOString(),
       clientPolicy: clientPolicyPayload(),
     });

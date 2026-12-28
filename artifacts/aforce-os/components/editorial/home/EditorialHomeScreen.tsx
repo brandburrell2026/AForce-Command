@@ -57,6 +57,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useUser } from '@clerk/expo';
 import { HomeCinematicContainer } from '@/components/home/cinematic/HomeCinematicContainer';
+import { latestLoggedAt } from '@/components/home/cinematic/homeCinematicLogic';
 import { Animated, Pressable, StyleSheet, Text, type TextStyle, View } from 'react-native';
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 
@@ -353,7 +354,7 @@ export function EditorialHomeScreen({
                     .join(' ')}
                   consumedOz={userState.ozConsumedToday}
                   targetOz={userState.ozTarget}
-                  lastLoggedAt={intakeEventCount > 0 ? new Date(userState.lastIntakeTime) : null}
+                  lastLoggedAt={latestLoggedAt(userState.intakeEvents)}
                   sourceLabel={signalData.chip?.label}
                   sourceFetchedAtMs={freshestFetchedAtMs}
                   body={signalData.body}

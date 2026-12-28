@@ -54,6 +54,7 @@ import { resolveInitialUserState } from '../data/initialUserState';
 import { getAuthHeaders, getAuthToken } from './authToken';
 import { getAuthSessionEpoch } from './authSessionEpoch';
 import { recordClientPolicy } from './clientSupport';
+import { assertDrinkCategoryLoggable, assertSocialDrinkLoggable } from '../utils/hydration/drinkAvailability';
 
 // ─── Base URL resolution ─────────────────────────────────────────────────────
 // Wave-3 PR1: the canonical resolver lives in lib/apiBase (one copy for the
@@ -439,6 +440,9 @@ export async function postRecordedDrink(input: {
   ozAmount: number;
   entrySource: 'home' | 'hydration' | 'scan' | 'manual';
 }): Promise<RecordedDrink> {
+  // SS-26: every caller passes through here, so an age-restricted drink
+  // cannot be sent from a build that may not offer one, whatever screen asked.
+  assertDrinkCategoryLoggable(input.categoryId);
   const fingerprint = drinkFingerprint(input);
   const clientEventId = drinkEventIds.idFor(fingerprint);
   try {
@@ -788,6 +792,8 @@ export function postSocialDrink(
   type: 'beer' | 'wine' | 'cocktail' | 'liquor' | 'hard_seltzer' | 'custom',
   opts: { abv?: number; oz?: number } = {},
 ) {
+  // SS-26: every Social drink is an alcohol entry.
+  assertSocialDrinkLoggable();
   return postAndRecompute('/social/drink', { type, ...opts }, userState);
 }
 export function postSocialHydrate(userState: UserState, confirmed: boolean) {

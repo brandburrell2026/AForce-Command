@@ -21,7 +21,7 @@
 import type { MomentType } from '@/types/moments';
 import type { Interpreter } from '@/services/oneBreath/interpreter';
 import { interpretByRules } from '@/services/oneBreath/rulesInterpreter';
-import { ONE_BREATH_DRINK_UNDO_MS, ONE_BREATH_SEAL_UNDO_MS } from '@/config/hydroStateModel';
+import { ONE_BREATH_DRINK_UNDO_MS, ONE_BREATH_SEAL_UNDO_MS, ONE_BREATH_SEND_DELAY_MS } from '@/config/hydroStateModel';
 import { drinkNamed, ouncesSaid, type NamedDrink } from './drinkWords';
 import { classifyUtterance, sayPhrasePrompt } from './confirmationWindow';
 import { answerPlanQuestion, changePlan, correctOpenPlan, planComplete, planFromWords, planSealId, type PlanQuestion } from './planTurn';
@@ -96,7 +96,11 @@ export interface OneBreathContext {
    * `ONE_BREATH_ON_DEVICE`. Tests set it false to prove the words are kept.
    */
   interpreterReachable: boolean;
-  /** False when the connection dropped while a send is in the outbox. Nothing reads it until sends are connected. */
+  /**
+   * False when the connection dropped while a send is in the outbox. The
+   * session then asks nothing of the Circle owner and holds the message for
+   * Retry. No screen connects sends yet: see `ONE_BREATH_ON_DEVICE`.
+   */
   networkUp: boolean;
   /** The sealed Moment that is in its window, when there is one. Keys the Lock In effect so it happens once. */
   currentMomentId?: string;
@@ -168,6 +172,8 @@ export interface OneBreathReply {
   claims?: { text: string; source?: string; estimate?: boolean }[];
   /** Undo offered, with exactly what it reverses and for how long. */
   undo?: { reverses: string; ms: number };
+  /** What was asked for and is not known, so it was not stated. Never filled with a guess. */
+  unknown?: string[];
 }
 
 export interface OneBreathState {
@@ -183,8 +189,18 @@ export interface OneBreathState {
    * on the existing Seal screen.
    */
   sealUndo?: { id: string; plan: PlanDraft; msLeft: number };
-  /** Sends held before they leave the phone. */
-  outbox: { id: string; to: string; text: string; msLeft: number; state: 'pending' | 'sent' | 'cancelled' | 'unknown' }[];
+  /**
+   * Sends held before they leave the phone. 'pending' is inside its cancellable
+   * window. 'sent' means the Circle owner was asked, once. 'unknown' is not
+   * confirmed as sent and waits for Retry, which asks again under the same id.
+   * `attempted` is set when the owner was asked and did not confirm, so nothing
+   * here may then say the message was not sent.
+   */
+  outbox: { id: string; to: string; text: string; msLeft: number; state: 'pending' | 'sent' | 'cancelled' | 'unknown'; attempted?: boolean }[];
+  /** A message or share read back and waiting for "send it" or "share it". Nothing has been asked of anyone. */
+  pendingSend?: { kind: 'send' | 'share'; to: string; text: string };
+  /** Ids of plans shared in this session. */
+  shared?: string[];
   /** A drink scanned and not yet confirmed as drunk. */
   scanned?: { barcode: string; name?: string; categoryId?: string; oz?: number };
   /** A drink named without an amount: the one question is "How much?". */
@@ -302,7 +318,163 @@ export const ONE_BREATH_LINES = {
     "Alcohol isn\u2019t counted toward HydroState, so nothing was logged. If you\u2019re heading out, plan it as a Social Moment and I\u2019ll handle it there.",
   /** The same answer in a build where Social is not open: no pointer to a screen the member cannot reach. */
   alcoholNotCountedNoSocial: "Alcohol isn\u2019t counted toward HydroState, so nothing was logged.",
+  // Social sends and shares. The prototype's wording where it has any; the rest is new, for Julius to review.
+  askSend: "Who should get it, and what should it say?",
+  askShare: "Who should see the plan?",
+  nothingToSend: "Nothing is waiting to send.",
+  nothingToShare: "Nothing is waiting to share.",
+  sendCancelled: "Not sent. Nothing left your phone.",
+  shareCancelled: "Not shared.",
+  alreadySent: "Already sent. Nothing changed.",
+  alreadySending: "Already sending. Nothing changed.",
+  alreadyShared: "Already shared. Nothing changed.",
+  sendDropped: "The connection dropped. Nothing was sent.",
+  sendNotConfirmed: "The connection dropped. I can\u2019t confirm it was sent.",
+  // New wording, for Julius to review. No travel-time source exists, so no time to leave is ever stated.
+  travelTimeUnknown: "I don\u2019t know your travel time, so I can\u2019t say when to leave.",
 } as const;
+
+/** A question about when to set off. Other "prepare" requests have no reviewed answer here yet. */
+const LEAVE_ASKED = /\b(leave|head out)\b/i;
+/** Where the plan's time in a "when should I leave" answer comes from: the member's own words, not yet saved. */
+export const PLAN_NOT_SEALED_SOURCE = 'your plan, not sealed yet';
+/** The one thing a "when should I leave" answer cannot state. */
+export const TRAVEL_TIME = 'travel time';
+
+const PRONOUN = /^(her|him|them|someone|somebody|everyone|me|it|that)$/i;
+const person = (raw: string): string | null => {
+  const name = raw.trim().replace(/[.,:;!?]+$/, '');
+  if (!name || PRONOUN.test(name)) return null;
+  if (/^my circle$/i.test(name)) return 'your Circle';
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
+const SEND_FORMS: readonly RegExp[] = [
+  /^let (my circle|\S+) know (?:that )?(.+)$/i,
+  /^send (my circle|\S+) a message (?:saying|that says|that)[:,]?\s+(.+)$/i,
+  /^(?:tell|message|text|ping) (my circle|[^\s:,]+)(?:\s*[:,]\s*|\s+that\s+|\s+)(.+)$/i,
+];
+
+/** Who a message is for and what it says, only when both were said. Never guessed. */
+export function messageSaid(words: string): { to: string; text: string } | null {
+  const t = words.trim().replace(/\s+/g, ' ');
+  for (const form of SEND_FORMS) {
+    const m = form.exec(t);
+    const to = m ? person(m[1]!) : null;
+    const text = m?.[2]?.trim();
+    // The message is the member's own words, exactly as said.
+    if (to && text) return { to, text };
+  }
+  return null;
+}
+
+const SHARE_FORMS: readonly RegExp[] = [
+  /\b(?:with|w\/)\s+(my circle|\S+)$/i,
+  /^send (\S+) (?:the|my)\b/i,
+  /^let (\S+) see\b/i,
+];
+
+/** Who a plan is to be shared with, only when a person was named. */
+export function shareWith(words: string): string | null {
+  const t = words.trim().replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
+  for (const form of SHARE_FORMS) {
+    const m = form.exec(t);
+    const to = m ? person(m[1]!) : null;
+    if (to) return to;
+  }
+  return null;
+}
+
+/** What a share carries: the plan and nothing else. Never scores, HydroState, health data or a Replay. */
+export const SHARED_PLAN_FIELDS = ['plan'] as const;
+
+export const sendReadBack = (to: string, text: string) => `Sending ${to}: ${text}${/[.!?]$/.test(text) ? '' : '.'} ${sayPhrasePrompt('send')}`;
+export const shareReadBack = (to: string) => `Sharing the plan with ${to}. Only the plan is shared. ${sayPhrasePrompt('share')}`;
+
+type OutboxItem = OneBreathState['outbox'][number];
+const sendEffect = (m: OutboxItem): OneBreathEffect => ({ kind: 'send_message', id: m.id, to: m.to, text: m.text });
+const SEND_CHOICES = ['Retry', 'Not now'];
+
+/**
+ * The outbox: time passing, Undo, Retry and "Not now" for a message the member
+ * approved with "send it". A message is asked of its owner once, when its
+ * window ends with the connection up. With the connection down nothing is
+ * asked: the message is held, and Retry asks under the same id, so however
+ * often it is retried it can only ever be delivered once. `earlier` is what
+ * the same input already did to a seal or a drink; its effects are kept.
+ */
+function outboxControl(
+  earlier: OneBreathTurn | null,
+  state: OneBreathState,
+  input: Exclude<OneBreathInput, { kind: 'say' }>,
+  context: OneBreathContext,
+): OneBreathTurn | null {
+  const from = earlier?.state ?? state;
+  const reply = (outcome: OneBreathOutcome, text: string, outbox: OutboxItem[], effects: OneBreathEffect[] = [], extra: Partial<OneBreathReply> = {}): OneBreathTurn => ({
+    state: { ...from, outbox },
+    status: outcome === 'nothing' ? 'standby' : 'responding',
+    reply: { outcome, request: 'send_message', text, ...extra },
+    effects: [...(earlier?.effects ?? []), ...effects],
+  });
+  const held = (m: OutboxItem): { item: OutboxItem; effects: OneBreathEffect[] } =>
+    context.networkUp ? { item: { ...m, msLeft: 0, state: 'sent' }, effects: [sendEffect(m)] } : { item: { ...m, msLeft: 0, state: 'unknown' }, effects: [] };
+
+  if (input.kind === 'wait') {
+    if (!from.outbox.some((m) => m.state === 'pending')) return null;
+    const effects: OneBreathEffect[] = [];
+    const outbox: OutboxItem[] = [];
+    const ended: OutboxItem[] = [];
+    for (const m of from.outbox) {
+      if (m.state !== 'pending' || m.msLeft - input.ms > 0) {
+        outbox.push(m.state === 'pending' ? { ...m, msLeft: m.msLeft - input.ms } : m);
+        continue;
+      }
+      // The window ended with no Undo: ask the owner, once.
+      const next = held(m);
+      effects.push(...next.effects);
+      outbox.push(next.item);
+      ended.push(next.item);
+    }
+    const dropped = ended.find((m) => m.state === 'unknown');
+    const sent = ended.find((m) => m.state === 'sent');
+    if (dropped) return reply('unavailable', ONE_BREATH_LINES.sendDropped, outbox, effects, { choices: SEND_CHOICES });
+    if (sent) return reply('approved', `Sent to ${sent.to}.`, outbox, effects);
+    // Still inside the window. Whatever else this moment did keeps its own reply.
+    return earlier ? { ...earlier, state: { ...earlier.state, outbox } } : reply('nothing', '', outbox);
+  }
+
+  if (input.kind !== 'tap') return null;
+  const last = from.outbox[from.outbox.length - 1];
+
+  if (input.control === 'undo') {
+    // One tap undoes one thing. If it already undid a drink or a seal, the outbox is left alone.
+    if (earlier) return null;
+    const at = from.outbox.findIndex((m) => m.state === 'pending');
+    if (at >= 0) {
+      return reply('undone', ONE_BREATH_LINES.sendCancelled, from.outbox.map((m, i) => (i === at ? { ...m, state: 'cancelled' as const } : m)));
+    }
+    // Delivered: there is no Undo, and nothing here implies the message was recalled.
+    if (last?.state === 'sent') return reply('already_done', ONE_BREATH_LINES.alreadySent, from.outbox);
+    return null;
+  }
+  if (earlier) return null;
+
+  const at = from.outbox.findIndex((m) => m.state === 'unknown');
+  if (at < 0) return null;
+  const waiting = from.outbox[at]!;
+  if (input.control === 'retry') {
+    const next = held(waiting);
+    const outbox = from.outbox.map((m, i) => (i === at ? { ...next.item, attempted: waiting.attempted } : m));
+    if (next.effects.length > 0) return reply('approved', `Sent to ${waiting.to}.`, outbox, next.effects);
+    return reply('unavailable', waiting.attempted ? ONE_BREATH_LINES.sendNotConfirmed : ONE_BREATH_LINES.sendDropped, outbox, [], { choices: SEND_CHOICES });
+  }
+  if (input.control === 'not_now') {
+    // Asked of the owner and never confirmed: it stays "not confirmed", and is never called "not sent".
+    if (waiting.attempted) return reply('nothing', ONE_BREATH_LINES.sendNotConfirmed, from.outbox);
+    return reply('nothing', ONE_BREATH_LINES.sendCancelled, from.outbox.map((m, i) => (i === at ? { ...m, state: 'cancelled' as const } : m)));
+  }
+  return null;
+}
 
 const drinkLabel = (oz: number, name: string) => `${oz} oz ${name}`;
 
@@ -516,6 +688,11 @@ export function effectFailed(state: OneBreathState, effect: OneBreathEffect): On
   }
   if (effect.kind === 'lock_in') return { ...state, lockedIn: false };
   if (effect.kind === 'log_drink') return undoClosed(state, effect.id);
+  // The owner did not confirm the send: it is not "sent", and it is not "not sent" either. Retry asks again under the same id.
+  if (effect.kind === 'send_message') {
+    return { ...state, outbox: state.outbox.map((m) => (m.id === effect.id ? { ...m, state: 'unknown' as const, attempted: true } : m)) };
+  }
+  if (effect.kind === 'share_plan') return { ...state, shared: (state.shared ?? []).filter((id) => id !== effect.id) };
   if (effect.kind === 'undo_moment') {
     const waiting = state.pendingPlan && planSealId(state.pendingPlan) === effect.of;
     return { ...state, pendingPlan: waiting ? undefined : state.pendingPlan, sealed: state.sealed.includes(effect.of) ? state.sealed : [...state.sealed, effect.of] };
@@ -544,8 +721,18 @@ const notBuilt = (state: OneBreathState, request: OneBreathRequest = 'none'): On
  * committed once; Undo, spoken or tapped, drops it before anything is written; the category comes from
  * the app's drink catalog and the words about credit from the hydration
  * rules, never from here.
- * Every other request is understood by the interpreter but answered
- * 'not_built' with no effects. No screen calls this yet.
+ * Social only (the interpreter names them nowhere else): a message is read
+ * back, approved with "send it", held five seconds where Undo cancels it, and
+ * then asked of its owner once; a share is read back and approved with "share
+ * it", and carries the plan only. No screen runs Social One Breath and no
+ * owner is connected for either: the conversation controller refuses them, so
+ * nothing is sent.
+ * "When should I leave?" about a complete plan still waiting for its seal is
+ * answered with that plan's time and the plain statement that no travel time
+ * is known; no time to leave is ever worked out.
+ * Every other request (other "prepare" questions, "Made it back", invites,
+ * removing or blocking someone, Replay) is answered 'not_built' with no
+ * effects: nothing is sent, revoked or claimed, whatever is said or tapped.
  */
 export function oneBreathTurn(
   state: OneBreathState,
@@ -553,11 +740,22 @@ export function oneBreathTurn(
   context: OneBreathContext,
   interpret: Interpreter = interpretByRules,
 ): OneBreathTurn {
-  if (input.kind !== 'say') return sealControl(state, input, context) ?? drinkControl(state, input, context) ?? notBuilt(state);
+  if (input.kind !== 'say') {
+    // A send still in its window is cancelled before a seal or a logged drink is undone: once it leaves it cannot come back.
+    const sendFirst = input.kind === 'tap' && input.control === 'undo' && !state.pendingDrink && state.outbox.some((m) => m.state === 'pending');
+    const earlier = sendFirst ? null : (sealControl(state, input, context) ?? drinkControl(state, input, context));
+    return outboxControl(earlier, state, input, context) ?? earlier ?? notBuilt(state);
+  }
+
+  // "Undo" while a send is still in its window cancels it. Nothing has left the phone.
+  if (!state.pendingDrink && state.outbox.some((m) => m.state === 'pending') && classifyUtterance(input.words).kind === 'undo') {
+    const turn = outboxControl(null, state, { kind: 'tap', control: 'undo' }, context)!;
+    return { ...turn, state: { ...turn.state, words: [...state.words, input.words] } };
+  }
 
   if (state.pendingDrink) {
     if (classifyUtterance(input.words).kind === 'undo') {
-      return { state: { ...state, pendingDrink: undefined, words: [...state.words, input.words] }, status: 'responding', reply: { outcome: 'undone', request: 'log_drink', text: ONE_BREATH_LINES.notLogged }, effects: [] };
+      return { state: { ...state, pendingDrink: undefined, pendingSend: undefined, words: [...state.words, input.words] }, status: 'responding', reply: { outcome: 'undone', request: 'log_drink', text: ONE_BREATH_LINES.notLogged }, effects: [] };
     }
     // The member moved on without undoing: commit the pending drink, then answer.
     const committed = commitDrink(state, context);
@@ -566,14 +764,16 @@ export function oneBreathTurn(
   }
 
   if (state.loggedUndo && classifyUtterance(input.words).kind === 'undo') {
-    return undoLogTurn({ ...state, words: [...state.words, input.words] });
+    return undoLogTurn({ ...state, pendingSend: undefined, words: [...state.words, input.words] });
   }
 
   if (state.sealUndo && classifyUtterance(input.words).kind === 'undo') {
-    return undoSealTurn({ ...state, words: [...state.words, input.words] });
+    return undoSealTurn({ ...state, pendingSend: undefined, words: [...state.words, input.words] });
   }
 
-  const kept: OneBreathState = { ...state, words: [...state.words, input.words] };
+  // A read-back of a message or a share is approved by the very next words or not at all.
+  const preview = state.pendingSend;
+  const kept: OneBreathState = { ...state, pendingSend: undefined, words: [...state.words, input.words] };
   const answer = (
     outcome: OneBreathOutcome,
     request: OneBreathRequest,
@@ -601,6 +801,41 @@ export function oneBreathTurn(
 
   const said = classifyUtterance(input.words);
   const pending = kept.pendingPlan;
+
+  // Social: "send it" and "share it". Only a read-back that was just shown can be approved.
+  if (context.social && said.kind === 'confirm' && said.intent !== 'seal') {
+    if (said.intent === 'send') {
+      if (preview?.kind === 'send') {
+        const item: OutboxItem = { id: `send:${kept.outbox.length}:${preview.to.toLowerCase()}`, to: preview.to, text: preview.text, msLeft: ONE_BREATH_SEND_DELAY_MS, state: 'pending' };
+        const turn = answer(
+          'approved',
+          'send_message',
+          `Sending to ${preview.to} in ${ONE_BREATH_SEND_DELAY_MS / 1000} seconds. Nothing has left your phone yet.`,
+          { ...kept, outbox: [...kept.outbox, item] },
+        );
+        return { ...turn, reply: { ...turn.reply, undo: { reverses: `Message to ${preview.to}`, ms: ONE_BREATH_SEND_DELAY_MS } } };
+      }
+      const last = kept.outbox[kept.outbox.length - 1];
+      if (last?.state === 'pending') return answer('already_done', 'send_message', ONE_BREATH_LINES.alreadySending);
+      if (last?.state === 'sent') return answer('already_done', 'send_message', ONE_BREATH_LINES.alreadySent);
+      return answer('nothing', 'send_message', ONE_BREATH_LINES.nothingToSend);
+    }
+    if (preview?.kind === 'share') {
+      const id = `share:${(kept.shared ?? []).length}:${preview.to.toLowerCase()}`;
+      return answer('approved', 'share_plan', `Shared the plan with ${preview.to}.`, { ...kept, shared: [...(kept.shared ?? []), id] }, [
+        { kind: 'share_plan', id, to: preview.to, fields: [...SHARED_PLAN_FIELDS] },
+      ]);
+    }
+    return (kept.shared ?? []).length > 0
+      ? answer('already_done', 'share_plan', ONE_BREATH_LINES.alreadyShared)
+      : answer('nothing', 'share_plan', ONE_BREATH_LINES.nothingToShare);
+  }
+  // "No", "don't", "wait" after a read-back: nothing is sent or shared.
+  if (preview && said.kind === 'negation') {
+    return preview.kind === 'send'
+      ? answer('nothing', 'send_message', ONE_BREATH_LINES.sendCancelled)
+      : answer('nothing', 'share_plan', ONE_BREATH_LINES.shareCancelled);
+  }
 
   // 1. An answer to the one open question.
   if (pending && kept.asking) {
@@ -718,6 +953,37 @@ export function oneBreathTurn(
       return { ...turn, reply: { ...turn.reply, question: ONE_BREATH_LINES.askScreen } };
     }
     return answer('act', 'open_screen', '', kept, [{ kind: 'open_screen', id: `open:${screen}`, screen }]);
+  }
+
+  // "When should I leave?" about the plan being made (CB2). The plan's own time
+  // is repeated with its source. No travel time is known to any service, so no
+  // time to leave is worked out: the answer says so. Nothing is saved or changed.
+  if (heard.request === 'prepare' && pending && !kept.asking && planComplete(pending) && LEAVE_ASKED.test(input.words)) {
+    const turn = answer('act', 'prepare', `${pending.title} is ${pending.day} at ${pending.time}. ${ONE_BREATH_LINES.travelTimeUnknown}`);
+    return {
+      ...turn,
+      reply: { ...turn.reply, claims: [{ text: `${pending.title} \u00b7 ${pending.day} ${pending.time}`, source: PLAN_NOT_SEALED_SOURCE }], unknown: [TRAVEL_TIME] },
+    };
+  }
+
+  // Social. The interpreter names these only inside Social; nothing below runs anywhere else.
+  if (context.social && heard.request === 'send_message') {
+    const message = heard.outcome === 'read_back' ? messageSaid(input.words) : null;
+    if (!message) {
+      const turn = answer('ask', 'send_message', ONE_BREATH_LINES.askSend);
+      return { ...turn, reply: { ...turn.reply, question: ONE_BREATH_LINES.askSend } };
+    }
+    // A read-back only. Nothing is held or sent until "send it".
+    return answer('read_back', 'send_message', sendReadBack(message.to, message.text), { ...kept, pendingSend: { kind: 'send', ...message } });
+  }
+
+  if (context.social && heard.request === 'share_plan') {
+    const to = shareWith(input.words);
+    if (!to) {
+      const turn = answer('ask', 'share_plan', ONE_BREATH_LINES.askShare);
+      return { ...turn, reply: { ...turn.reply, question: ONE_BREATH_LINES.askShare } };
+    }
+    return answer('read_back', 'share_plan', shareReadBack(to), { ...kept, pendingSend: { kind: 'share', to, text: '' } });
   }
 
   return notBuilt(kept, heard.request);

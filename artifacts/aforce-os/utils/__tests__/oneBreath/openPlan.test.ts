@@ -43,11 +43,11 @@ function owners(start: Moment[]) {
 
 describe('One Breath · the open plan on the conversation screen', () => {
   it('finds the one open One Breath plan and nothing else', () => {
-    expect(openOneBreathPlan([])).toBeUndefined();
-    expect(openOneBreathPlan([moment(prep({ context: 'social' }))])).toBeUndefined();
-    expect(openOneBreathPlan([moment(prep({ returnedAtIso: '2026-11-21T23:00:00Z' }))])).toBeUndefined();
-    expect(openOneBreathPlan([moment(prep({ cancelledAtIso: '2026-11-21T23:00:00Z' }))])).toBeUndefined();
-    expect(openOneBreathPlan([moment(prep())])?.id).toBe('m');
+    expect(openOneBreathPlan([], inWindow)).toBeUndefined();
+    expect(openOneBreathPlan([moment(prep({ context: 'social' }))], inWindow)).toBeUndefined();
+    expect(openOneBreathPlan([moment(prep({ returnedAtIso: '2026-11-21T23:00:00Z' }))], inWindow)).toBeUndefined();
+    expect(openOneBreathPlan([moment(prep({ cancelledAtIso: '2026-11-21T23:00:00Z' }))], inWindow)).toBeUndefined();
+    expect(openOneBreathPlan([moment(prep())], inWindow)?.id).toBe('m');
     expect(openPlanPhase(moment(prep({ sealedAtIso: '' })))).toBe('draft');
     expect(openPlanPhase(moment(prep()))).toBe('sealed');
     expect(openPlanPhase(moment(prep(LOCKED)))).toBe('quiet');

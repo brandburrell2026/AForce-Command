@@ -28,6 +28,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { PLAN_BY_ID, getEffectiveFeatures } from '@/data/subscriptionPlans';
 import { createPortalSession, type ApiError } from '@/lib/api';
 import { refreshEntitlement } from '@/hooks/useEntitlement';
+import { MEMBERSHIP_BADGE_KEY, membershipDisplay } from '@/services/membershipDisplay';
 
 /**
  * `lib/api.request` throws a plain `{ status, message }` ApiError object,
@@ -101,12 +102,13 @@ export function ManageSubscriptionScreenV2() {
   // (~3.1:1) and supplies `redText` for exactly this; fills, borders and
   // dots keep the brand red. A canceled subscription is the one status a
   // member most needs to be able to read.
+  const membership = membershipDisplay(sub);
   const statusColor =
-    sub.status === 'active' ? af.green :
-    sub.status === 'trialing' ? af.cyan :
-    sub.status === 'paused' ? af.amber :
-    sub.status === 'past_due' ? af.amber :
-    af.red;
+    membership.tone === 'positive' ? af.green :
+    membership.tone === 'info' ? af.cyan :
+    membership.tone === 'warning' ? af.amber :
+    membership.tone === 'critical' ? af.red :
+    af.textTertiary;
   const statusTextColor = statusColor === af.red ? af.redText : statusColor;
 
   return (
@@ -140,7 +142,7 @@ export function ManageSubscriptionScreenV2() {
             <View style={styles.planMeta}>
               <View style={[styles.statusPill, { borderColor: `${statusColor}55`, backgroundColor: `${statusColor}14` }]}>
                 <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-                <Text style={[styles.statusText, { color: statusTextColor }]}>{sub.status.toUpperCase()}</Text>
+                <Text style={[styles.statusText, { color: statusTextColor }]}>{t(MEMBERSHIP_BADGE_KEY[membership.badge])}</Text>
               </View>
               <Text style={styles.priceText}>{plan.priceLabel}</Text>
             </View>
@@ -159,9 +161,9 @@ export function ManageSubscriptionScreenV2() {
           {/* Billing */}
           <SectionHeader label={t('subscription.v2.section_billing')} />
           <View style={styles.card}>
-            <Row icon="calendar"    label={t('subscription.v2.row_next_renewal')}    value={formatDate(sub.billing.nextRenewalAt)} />
+            <Row icon="calendar"    label={t('subscription.v2.row_next_renewal')}    value={formatDate(membership.periodEndIso ?? undefined)} />
             <Divider />
-            <Row icon="dollar-sign" label={t('subscription.v2.row_last_charge')}     value={sub.billing.lastChargeAmount != null ? `$${sub.billing.lastChargeAmount.toLocaleString('en-US')}` : '—'} />
+            <Row icon="dollar-sign" label={t('subscription.v2.row_last_charge')}     value={!membership.isFreePlan && sub.billing.lastChargeAmount != null ? `$${sub.billing.lastChargeAmount.toLocaleString('en-US')}` : '—'} />
             {plan.setupFee != null && (
               <>
                 <Divider />

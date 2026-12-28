@@ -39,7 +39,7 @@ function InternalOneBreath({ momentId, proposal }: { momentId?: string; proposal
   const [conversation, setConversation] = React.useState<boolean | null>(null);
   React.useEffect(() => {
     if (conversation !== null || !store.hydrated) return;
-    setConversation(oneBreathOpensConversation({ internal: true, momentId, proposal, hydrated: true, moments: store.moments }));
+    setConversation(oneBreathOpensConversation({ internal: true, momentId, proposal, hydrated: true, moments: store.moments, nowMs: Date.now() }));
   }, [conversation, store.hydrated, store.moments, momentId, proposal]);
   if (momentId || proposal) return <MomentPreparationScreen context="one_breath" />;
   if (conversation === null) return null;

@@ -134,8 +134,66 @@ export const travelDeviceSchema = z
     token: z.string().regex(/^(Expo|Exponent)PushToken\[[A-Za-z0-9_-]+\]$/),
     enabled: z.boolean(),
     consent: z.literal(true),
+    /**
+     * Beta Sprint 005 (G5): the registrations this phone already knew about
+     * when it made this request, as `binding` digests (see below). Turning
+     * alerts on replaces another member's registration for the same push
+     * token only if that registration is named here. A request that was
+     * written before the other member registered cannot name them, so it
+     * cannot replace them however late it arrives. Left out means "none".
+     */
+    replaces: z
+      .array(z.string().regex(/^[a-f0-9]{64}$/))
+      .max(8)
+      .optional(),
   })
   .strict();
+/** The answer when alerts cannot be turned on because of the rule above. */
+export const TRAVEL_ALERTS_HELD_CODE = "travel_alerts_held";
+/**
+ * Beta Sprint 004 (G5): what the phone sends, with nobody signed in, to stop
+ * alerts for a registration it made earlier. `proof` is the SHA-256 of the
+ * push token, and `binding` is the digest described below for the member the
+ * phone registered. Only the phone that registered can produce them, and
+ * neither names a member. `binding` is what stops a release that arrives late
+ * from switching off a different member who has since enabled alerts on the
+ * same phone.
+ */
+export const travelDeviceReleaseSchema = z
+  .object({
+    deviceId: id,
+    proof: z.string().regex(/^[a-f0-9]{64}$/),
+    binding: z.string().regex(/^[a-f0-9]{64}$/),
+  })
+  .strict();
+/**
+ * What a flight-change alert carries through the push services: a kind, a
+ * version and one digest. It holds no member id, no digest of one, no trip or
+ * leg id or digest of one, and no id of the alert itself.
+ *
+ *   binding  SHA-256 of `travelAlertBindingInput(member, deviceId)`
+ *
+ * `deviceId` is a random value known only to the phone and this server, so
+ * the digest cannot be tied to a member by anyone else. The phone recomputes
+ * it for whoever is signed in and ignores an alert that does not match.
+ *
+ * Version 3 (never released) also carried `ref`, a digest that stayed the
+ * same for every alert about one flight, and `eventId`, the server's own id
+ * for the alert. Neither is needed to decide whose alert it is, so neither
+ * is sent. A phone on this version ignores any other version.
+ */
+export const TRAVEL_ALERT_KIND = "travel.status.v2";
+export const TRAVEL_ALERT_VERSION = 4;
+export const travelAlertBindingInput = (member: string, deviceId: string) =>
+  `aforce-travel-alert-v3:${deviceId}:${member}`;
+export const travelAlertDataSchema = z
+  .object({
+    kind: z.literal(TRAVEL_ALERT_KIND),
+    v: z.literal(TRAVEL_ALERT_VERSION),
+    binding: z.string().regex(/^[a-f0-9]{64}$/),
+  })
+  .strict();
+export type TravelAlertData = z.infer<typeof travelAlertDataSchema>;
 export type TravelLeg = z.infer<typeof travelLegSchema>;
 export type TravelTrip = z.infer<typeof travelTripSchema>;
 export type TravelSnapshot = z.infer<typeof travelSnapshotSchema>;

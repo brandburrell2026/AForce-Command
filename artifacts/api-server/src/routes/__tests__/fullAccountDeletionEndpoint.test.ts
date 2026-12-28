@@ -25,6 +25,8 @@ import {
   buildAccountDeletionRouter,
   fullAccountDeletionEnabled,
   FULL_DELETION_CONFIRMATION,
+  DELETED_PENDING_REVIEW,
+  summariseDeletionReview,
   type AccountDeletionDeps,
 } from "../accountDeletion";
 
@@ -66,6 +68,10 @@ const DONE: AccountDeletionResult = {
   anonymised: {},
   skippedTables: [],
   unresolvedTables: [],
+  heldForReview: {},
+  retained: {},
+  uncheckedTables: [],
+  complete: true,
   accountRowDeleted: true,
 };
 
@@ -248,6 +254,11 @@ describe("POST /account/delete behaviour", () => {
       expect(await res.json()).toEqual({
         ok: true,
         status: "deleted",
+        complete: true,
+        recordsHeldForReview: false,
+        heldRowCount: 0,
+        unresolvedTableCount: 0,
+        uncheckedTableCount: 0,
         accountRowDeleted: true,
         dataDeleted: true,
         signInAccountDeleted: true,
@@ -267,8 +278,7 @@ describe("POST /account/delete behaviour", () => {
         calls += 1;
         return calls === 1
           ? DONE
-          : { purged: {}, anonymised: {}, skippedTables: [],
-  unresolvedTables: [], accountRowDeleted: false };
+          : { ...DONE, purged: {}, accountRowDeleted: false };
       },
     });
     try {
@@ -279,6 +289,75 @@ describe("POST /account/delete behaviour", () => {
     } finally {
       await h.close();
     }
+  });
+
+  // Beta Sprint 005: "deleted" is never said for a run that left records
+  // for a person to review, or could not check for them.
+  const pendingCases: Array<[string, Partial<AccountDeletionResult>, Record<string, unknown>]> = [
+    [
+      "rows are held because only an email ties them to the account",
+      { heldForReview: { early_access_signups: 1, aforce_web_entitlements: 2 }, unresolvedTables: ["aforce_web_entitlements", "early_access_signups"], complete: false },
+      { heldRowCount: 3, unresolvedTableCount: 2, uncheckedTableCount: 0 },
+    ],
+    [
+      "a table is unresolved with no rows counted",
+      { unresolvedTables: ["aforce_ai_usage"], complete: false },
+      { heldRowCount: 0, unresolvedTableCount: 1, uncheckedTableCount: 0 },
+    ],
+    [
+      "email-keyed tables could not be checked (a repeat run)",
+      { purged: {}, accountRowDeleted: false, uncheckedTables: ["early_access_signups"], complete: false },
+      { heldRowCount: 0, unresolvedTableCount: 0, uncheckedTableCount: 1 },
+    ],
+    [
+      "the result claims complete but names an unresolved table",
+      { unresolvedTables: ["early_access_signups"], complete: true },
+      { heldRowCount: 0, unresolvedTableCount: 1, uncheckedTableCount: 0 },
+    ],
+    [
+      "the result does not say whether it is complete",
+      { complete: undefined as never },
+      { heldRowCount: 0, unresolvedTableCount: 0, uncheckedTableCount: 0 },
+    ],
+  ];
+  it.each(pendingCases)("does not report 'deleted' as complete when %s", async (_name, over, counts) => {
+    const result = { ...DONE, ...over } as AccountDeletionResult;
+    const h = await harness({ auth: authAs(USER_A), run: async () => result });
+    try {
+      const res = await h.post(CONFIRM);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as Record<string, unknown>;
+      expect(body).toEqual({
+        ok: true,
+        status: DELETED_PENDING_REVIEW,
+        complete: false,
+        recordsHeldForReview: true,
+        ...counts,
+        accountRowDeleted: result.accountRowDeleted,
+        dataDeleted: true,
+        signInAccountDeleted: true,
+        subscriptionCancelled: false,
+        shopifySubscriptionActive: false,
+      });
+      // Counts only: no table name reaches the member.
+      expect(JSON.stringify(body)).not.toMatch(/early_access_signups|aforce_web_entitlements|aforce_ai_usage/);
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("summariseDeletionReview fails closed on a partial or older result", () => {
+    expect(summariseDeletionReview({}).complete).toBe(false);
+    expect(summariseDeletionReview({ unresolvedTables: [] }).complete).toBe(false);
+    expect(summariseDeletionReview({ complete: true, heldForReview: { t: 1 } }).complete).toBe(false);
+    expect(summariseDeletionReview({ complete: true, uncheckedTables: ["t"] }).complete).toBe(false);
+    expect(summariseDeletionReview(DONE)).toEqual({
+      complete: true,
+      recordsHeldForReview: false,
+      heldRowCount: 0,
+      unresolvedTableCount: 0,
+      uncheckedTableCount: 0,
+    });
   });
 
   it("500s without leaking the cause when the transaction fails", async () => {

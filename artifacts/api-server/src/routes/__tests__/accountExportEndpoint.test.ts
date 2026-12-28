@@ -65,6 +65,7 @@ const documentFor = (userId: string): AccountExportDocument => ({
   contents: [{ section: "aforce_intake_logs", label: "Water and AFORCE you logged", rows: 1 }],
   leftOut: [{ label: "WHOOP connection", reason: "Sign-in keys for a connected service. These are never exported." }],
   notInDatabase: [],
+  complete: false,
   data: { aforce_intake_logs: [{ user_id: userId, note: PRIVATE_VALUE }] },
 });
 
@@ -256,7 +257,10 @@ describe("GET /account/export: what it never reveals", () => {
     try {
       await h.call();
       const logs = JSON.stringify(h.logged);
-      expect(logs).toContain("accountExport:export complete");
+      // Sprint 005: "sent", never "complete", and the log says which it was.
+      expect(logs).toContain("accountExport:export sent");
+      expect(logs).not.toContain("export complete");
+      expect(logs).toContain('"complete":false');
       expect(logs).toContain('"rows":1');
       expect(logs).not.toContain(PRIVATE_VALUE);
       expect(logs).not.toContain("aforce_intake_logs");

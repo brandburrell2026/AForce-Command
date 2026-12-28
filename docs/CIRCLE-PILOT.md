@@ -5,6 +5,38 @@ real connections inside the existing Circle screen. Membership merged in #1076.
 The next slice adds separately gated, explicit sharing of recorded app score and
 state. Live rankings and shared challenges remain outside this slice.
 
+## Containment (Sprint 006, 2026-12-28)
+
+Build 245 showed "Invite someone" on the Circles tab to a signed-in account:
+the tab mounted the members panel with no pilot check, and the server served
+`/api/circle/*` to any signed-in account. Both are now closed. This section
+overrides anything below that says otherwise.
+
+- **App.** The Circles tab draws members, the sharing card and the invite row
+  only in the explicit pilot: an internal or local build **and**
+  **Profile → Developer → Circle membership pilot** switched on. Every other
+  build shows "Circles is not open yet." and mounts nothing that calls the
+  server. Separately, every Circle request the app can send goes through one
+  function, which refuses outside an internal or local build before a token
+  is read. `/social`, `/night-out` and `/privacy/community-sharing` land on
+  the same gated tab. There is no invitation deep link.
+- **Server.** `/api/circle/*` answers only for accounts listed in
+  `CIRCLE_PILOT_MEMBER_IDS` (comma-separated Clerk user ids). Unset or empty
+  means nobody. Anyone else signed in gets `403 circle_pilot_only`; no
+  session gets `401`. No role, email, build or development fallback opens it.
+  `CIRCLE_MEMBERSHIP_ENABLED=false` is still the kill switch on top.
+- **Withdrawal stays open.** `DELETE` routes (remove a connection, revoke an
+  invitation, a Moment share or a sharing grant, unblock) are not held behind
+  the list, so an account that connected before this gate can still take it
+  back. They still need a real signed-in account.
+- **To run the pilot,** a founder sets `CIRCLE_PILOT_MEMBER_IDS` on the API
+  to the pilot accounts' Clerk ids. Until that is set the server refuses
+  everyone, pilot accounts included. This change sets nothing.
+
+Tests: `artifacts/api-server/src/routes/__tests__/circlePilotContainment.test.ts`,
+`artifacts/aforce-os/components/community/__tests__/circlePilotContainment.render.test.tsx`,
+`artifacts/aforce-os/services/__tests__/circlePilotBuildGuard.test.ts`.
+
 ## Included
 
 - In an explicitly enabled internal/local build, Circle → Friends shows actual

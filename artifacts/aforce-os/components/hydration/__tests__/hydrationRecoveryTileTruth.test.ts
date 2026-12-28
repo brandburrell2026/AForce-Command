@@ -51,7 +51,7 @@ describe('Hydration card — rows are hidden until they have data', () => {
     // words come from `hydrationHero` ("starting target" while the figure is
     // the same for everyone) and the approved line sits behind the link.
     expect(SRC).toContain('confirmedOz={Math.max(0, Math.round(userState.ozConsumedToday || 0))}');
-    expect(SRC).toMatch(/hydrationHero\(\s*confirmedOz,\s*userState\.ozTarget,[\s\S]{0,160}?DAILY_TARGET_IS_PERSONAL,\s*\)/);
+    expect(SRC).toMatch(/hydrationHero\(\s*confirmedOz,\s*userState\.ozTarget,[\s\S]{0,160}?DAILY_TARGET_IS_PERSONAL,\s*now,\s*\)/);
     expect(SRC).toMatch(/hydrationMeter\(confirmedOz, userState\.ozTarget, DAILY_TARGET_IS_PERSONAL\)/);
     expect(SRC).toContain("t('hydration.v2.target_starting_point', { target: userState.ozTarget })");
     // Displayed only: this screen never sets the figure.

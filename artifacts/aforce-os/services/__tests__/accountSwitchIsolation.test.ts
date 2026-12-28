@@ -381,8 +381,11 @@ describe('Moments and Quiet: memory does not carry across a departure', () => {
 describe('cleanup with the flag off cancels reminders and destroys nothing', () => {
   it('cancels only when a member actually leaves', async () => {
     const { runMemberDepartureCleanup } = await import('../userScopeCleanup');
-    expect(await runMemberDepartureCleanup(A, SIGNED_OUT)).toEqual(['notifications-cancel']);
-    expect(await runMemberDepartureCleanup(A, B)).toEqual(['notifications-cancel']);
+    // Beta Sprint 004 added 'live-state-end' (the Live Activity) and, in the
+    // G5 follow-up, 'travel-alerts-release'. Still nothing of the member's is removed.
+    const departure = ['notifications-cancel', 'live-state-end', 'travel-alerts-release'];
+    expect(await runMemberDepartureCleanup(A, SIGNED_OUT)).toEqual(departure);
+    expect(await runMemberDepartureCleanup(A, B)).toEqual(departure);
     // A cold start, a first sign-in, a re-affirmation and a transport failure
     // depart nobody.
     expect(await runMemberDepartureCleanup({ status: 'UNRESOLVED' }, A)).toEqual([]);

@@ -2,9 +2,14 @@ import React from "react";
 import { useAuth } from "@clerk/expo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { travelCloudStateSchema, flightIdentity } from "@workspace/api-zod";
+import {
+  travelCloudStateSchema,
+  flightIdentity,
+  TRAVEL_ALERTS_HELD_CODE,
+} from "@workspace/api-zod";
 import { API_BASE } from "@/lib/apiBase";
 import { travelStorage } from "@/services/travel/storage";
+import { TravelAlertsRefused } from "@/services/travel/alertBinding";
 import {
   createTravelDocuments,
   travelDocumentSchema,
@@ -54,6 +59,10 @@ export function useTravelIntelligence(enabled = true) {
         "Travel Intelligence is not available from this server yet. Your local trips are safe.",
     }));
     if (ownerRef.current !== owner) throw new Error("Account changed.");
+    // Beta Sprint 005 (G5): alerts were not turned on because this phone's
+    // push token is registered to someone the request could not name.
+    if (response.status === 409 && value?.code === TRAVEL_ALERTS_HELD_CODE)
+      throw new TravelAlertsRefused();
     if (response.status === 409)
       throw new TravelSyncConflict(travelCloudStateSchema.parse(value.current));
     if (!response.ok)

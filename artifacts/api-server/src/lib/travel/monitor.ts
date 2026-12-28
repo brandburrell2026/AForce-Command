@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { flightIdentity } from "@workspace/api-zod";
+import {
+  flightIdentity,
+  TRAVEL_ALERT_KIND,
+  TRAVEL_ALERT_VERSION,
+  travelAlertBindingInput,
+  travelAlertDataSchema,
+} from "@workspace/api-zod";
 import { defaultTravelRepository, type TravelRepository } from "./repository";
 import { snapshot } from "./bridge";
 import { travelCrypto, travelDigest } from "./crypto";
@@ -116,13 +122,17 @@ export async function monitorTravel(
           title: "AForce Travel",
           body: "Travel update available. Open AForce to review your journey.",
           sound: "default",
-          data: {
-            kind: "travel.status.v2",
-            ownerHash: travelDigest(job.user_id),
-            tripId: job.trip_id,
-            legId: job.leg_id,
-            eventId: job.id,
-          },
+          // Beta Sprint 004/005 (G5): no member id, no digest of one, no
+          // trip or leg, and no id of this alert leaves this server. The
+          // strict parse fails the send if a field is ever added here
+          // without being added to the shared schema.
+          data: travelAlertDataSchema.parse({
+            kind: TRAVEL_ALERT_KIND,
+            v: TRAVEL_ALERT_VERSION,
+            binding: travelDigest(
+              travelAlertBindingInput(job.user_id, job.device_id),
+            ),
+          }),
         }),
       );
       if (value.details?.error === "DeviceNotRegistered")

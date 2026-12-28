@@ -57,7 +57,7 @@ export interface SocialModeState {
   lastHydrationPromptAt?: Date;
   /** Set when user taps "End Night". Recovery window = `endedAt` + 8h. */
   endedAt?: Date;
-  /** Optional context for sharper BAC math. Defaults applied when missing. */
+  /** Stored session context. Nothing reads it for an estimate (stop-ship SS-05). */
   sex?: SocialContextSex;
   ateRecently?: boolean;
   /**

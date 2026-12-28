@@ -21,6 +21,8 @@ let server: http.Server, base: string;
 beforeEach(async () => {
   vi.stubEnv("CIRCLE_MEMBERSHIP_ENABLED", "true");
   vi.stubEnv("CLERK_SECRET_KEY", "test");
+  // The caller is a pilot member; containment has its own test file.
+  vi.stubEnv("CIRCLE_PILOT_MEMBER_IDS", "user_a");
   mock.userId = "user_a";
   vi.clearAllMocks();
   const app = express();

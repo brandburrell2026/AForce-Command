@@ -95,6 +95,7 @@ const A = "user_2aAaAaAaAaAaAaAaAaAaAaAa";
 const B = "user_2bBbBbBbBbBbBbBbBbBbBbBb";
 const ORIGINAL_KEY = process.env["CLERK_SECRET_KEY"];
 const ORIGINAL_ENV = process.env["NODE_ENV"];
+const ORIGINAL_PILOT_LIST = process.env["CIRCLE_PILOT_MEMBER_IDS"];
 
 let server: http.Server;
 let baseUrl: string;
@@ -133,12 +134,16 @@ beforeEach(async () => {
   baseUrl = `http://127.0.0.1:${addr.port}`;
   process.env["NODE_ENV"] = "test";
   process.env["CLERK_SECRET_KEY"] = "sk_test_configured";
+  // Both callers are pilot members: this file proves one member cannot reach
+  // another's rows. Who may call at all is circlePilotContainment.test.ts.
+  process.env["CIRCLE_PILOT_MEMBER_IDS"] = `${A},${B}`;
 });
 
 afterEach(async () => {
   authHolder.value = null; dbRef.current = null;
   if (ORIGINAL_KEY === undefined) delete process.env["CLERK_SECRET_KEY"]; else process.env["CLERK_SECRET_KEY"] = ORIGINAL_KEY;
   if (ORIGINAL_ENV === undefined) delete process.env["NODE_ENV"]; else process.env["NODE_ENV"] = ORIGINAL_ENV;
+  if (ORIGINAL_PILOT_LIST === undefined) delete process.env["CIRCLE_PILOT_MEMBER_IDS"]; else process.env["CIRCLE_PILOT_MEMBER_IDS"] = ORIGINAL_PILOT_LIST;
   await new Promise<void>((r) => server.close(() => r()));
 });
 

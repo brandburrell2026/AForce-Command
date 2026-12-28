@@ -4,8 +4,10 @@ import { z } from "zod";
 import { getUserState, updateUserState } from "../../lib/aforceState";
 import { logger } from "../../lib/logger";
 import { resolveUserId, broadcastState } from "./shared";
+import { presentUserState } from "../../lib/clutchRevalidation";
 import { sendApiError } from "../../lib/apiError";
 import { requireEntitlement } from "../../middlewares/requireEntitlement";
+import { ALCOHOL_ENTRY_REFUSED_CODE, alcoholEntriesAccepted } from "../../lib/alcoholEntryPolicy";
 
 const router: IRouter = Router();
 
@@ -71,8 +73,9 @@ router.post("/social/activate", async (req, res) => {
       ...(preset ? { preset } : {}),
     };
     const updated = await updateUserState(userId, { socialMode: next });
-    broadcastState(userId, updated);
-    res.json({ userState: updated });
+    const userState = await presentUserState(userId, updated);
+    broadcastState(userId, userState);
+    res.json({ userState });
   } catch (err) {
     logger.error({ err: serializeError(err) }, "POST /aforce/social/activate failed");
     sendApiError(req, res, 500, "social_activate_failed");
@@ -85,6 +88,13 @@ const drinkSchema = z.object({
   oz: z.number().min(0).max(64).optional(),
 });
 router.post("/social/drink", async (req, res) => {
+  // SS-26: every drink type this route takes is alcohol, and no age or
+  // regional check exists. Refused before the body is read or any state is
+  // touched, so a refused request cannot start or extend a session.
+  if (!alcoholEntriesAccepted()) {
+    sendApiError(req, res, 403, ALCOHOL_ENTRY_REFUSED_CODE);
+    return;
+  }
   // Validation runs BEFORE the try, so a bad body is answered 400 by a
   // separate path and can never be confused with an operation failure.
   const parsed = drinkSchema.safeParse(req.body);
@@ -120,8 +130,9 @@ router.post("/social/drink", async (req, res) => {
     };
     const next: PersistedSocialMode = { ...current, drinks: [...current.drinks, drink] };
     const updated = await updateUserState(userId, { socialMode: next });
-    broadcastState(userId, updated);
-    res.json({ userState: updated });
+    const userState = await presentUserState(userId, updated);
+    broadcastState(userId, userState);
+    res.json({ userState });
   } catch (err) {
     logger.error({ err: serializeError(err) }, "POST /aforce/social/drink failed");
     sendApiError(req, res, 500, "social_drink_failed");
@@ -158,8 +169,9 @@ router.post("/social/hydrate", async (req, res) => {
       lastHydrationPromptAt: new Date().toISOString(),
     };
     const updated = await updateUserState(userId, { socialMode: next });
-    broadcastState(userId, updated);
-    return res.json({ userState: updated });
+    const userState = await presentUserState(userId, updated);
+    broadcastState(userId, userState);
+    return res.json({ userState });
   } catch (err) {
     logger.error({ err: serializeError(err) }, "POST /aforce/social/hydrate failed");
     sendApiError(req, res, 500, "social_hydrate_failed");
@@ -193,8 +205,9 @@ router.post("/social/context", async (req, res) => {
       ...(patch.ateRecently !== undefined ? { ateRecently: patch.ateRecently } : {}),
     };
     const updated = await updateUserState(userId, { socialMode: next });
-    broadcastState(userId, updated);
-    return res.json({ userState: updated });
+    const userState = await presentUserState(userId, updated);
+    broadcastState(userId, userState);
+    return res.json({ userState });
   } catch (err) {
     logger.error({ err: serializeError(err) }, "POST /aforce/social/context failed");
     sendApiError(req, res, 500, "social_context_failed");
@@ -222,8 +235,9 @@ router.post("/social/cruise", async (req, res) => {
       ? { ...current, cruiseUntil }
       : { active: false, startedAt: new Date(nowMs).toISOString(), drinks: [], cruiseUntil };
     const updated = await updateUserState(userId, { socialMode: next });
-    broadcastState(userId, updated);
-    res.json({ userState: updated });
+    const userState = await presentUserState(userId, updated);
+    broadcastState(userId, userState);
+    res.json({ userState });
   } catch (err) {
     logger.error({ err: serializeError(err) }, "POST /aforce/social/cruise failed");
     res.status(500).json({ error: "social_cruise_failed" });
@@ -244,8 +258,9 @@ router.post("/social/shield", requireEntitlement("recovery_mode_enabled"), async
       ? { ...current, voyageShieldUntil }
       : { active: false, startedAt: new Date(nowMs).toISOString(), drinks: [], voyageShieldUntil };
     const updated = await updateUserState(userId, { socialMode: next });
-    broadcastState(userId, updated);
-    res.json({ userState: updated });
+    const userState = await presentUserState(userId, updated);
+    broadcastState(userId, userState);
+    res.json({ userState });
   } catch (err) {
     logger.error({ err: serializeError(err) }, "POST /aforce/social/shield failed");
     res.status(500).json({ error: "social_shield_failed" });
@@ -261,8 +276,9 @@ router.post("/social/deactivate", async (req, res) => {
       ? { ...current, active: false, endedAt: now }
       : { active: false, startedAt: now, endedAt: now, drinks: [] };
     const updated = await updateUserState(userId, { socialMode: next });
-    broadcastState(userId, updated);
-    res.json({ userState: updated });
+    const userState = await presentUserState(userId, updated);
+    broadcastState(userId, userState);
+    res.json({ userState });
   } catch (err) {
     logger.error({ err: serializeError(err) }, "POST /aforce/social/deactivate failed");
     res.status(500).json({ error: "social_deactivate_failed" });

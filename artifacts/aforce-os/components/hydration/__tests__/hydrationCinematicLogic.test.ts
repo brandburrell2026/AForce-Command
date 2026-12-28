@@ -8,7 +8,7 @@ const at = (h: number, m: number) => new Date(2026, 10, 18, h, m);
 
 describe('hydration hero', () => {
   it('shows intake, the starting target, the percentage and the last log', () => {
-    expect(hydrationHero(42, 96, at(18, 12), false)).toEqual({
+    expect(hydrationHero(42, 96, at(18, 12), false, at(20, 0))).toEqual({
       amount: '42',
       line: 'of 96 oz starting target · logged',
       ring: { progress: 0.4375, value: '42 oz', label: 'of 96' },
@@ -18,12 +18,12 @@ describe('hydration hero', () => {
   });
 
   it('calls it a target only once the target is personal', () => {
-    expect(hydrationHero(42, 96, null, true).line).toBe('of 96 oz target · logged');
-    expect(hydrationHero(42, 96, null, false).percentLine).toContain('starting target');
+    expect(hydrationHero(42, 96, null, true, at(20, 0)).line).toBe('of 96 oz target · logged');
+    expect(hydrationHero(42, 96, null, false, at(20, 0)).percentLine).toContain('starting target');
   });
 
   it('above the target: the ring stops at full, the numbers do not', () => {
-    const h = hydrationHero(262, 96, at(19, 0), false);
+    const h = hydrationHero(262, 96, at(19, 0), false, at(20, 0));
     expect(h.ring.progress).toBe(1);
     expect(h.amount).toBe('262');
     expect(h.ring.value).toBe('262 oz');
@@ -31,14 +31,14 @@ describe('hydration hero', () => {
   });
 
   it('nothing logged: zero, no invented time', () => {
-    const h = hydrationHero(0, 96, null, false);
+    const h = hydrationHero(0, 96, null, false, at(20, 0));
     expect(h.amount).toBe('0');
     expect(h.sourceLine).toBe('Nothing logged yet today.');
     expect(h.ring.progress).toBe(0);
   });
 
   it('bad inputs never produce NaN on screen', () => {
-    const h = hydrationHero(Number.NaN, 0, null, false);
+    const h = hydrationHero(Number.NaN, 0, null, false, at(20, 0));
     expect(h.amount).toBe('0');
     expect(h.percentLine).toBe('0% of starting target');
   });

@@ -122,7 +122,7 @@ run in this sprint (offline only).
 | D7 | trainer and role-gated routes (`requireRole`, `requireProgramAccess`) | external tester | 403 `forbidden` |
 | D8 | another member's data on any per-member route | external tester, someone else's id | 403 or 404, never the data |
 | D9 | entitlement-gated features (`requireEntitlement`) | external tester without the entitlement | 403 `entitlement_required` |
-| D10 | Social v0.4 / Circle write routes (Social stays internal — founder decision 2026-12-10) | external tester | denied; record the status and confirm it is server-enforced, not only hidden in the client |
+| D10 | Social v0.4 / Circle write routes (Social stays internal — founder decision 2026-12-10) | external tester | denied; record the status and confirm it is server-enforced, not only hidden in the client. Circle: every non-DELETE `/api/circle/*` route answers 403 `circle_pilot_only` for an account not in `CIRCLE_PILOT_MEMBER_IDS` (Sprint 006; see `docs/CIRCLE-PILOT.md`) |
 | D11 | account deletion and other destructive routes (`requireRealAuth`) | no token | 401 |
 | D12 | `POST` Stripe webhook unsigned; `POST /api/shopify/webhook` bad HMAC | anyone | 400; 401 `invalid_hmac` |
 | D13 | browser request from an origin not in `CORS_ALLOWED_ORIGINS` | anyone | no CORS allow header |

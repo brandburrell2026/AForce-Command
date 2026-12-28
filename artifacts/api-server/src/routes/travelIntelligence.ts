@@ -5,12 +5,15 @@ import {
   flightIdentity,
   travelSyncRequestSchema,
   travelDeviceSchema,
+  travelDeviceReleaseSchema,
   travelLinkCodeSchema,
+  TRAVEL_ALERTS_HELD_CODE,
 } from "@workspace/api-zod";
 import { requireRealAuth } from "../middlewares/requireRealAuth";
 import {
   defaultTravelRepository,
   TravelConflict,
+  TravelAlertsHeld,
   type TravelAccount,
   type TravelRepository,
 } from "../lib/travel/repository";
@@ -72,6 +75,50 @@ export function buildTravelIntelligenceRouter(
     }
     next();
   });
+  /**
+   * Beta Sprint 004 (G5). A phone stops alerts for a registration it made.
+   *
+   * It sits before sign-in on purpose. The member who enabled alerts has
+   * already signed out by the time the phone can say so, and the phone may
+   * have been offline when they did; the next person on the phone may not be
+   * in the pilot at all. So the caller is identified by what only that phone
+   * holds: its device id, the digest of its push token, and the digest that
+   * ties the two to the member it registered.
+   *
+   * It can only switch a registration off. It reads no member data, the
+   * request names no member, and the answer is the same whether or not a
+   * registration matched. It is behind the same activation gate as every
+   * other Travel Intelligence route, so it is not reachable while the pilot
+   * is off.
+   */
+  router.post(
+    "/device/release",
+    rateLimit({
+      windowMs: 60000,
+      limit: 20,
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+    async (req, res) => {
+      const parsed = travelDeviceReleaseSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Check the request." });
+        return;
+      }
+      try {
+        const repo = await repository();
+        if (!(await repo.ready())) throw new Error();
+        await repo.releaseDevice(
+          parsed.data.deviceId,
+          parsed.data.proof,
+          parsed.data.binding,
+        );
+        res.json({ released: true });
+      } catch {
+        res.status(503).json({ error: "Travel storage is not ready." });
+      }
+    },
+  );
   router.use(requireRealAuth);
   router.use((req, res, next) => {
     if (!req.userId || !travelMembers().has(req.userId)) {
@@ -113,6 +160,14 @@ export function buildTravelIntelligenceRouter(
           res
             .status(409)
             .json({ error: error.message, current: error.current });
+          return;
+        }
+        if (error instanceof TravelAlertsHeld) {
+          // Nothing was changed. The code lets the phone tell this apart
+          // from a sync conflict, which also answers 409.
+          res
+            .status(409)
+            .json({ error: error.message, code: TRAVEL_ALERTS_HELD_CODE });
           return;
         }
         res.status(error instanceof z.ZodError ? 400 : 503).json({
@@ -224,6 +279,7 @@ export function buildTravelIntelligenceRouter(
         ),
         travelDigest(p.token),
         p.enabled,
+        p.replaces ?? [],
       );
       return { enabled: p.enabled };
     }),
