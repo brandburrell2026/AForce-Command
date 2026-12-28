@@ -52,6 +52,7 @@ import { computeEventImpact } from './hydrationScoreService';
 import { PRODUCTS } from '../data/products';
 import { resolveInitialUserState } from '../data/initialUserState';
 import { getAuthHeaders, getAuthToken } from './authToken';
+import { getAuthSessionEpoch } from './authSessionEpoch';
 import { recordClientPolicy } from './clientSupport';
 
 // ─── Base URL resolution ─────────────────────────────────────────────────────
@@ -227,11 +228,35 @@ function normalizeSocialMode(raw: unknown): UserState['socialMode'] {
   };
 }
 
-async function requestJson<T>(path: string, body?: unknown, expectedOwner?: string): Promise<T> {
+// ─── Session integrity ───────────────────────────────────────────────────────
+// A request that carried a member's token is answered for that member. If the
+// session changes while the request is out (sign-out, another member signing
+// in, or the same member signing out and back in), the answer is refused: it
+// is not returned, not cached and not reported, whether it is a body, an error
+// status or a network failure.
+//
+// A request sent with no token is not bound to a session and is delivered as
+// before.
+interface RequestSession { readonly epoch: number; readonly member: string | null }
+const captureRequestSession = (): RequestSession => ({ epoch: getAuthSessionEpoch(), member: authenticatedOwner() });
+function requestSessionChanged(session: RequestSession): boolean {
+  if (getAuthSessionEpoch() !== session.epoch) return true;
+  if (session.member === null) return false;
+  // Only an affirmative answer counts. UNRESOLVED and UNVERIFIABLE do not say
+  // the member left (a transport failure is not a sign-out).
+  const now = getScopeState();
+  return now.status === 'ANONYMOUS' || (now.status === 'AUTHENTICATED' && now.userId !== session.member);
+}
+const carriesToken = (headers: Record<string, string>) => Object.keys(headers).some((k) => k.toLowerCase() === 'authorization');
+
+async function requestJson<T>(path: string, body?: unknown, expectedOwner?: string, verb?: 'DELETE'): Promise<T> {
   const owner = expectedOwner ?? offlineOwner();
+  // Captured before the first await: this is the session the caller is in.
+  const session = captureRequestSession();
   const controller = new AbortController();
   const timeout = airplaneBeta() ? setTimeout(() => controller.abort(), 10_000) : undefined;
-  const method = body === undefined ? 'GET' : 'POST';
+  const method = verb ?? (body === undefined ? 'GET' : 'POST');
+  const accountChanged = () => new Error(`${method} ${path} → 409 account changed`);
   try {
     const auth = await (airplaneBeta() ? Promise.race([
       getAuthHeaders(),
@@ -239,16 +264,36 @@ async function requestJson<T>(path: string, body?: unknown, expectedOwner?: stri
         controller.signal.addEventListener('abort', () => reject(new Error('Network request timed out')), { once: true });
       }),
     ]) : getAuthHeaders());
-    if (owner && authenticatedOwner() !== owner) throw new Error(`${method} ${path} → 409 account changed`);
-    const res = await fetch(`${AFORCE_BASE}${path}`, {
-      method,
-      headers: body === undefined ? auth : { 'content-type': 'application/json', ...auth },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      ...(airplaneBeta() ? { signal: controller.signal } : {}),
-    });
+    // The session changed while the headers were being read. The token lookup
+    // has already withheld the old token; without this the request would go
+    // out with none, as nobody. It is not sent.
+    if (getAuthSessionEpoch() !== session.epoch) throw accountChanged();
+    if (owner && authenticatedOwner() !== owner) throw accountChanged();
+    const bound = carriesToken(auth);
+    const stale = () => bound && requestSessionChanged(session);
+    let res: Response;
+    try {
+      res = await fetch(`${AFORCE_BASE}${path}`, {
+        method,
+        headers: body === undefined ? auth : { 'content-type': 'application/json', ...auth },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(airplaneBeta() ? { signal: controller.signal } : {}),
+      });
+    } catch (err) {
+      if (stale()) throw accountChanged();
+      throw err;
+    }
+    if (stale()) throw accountChanged();
     if (!res.ok) throw new Error(`${method} ${path} → ${res.status}`);
-    const result = await res.json() as T;
-    if (owner && authenticatedOwner() !== owner) throw new Error(`${method} ${path} → 409 account changed`);
+    let result: T;
+    try {
+      result = await res.json() as T;
+    } catch (err) {
+      if (stale()) throw accountChanged();
+      throw err;
+    }
+    if (stale()) throw accountChanged();
+    if (owner && authenticatedOwner() !== owner) throw accountChanged();
     return result;
   } finally { if (timeout) clearTimeout(timeout); }
 }
@@ -416,10 +461,7 @@ export async function postRecordedDrink(input: {
  */
 export async function removeRecordedDrink(id: number): Promise<boolean> {
   if (!Number.isInteger(id) || id <= 0) return false;
-  const auth = await getAuthHeaders();
-  const res = await fetch(`${AFORCE_BASE}/drinks/${id}`, { method: 'DELETE', headers: auth });
-  if (!res.ok) throw new Error(`DELETE /drinks/${id} → ${res.status}`);
-  await res.json();
+  await requestJson<unknown>(`/drinks/${id}`, undefined, undefined, 'DELETE');
   return true;
 }
 
@@ -830,7 +872,14 @@ export function subscribeToStateUpdates(
     if (closed) return;
     // Refresh the Clerk token on every (re)connect so a long-lived
     // session doesn't drift past the JWT expiry between reconnects.
+    const session = captureRequestSession();
     const token = await getAuthToken();
+    // Unsubscribed while the token was being read: open nothing. A socket
+    // opened here would never be closed.
+    if (closed) return;
+    // The session changed meanwhile: start over under the current one.
+    if (getAuthSessionEpoch() !== session.epoch) { schedule(); return; }
+    const stale = () => token !== null && requestSessionChanged(session);
     const url = token
       ? `${wsBase}/ws?token=${encodeURIComponent(token)}`
       : `${wsBase}/ws?user=default`;
@@ -845,6 +894,12 @@ export function subscribeToStateUpdates(
     }
     ws.onopen = () => { attempt = 0; };
     ws.onmessage = (evt) => {
+      // A socket opened with one member's token keeps pushing that member's
+      // state. Once the session has changed, drop the push and the socket.
+      if (closed || stale()) {
+        try { ws?.close(); } catch { /* ignore */ }
+        return;
+      }
       try {
         const msg = JSON.parse(typeof evt.data === 'string' ? evt.data : '{}');
         if (msg.type === 'state' && msg.userState) {
