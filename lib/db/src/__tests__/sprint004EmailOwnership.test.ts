@@ -163,8 +163,11 @@ describe.each(SCENARIOS)("$name", ({ seed }) => {
 
   it("deletion counts the held rows and names the table, without the address", async () => {
     const result = await executeAccountDeletion(recording, A, DELETION);
-    expect(result.heldForReview).toEqual({ early_access_signups: 1 });
-    expect(result.unresolvedTables).toEqual(["early_access_signups"]);
+    // Sprint 005: the two plan rows filed under the address and not tied to
+    // A by member id are retained either way, and are now counted too.
+    expect(result.heldForReview).toEqual({ early_access_signups: 1, aforce_web_entitlements: 2 });
+    expect(result.unresolvedTables).toEqual(["aforce_web_entitlements", "early_access_signups"]);
+    expect(result.complete).toBe(false);
     expect(JSON.stringify(result).toLowerCase()).not.toContain(ADDRESS);
   });
 

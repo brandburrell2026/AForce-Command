@@ -85,19 +85,24 @@ async function seedSharedEmail(): Promise<void> {
 describe("an email held by two accounts selects nobody's rows", () => {
   it("is reported as shared, whatever the case, and never returned", async () => {
     await seedSharedEmail();
-    expect(await readExclusiveAccountEmail(handle, A)).toEqual({ email: null, shared: true });
-    expect(await readExclusiveAccountEmail(handle, B)).toEqual({ email: null, shared: true });
+    expect(await readExclusiveAccountEmail(handle, A)).toEqual({ email: null, shared: true, accountRowFound: true });
+    expect(await readExclusiveAccountEmail(handle, B)).toEqual({ email: null, shared: true, accountRowFound: true });
   });
 
   it("an email only this account holds is returned", async () => {
     await pg.query(`insert into aforce_users (id, email) values ($1, $2), ($3, 'b@example.test')`, [A, SHARED, B]);
-    expect(await readExclusiveAccountEmail(handle, A)).toEqual({ email: SHARED, shared: false });
+    expect(await readExclusiveAccountEmail(handle, A)).toEqual({ email: SHARED, shared: false, accountRowFound: true });
   });
 
   it("no account row, or no email, is neither an email nor shared", async () => {
     await pg.query(`insert into aforce_users (id, email) values ($1, null), ($2, null)`, [A, B]);
-    expect(await readExclusiveAccountEmail(handle, A)).toEqual({ email: null, shared: false });
-    expect(await readExclusiveAccountEmail(handle, "user_nobody")).toEqual({ email: null, shared: false });
+    expect(await readExclusiveAccountEmail(handle, A)).toEqual({ email: null, shared: false, accountRowFound: true });
+    // Sprint 005: a missing account row is told apart from an account with no email.
+    expect(await readExclusiveAccountEmail(handle, "user_nobody")).toEqual({
+      email: null,
+      shared: false,
+      accountRowFound: false,
+    });
   });
 
   it("export: rows matched only by the shared email are left out, and the file says so", async () => {
@@ -126,7 +131,9 @@ describe("an email held by two accounts selects nobody's rows", () => {
   it("deletion: the shared-email rows are untouched and named; the member's own rows still go", async () => {
     await seedSharedEmail();
     const result = await executeAccountDeletion(handle, A, DELETION);
-    expect(result.unresolvedTables).toEqual(["early_access_signups"]);
+    // Sprint 005: the retained plan table has an email key too, and is named.
+    expect(result.unresolvedTables).toEqual(["aforce_web_entitlements", "early_access_signups"]);
+    expect(result.complete).toBe(false);
     expect(await count("early_access_signups")).toBe(1);
     expect(result.purged).toEqual({ aforce_notes: 1, aforce_users: 1 });
     expect(result.accountRowDeleted).toBe(true);

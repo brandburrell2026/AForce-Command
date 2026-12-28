@@ -60,6 +60,13 @@ export interface AccountExportDocument {
   readonly leftOut: ReadonlyArray<{ readonly label: string; readonly reason: string }>;
   /** Sections this server has no table for. Operational, not member data. */
   readonly notInDatabase: readonly string[];
+  /**
+   * True only when nothing was left out, cut short or unreadable: no entry
+   * in `leftOut`, no `truncated` section, nothing in `notInDatabase`. Any
+   * table with an email key puts an entry in `leftOut`, so a file that may
+   * be missing email-linked records is never marked complete.
+   */
+  readonly complete: boolean;
   readonly data: Readonly<Record<string, ReadonlyArray<Record<string, unknown>>>>;
 }
 
@@ -93,6 +100,11 @@ function condition(key: ExportKey, userId: string): SQL | null {
   if (match === "derived") return null;
   return sql`${column} = ${userId}`;
 }
+
+/** Added to `about` whenever the file is not complete. Member-facing. */
+export const INCOMPLETE_EXPORT_NOTE =
+  "This file is not a complete copy. Some records were left out or cut short; " +
+  "they are listed in this file with the reason.";
 
 /**
  * What the file says about a table that has an email key. Member-facing.
@@ -201,14 +213,16 @@ export async function buildAccountExport(
     contents.push({ section: table, label: entry.label, rows: data[table].length, ...(truncated ? { truncated: true as const } : {}) });
   }
 
+  const complete = leftOut.length === 0 && notInDatabase.length === 0 && !contents.some((c) => c.truncated);
   return {
     format: ACCOUNT_EXPORT_FORMAT,
     version: ACCOUNT_EXPORT_VERSION,
     generatedAt: (options.now?.() ?? new Date()).toISOString(),
-    about: ABOUT,
+    about: complete ? ABOUT : [...ABOUT, INCOMPLETE_EXPORT_NOTE],
     contents,
     leftOut,
     notInDatabase: notInDatabase.sort(),
+    complete,
     data,
   };
 }
