@@ -1,4 +1,5 @@
 import { scheduleOutsideQuiet } from './quietDelivery';
+import { captureScope, isScopeCurrent } from './scopedWriteQueue';
 /**
  * Push notifications — native bridge for the Day 0/1/3/7 cadence.
  *
@@ -119,10 +120,14 @@ export async function scheduleCadenceNotifications(
   startAtIso: string,
   delivered: ReadonlyArray<NotificationDelivery>,
 ): Promise<void> {
+  // The cadence belongs to the member who was signed in when this was called.
+  // If they leave while it runs, the sign-out sweep cancels their reminders;
+  // nothing may be added after it.
+  const scope = captureScope();
   const Notif = await loadNotifications();
   if (!Notif) return;
   const granted = await primePushPermission();
-  if (!granted) return;
+  if (!granted || !isScopeCurrent(scope)) return;
 
   // Wipe existing AForce-tagged schedules so we can resync from
   // scratch. We only touch our own identifiers (`aforce.cadence.dayN`).
@@ -137,6 +142,7 @@ export async function scheduleCadenceNotifications(
     // continue — scheduling below is the source of truth
   }
 
+  if (!isScopeCurrent(scope)) return;
   const deliveredDays = new Set(delivered.map((d) => d.day));
   const now = Date.now();
   const slots = deriveScheduledNotifications(startAtIso);
@@ -150,7 +156,7 @@ export async function scheduleCadenceNotifications(
       // Day 4 still receives Day 3 (the in-app banner does the same).
       const seconds = Math.max(1, Math.round((dueMs - now) / 1000));
       try {
-        await scheduleOutsideQuiet(() => Notif.scheduleNotificationAsync({
+        const scheduled = await scheduleOutsideQuiet(() => Notif.scheduleNotificationAsync({
           identifier: slotTag(slot.day),
           content: {
             // Copy comes from the slot itself — deriveScheduledNotifications
@@ -165,7 +171,12 @@ export async function scheduleCadenceNotifications(
             seconds,
             repeats: false,
           },
-        }));
+        }), () => isScopeCurrent(scope));
+        // The member left while the OS was acknowledging this one: take it
+        // back out, so it cannot fire in the next person's session.
+        if (scheduled && !isScopeCurrent(scope)) {
+          await Notif.cancelScheduledNotificationAsync(slotTag(slot.day));
+        }
       } catch {
         // swallow — the in-app banner remains the source of truth
       }

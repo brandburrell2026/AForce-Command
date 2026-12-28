@@ -1,4 +1,4 @@
-import { captureScope, isScopeCurrent } from './scopedWriteQueue';
+import { captureScope, isScopeCurrent, type ScopeToken } from './scopedWriteQueue';
 import { getScopeState, subscribeUserScope } from './userScope';
 import { sanitizeMomentProposalPreferences, reduceMomentProposalPreference, type MomentProposalPreferences } from './momentProposalPreferences';
 import { scheduleOutsideQuiet } from './quietDelivery';
@@ -318,11 +318,19 @@ async function loadNotifications(): Promise<typeof import('expo-notifications') 
 export async function syncMomentNotifications(
   plan: PlannedMomentNotification[],
   translate: (key: string, params?: Record<string, string | number>) => string,
+  // The scope the plan was built under. A caller that built the plan across
+  // awaits passes its own capture; otherwise it is taken here, before the
+  // first await.
+  scope: ScopeToken = captureScope(),
 ): Promise<void> {
   const Notif = await loadNotifications();
   if (!Notif) return;
   try {
+    // The plan holds one member's Moments. If that member left while this was
+    // waiting, the sign-out sweep owns the scheduler: add nothing after it.
+    if (!isScopeCurrent(scope)) return;
     const existing = await Notif.getAllScheduledNotificationsAsync();
+    if (!isScopeCurrent(scope)) return;
     await Promise.all(
       existing
         .filter((n) => n.identifier.startsWith(TAG_PREFIX))
@@ -348,7 +356,7 @@ export async function syncMomentNotifications(
       ) {
         continue;
       }
-      const isCurrent = () => !getMomentsState().moments.find(m => m.id === p.momentId)?.preparation?.cancelledAtIso && Date.parse(p.fireAtIso) > Date.now();
+      const isCurrent = () => isScopeCurrent(scope) && !getMomentsState().moments.find(m => m.id === p.momentId)?.preparation?.cancelledAtIso && Date.parse(p.fireAtIso) > Date.now();
       const scheduled = await scheduleOutsideQuiet(() => Notif.scheduleNotificationAsync({
         identifier: p.tag,
         content: {
@@ -361,9 +369,11 @@ export async function syncMomentNotifications(
           seconds: Math.max(1, Math.round((Date.parse(p.fireAtIso) - Date.now()) / 1000)),
         },
       }), isCurrent);
-      // A cancellation can land while the native API is acknowledging a
-      // schedule. Remove that late acknowledgement instead of resurrecting it.
+      // A cancellation (or the member leaving) can land while the native API
+      // is acknowledging a schedule. Remove that late acknowledgement instead
+      // of resurrecting it.
       if (scheduled && !isCurrent()) await Notif.cancelScheduledNotificationAsync(scheduled);
+      if (!isScopeCurrent(scope)) return;
     }
   } catch {
     // Never let notification plumbing break the app.
