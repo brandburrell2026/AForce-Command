@@ -24,9 +24,10 @@
  * neither of theirs:
  *   - an environment file in the app folder (Expo inlines `EXPO_PUBLIC_*`
  *     from `.env*` files, which the preflight never reads);
- *   - an EAS submit profile named for an external profile. This is a name
- *     check only: EAS can send any build through any submit profile, so a
- *     clear result never shows that store submission is impossible;
+ *   - any EAS submit profile at all. EAS can send any build through any
+ *     submit profile, so a submit profile under any name is a store route for
+ *     the external beta. It is a manual hold: no file in this repository
+ *     clears it, only the founders' recorded release authorization;
  *   - the member-isolation marker on a profile that is not external, and any
  *     profile that inherits from the external beta without being one of the
  *     audited profiles (or whose inheritance cannot be resolved).
@@ -98,7 +99,7 @@ export function checkMarker(eas) {
 /**
  * Profiles the preflight never audits but which inherit the external beta's
  * configuration, directly or through any number of `extends` steps. A chain
- * that loops or is malformed cannot be shown to stay clear of the external
+ * that loops, is malformed or names a parent that is not defined cannot be shown to stay clear of the external
  * beta, so it is held too.
  */
 export function checkDescendants(eas) {
@@ -125,7 +126,10 @@ export function checkDescendants(eas) {
         break;
       }
       seen.add(parent);
-      if (!Object.hasOwn(build, parent)) break; // undefined parent: EAS cannot build it, and it is not the external beta
+      if (!Object.hasOwn(build, parent)) {
+        held.push({ code: 'EXTENDS_UNRESOLVED', field, detail: 'the chain extends a profile that is not defined, so what it inherits cannot be shown' });
+        break;
+      }
       if (!isObject(build[parent])) {
         held.push({ code: 'EXTENDS_UNRESOLVED', field, detail: 'the chain extends a profile that is not an object, so descent from the external beta cannot be ruled out' });
         break;
@@ -141,24 +145,32 @@ export function checkDescendants(eas) {
  * profile, so its name proves nothing about which build it can send.
  */
 export const SUBMIT_NOTE =
-  'Name check only. EAS can send any build through any submit profile, so CLEAR does not mean store submission is impossible.';
+  'EAS can send any build through any submit profile, so every submit profile is a route for the external beta. CLEAR means only that this file defines none; it does not mean store submission is impossible.';
 
-/** How many submit profiles exist under names this check does not hold. */
+/** How many submit profiles exist under names not tied to the external beta. */
 export function otherSubmitProfiles(eas) {
   const submit = isObject(eas) && isObject(eas.submit) ? eas.submit : {};
   return Object.keys(submit).filter((name) => !PROFILES.includes(name) && !/external/i.test(name)).length;
 }
 
+/**
+ * Any submit profile holds. One named for the external beta is reported as
+ * such; every other one is a manual hold, because the name does not limit
+ * which build it sends. The configuration is not edited to clear this: the
+ * hold stands until both founders record the release authorization.
+ */
 export function checkSubmitRoutes(eas) {
   const held = [];
-  const submit = isObject(eas) ? eas.submit : undefined;
-  if (submit === undefined) return held;
+  if (!isObject(eas) || !Object.hasOwn(eas, 'submit')) return held;
+  const submit = eas.submit;
   if (!isObject(submit)) {
     return [{ code: 'SUBMIT_MALFORMED', field: 'submit', detail: 'the submit section is not an object' }];
   }
-  for (const name of Object.keys(submit)) {
+  for (const name of Object.keys(submit).sort()) {
     if (PROFILES.includes(name) || /external/i.test(name)) {
       held.push({ code: 'EXTERNAL_SUBMIT_ROUTE', field: `submit.${name}`, detail: 'a submit profile named for the external beta exists before release is authorized' });
+    } else {
+      held.push({ code: 'SUBMIT_ROUTE_MANUAL_HOLD', field: `submit.${name}`, detail: 'a submit profile can send any build, the external beta included; held until both founders record the release authorization' });
     }
   }
   return held;
@@ -178,20 +190,64 @@ export function checkEnvFiles(names) {
  */
 const TASK_BOX = /^\s*(?:>\s*)*(?:(?:[-*+\u2022]|\d+[.)])\s+){1,2}\[(\s*|[^\]\s])\](?![(\[])/;
 
+const FENCE = /^\s*(?:>\s*)*(`{3,}|~{3,})/;
+/** A box-shaped token anywhere in a line: `[ ]`, `[]`, `[x]`, `[?]`; not a link. */
+const LOOSE_BOX = /(?<!\])\[(\s*|[^\]\s])\](?![(\[])/;
+/** Ballot and tick symbols used in place of a task box. */
+const SYMBOL_BOX = /[\u2610-\u2612\u2705\u2713\u2714\u2717\u2718\u274C\u274E\u2B1C\u2B1B\u{1F532}\u{1F533}]/u;
+const HTML_BOX = /<input\b/i;
+/** A table cell that is nothing but an unfinished status. */
+const OPEN_CELL = /^(?:to ?do|open|pending|tbd|wip|blocked|incomplete|not done|not started|in progress)$/i;
+const withoutCode = (text) => text.replace(/`[^`]*`/g, '');
+
+function looksLikeBox(text) {
+  const plain = withoutCode(text);
+  if (LOOSE_BOX.test(plain) || SYMBOL_BOX.test(plain) || HTML_BOX.test(plain)) return true;
+  return /^\s*\|/.test(plain) && plain.split('|').some((cell) => OPEN_CELL.test(cell.trim().replace(/[*_]/g, '')));
+}
+
 /**
- * Count the boxes in the beta release checklist (M64: the checklist must
- * pass). Only `x` or `X` is ticked; an empty box and any other mark are open.
+ * Read the beta release checklist (M64: the checklist must pass).
+ *   ticked        task boxes marked `x` or `X`
+ *   open          task boxes that are empty or carry any other mark
+ *   unrecognized  lines that look like a checklist item in a form this script
+ *                 does not count: a box without a bullet, in a table, a
+ *                 heading or a code fence, a ballot or tick symbol, an HTML
+ *                 checkbox, a table cell that only says the item is
+ *                 unfinished, or a second box on a task line. Whether such
+ *                 an item is done cannot be told, so it holds.
  */
-export function checklistBoxes(markdown) {
+export function scanChecklist(markdown) {
   let open = 0;
   let ticked = 0;
-  if (typeof markdown !== 'string') return { open, ticked };
+  let unrecognized = 0;
+  if (typeof markdown !== 'string') return { open, ticked, unrecognized };
+  let fence = null;
   for (const line of markdown.split(/\r\n|\r|\n/)) {
+    const mark = FENCE.exec(line);
+    if (mark && (fence === null || mark[1][0] === fence)) {
+      fence = fence === null ? mark[1][0] : null;
+      continue;
+    }
     const box = TASK_BOX.exec(line);
-    if (!box) continue;
+    if (fence !== null) {
+      if (box || looksLikeBox(line)) unrecognized += 1;
+      continue;
+    }
+    if (!box) {
+      if (looksLikeBox(line)) unrecognized += 1;
+      continue;
+    }
     if (/^[xX]$/.test(box[1])) ticked += 1;
     else open += 1;
+    if (looksLikeBox(line.slice(box[0].length))) unrecognized += 1;
   }
+  return { open, ticked, unrecognized };
+}
+
+/** Task boxes only. Only `x` or `X` is ticked; an empty box and any other mark are open. */
+export function checklistBoxes(markdown) {
+  const { open, ticked } = scanChecklist(markdown);
   return { open, ticked };
 }
 
@@ -201,9 +257,12 @@ export function openChecklistBoxes(markdown) {
 
 export function checkChecklist(markdown) {
   const field = 'governance/BETA-RELEASE-CHECKLIST.md';
-  const { open, ticked } = checklistBoxes(markdown);
-  if (open + ticked === 0) return [{ code: 'CHECKLIST_EMPTY', field, detail: 'the checklist has no box at all, so nothing shows it was worked through' }];
-  return open === 0 ? [] : [{ code: 'CHECKLIST_OPEN', field, detail: `${open} box(es) are not ticked` }];
+  const { open, ticked, unrecognized } = scanChecklist(markdown);
+  const held = [];
+  if (open > 0) held.push({ code: 'CHECKLIST_OPEN', field, detail: `${open} box(es) are not ticked` });
+  if (unrecognized > 0) held.push({ code: 'CHECKLIST_UNRECOGNIZED', field, detail: `${unrecognized} line(s) look like checklist items in a form that cannot be counted` });
+  if (held.length === 0 && ticked === 0) held.push({ code: 'CHECKLIST_EMPTY', field, detail: 'the checklist has no box at all, so nothing shows it was worked through' });
+  return held;
 }
 
 /**
@@ -223,12 +282,12 @@ export function evaluateReleaseHold({ preflightExit, pairingExit, eas, appFiles,
     gate('ENV_FILES', 'No environment file in the app folder', checkEnvFiles(appFiles)),
     gate(
       'SUBMIT_ROUTE',
-      'No submit profile is named for the external beta',
+      'No submit profile is defined (any one is a manual hold)',
       checkSubmitRoutes(eas),
-      `${SUBMIT_NOTE} ${others} other submit profile(s) are defined.`,
+      `${SUBMIT_NOTE} ${others} submit profile(s) not named for the external beta are defined.`,
     ),
     gate('ISOLATION_MARKER', 'Only the external beta sets the member-isolation marker, and nothing unaudited inherits from it', checkMarker(eas)),
-    gate('CHECKLIST', 'Beta release checklist has boxes and none is open', checkChecklist(checklist)),
+    gate('CHECKLIST', 'Beta release checklist has boxes, none is open and every item is in a countable form', checkChecklist(checklist)),
   ];
   const held = gates.filter((g) => g.status === 'HELD');
   return {
