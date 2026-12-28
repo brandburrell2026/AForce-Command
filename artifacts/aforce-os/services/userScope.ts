@@ -81,6 +81,21 @@
  * key resolves to `legacy-global`, exactly as today, and NO generation bump or
  * listener notification ever fires. The legacy migration is untouched here —
  * it is deleted in the cutover, not in this PR. No data moves in PR A.
+ *
+ * ── BETA SPRINT 001 — A DEPARTURE IS A BOUNDARY EVEN WITH THE FLAG OFF ─────
+ *
+ * One narrowing of the paragraph above. KEYS are still byte-identical with the
+ * flag off: every state resolves to `legacy-global`, nothing is attributed to
+ * anyone, and no owner of the bare keys is recorded or inferred. But when a
+ * signed-in member LEAVES (signs out, or is replaced by another member) the
+ * generation now bumps and listeners fire, flag or no flag, so that work the
+ * departing member started — a read in flight, a queued write, a hydrate, a
+ * confirm — cannot complete inside the next person's session.
+ *
+ * This does NOT isolate storage. With the flag off the next member's stores
+ * re-hydrate from the same bare keys. That is the open blocker (RA-N2), and it
+ * is deliberately not solved here by guessing who the bare keys belong to.
+ * A first sign-in is not a departure and changes nothing, exactly as before.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -252,6 +267,14 @@ const cleanups = new Set<ScopeCleanup>();
 let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
 let watchdogMs = SCOPE_WATCHDOG_MS;
 let resolvedWaiters: Array<() => void> = [];
+/**
+ * The member this process is currently acting for, as last AFFIRMED by the
+ * authentication authority. Survives an UNVERIFIABLE hop (which says nothing
+ * about who is there) and is cleared only by an affirmative sign-out. It is
+ * in-memory only: it records who was here THIS launch, never who owns what
+ * is on disk.
+ */
+let affirmedMember: string | null = null;
 
 // ─── Reads ────────────────────────────────────────────────────────────
 
@@ -456,12 +479,17 @@ export function resolveScope(next: ScopeState): void {
   const prevNs = effectiveNamespaceId(prev);
   const nextNs = effectiveNamespaceId(next);
   const namespaceChanged = prevNs !== nextNs;
+  // Who, if anyone, this answer shows to have LEFT. Tracked regardless of the
+  // flag; it only widens the boundary below while the flag is off (with it on,
+  // a departure is always a namespace change already).
+  const departed = noteAffirmedMember(next);
+  const boundary = namespaceChanged || departed !== null;
 
   // ── PHASE 1 — SYNCHRONOUS. No await may appear in this block. ──────
-  if (namespaceChanged) generation += 1;
+  if (boundary) generation += 1;
   state = next;
   if (next.status !== 'UNRESOLVED') clearWatchdog();
-  if (namespaceChanged) {
+  if (boundary) {
     // Every store drops its cache in the SAME TICK the scope changes.
     for (const l of [...listeners]) l();
   }
@@ -482,9 +510,34 @@ export function resolveScope(next: ScopeState): void {
   // body synchronously up to the first await, so invoking the pipeline here
   // directly would let a cleanup execute INSIDE phase 1's synchronous window.
   // Phase 2 must not be able to observe or act on a half-applied transition.
-  if (namespaceChanged) {
-    cleanupSettled = Promise.resolve().then(() => runCleanups(prev, next));
+  if (boundary) {
+    // After an UNVERIFIABLE hop `prev` no longer names the member who left,
+    // so a flag-off departure hands the cleanups the member that did.
+    const outgoing: ScopeState =
+      !namespaceChanged && departed !== null
+        ? { status: 'AUTHENTICATED', userId: departed }
+        : prev;
+    cleanupSettled = Promise.resolve().then(() => runCleanups(outgoing, next));
   }
+}
+
+/**
+ * Fold an answer into `affirmedMember` and return the member it shows to have
+ * left, or null. Only AFFIRMATIVE answers count: UNRESOLVED and UNVERIFIABLE
+ * are not evidence that anyone left, and a first sign-in departs nobody.
+ */
+function noteAffirmedMember(next: ScopeState): string | null {
+  if (next.status === 'AUTHENTICATED') {
+    const left = affirmedMember !== null && affirmedMember !== next.userId ? affirmedMember : null;
+    affirmedMember = next.userId;
+    return left;
+  }
+  if (next.status === 'ANONYMOUS') {
+    const left = affirmedMember;
+    affirmedMember = null;
+    return left;
+  }
+  return null;
 }
 
 function sameState(a: ScopeState, b: ScopeState): boolean {
@@ -560,6 +613,7 @@ export function __resetUserScopeForTests(): void {
   cleanupSettled = Promise.resolve();
   watchdogMs = SCOPE_WATCHDOG_MS;
   resolvedWaiters = [];
+  affirmedMember = null;
   listeners.clear();
   stateListeners.clear();
   cleanups.clear();
