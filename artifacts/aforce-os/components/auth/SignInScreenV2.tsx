@@ -60,7 +60,7 @@ export function SignInScreenV2() {
         router.replace(afterSignInRoute() as never);
       }
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : t('auth.v2.signin_err_google'));
+      setSubmitError(extractClerkError(err) ?? t('auth.v2.signin_err_google'));
     } finally {
       setOauthBusy(false);
     }

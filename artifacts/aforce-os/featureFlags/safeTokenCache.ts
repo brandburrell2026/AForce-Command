@@ -40,8 +40,10 @@ const createSafeTokenCache = (): SafeTokenCache => ({
   getToken: async (key) => {
     try {
       return await SecureStore.getItemAsync(key);
-    } catch (err) {
-      console.warn('[safeTokenCache] getToken keychain read failed; degrading to null', err);
+    } catch {
+      // The exception itself is not logged: it comes from the store that
+      // holds the session token and its text is not ours to vouch for.
+      console.warn('[safeTokenCache] getToken keychain read failed; degrading to null');
       // Best-effort cleanup of a corrupt/inaccessible item — itself fully
       // guarded so it can never throw and re-trigger the launch crash.
       try {
@@ -55,8 +57,8 @@ const createSafeTokenCache = (): SafeTokenCache => ({
   saveToken: async (key, token) => {
     try {
       await SecureStore.setItemAsync(key, token);
-    } catch (err) {
-      console.warn('[safeTokenCache] saveToken keychain write failed; ignoring', err);
+    } catch {
+      console.warn('[safeTokenCache] saveToken keychain write failed; ignoring');
     }
   },
 });
