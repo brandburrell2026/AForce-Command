@@ -1,0 +1,99 @@
+{
+ "mediaType": "application/vnd.dev.sigstore.trustedroot+json;version=0.1",
+ "tlogs": [
+  {
+   "baseUrl": "https://rekor.mock.invalid",
+   "hashAlgorithm": "SHA2_256",
+   "publicKey": {
+    "rawBytes": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZU+mowXcO6wQuWC+K7zjzUXoermAU0BfOGQ3uk83bFSyp+GYKMvACEiP0VzuY//sgkKfOpw3azizqTk/y1Z6rw==",
+    "keyDetails": "PKIX_ECDSA_P256_SHA_256",
+    "validFor": {
+     "start": "2026-01-01T00:00:00.000Z"
+    }
+   },
+   "logId": {
+    "keyId": "C39PMirEWMoMDnE5D9qywnbqu57AFpDny/VtVCzRx2E="
+   }
+  },
+  {
+   "baseUrl": "https://rekor.mock.invalid",
+   "hashAlgorithm": "SHA2_256",
+   "publicKey": {
+    "rawBytes": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9giOC8lmkyFKeCySFZQwkdB2j42I680VsrKBJjIf6Fa/Svc2g93vbC/e8UI9gUF/VlDav45xfP4QXV+/vsrroQ==",
+    "keyDetails": "PKIX_ECDSA_P256_SHA_256",
+    "validFor": {
+     "start": "2026-01-01T00:00:00.000Z"
+    }
+   },
+   "logId": {
+    "keyId": "mOWVavBfmbeGXX3N6+sNMIJ6eC28hCOen3IvDkXzQhQ="
+   }
+  }
+ ],
+ "certificateAuthorities": [
+  {
+   "subject": {
+    "organization": "sigstore.mock",
+    "commonName": "sigstore"
+   },
+   "uri": "https://fulcio.mock.invalid",
+   "certChain": {
+    "certificates": [
+     {
+      "rawBytes": "MIIBqTCCAU6gAwIBAgIBATAKBggqhkjOPQQDAzArMREwDwYDVQQDEwhzaWdzdG9yZTEWMBQGA1UEChMNc2lnc3RvcmUubW9jazAeFw0yNjExMDEwMDAwMDBaFw0yNzExMDEwMDAwMDBaMCsxETAPBgNVBAMTCHNpZ3N0b3JlMRYwFAYDVQQKEw1zaWdzdG9yZS5tb2NrMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEso/1YdIp5nYEbgJu8VHk1vG4Y8FqRAZyWlFk7Bw7W+PCQi+YLeLgyKyIsViG8vSwbZZ6xXSUhjnErWudpw9bWKNjMGEwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFBSaS4uGCS+ezpB9NTBWJ975YgF0MB8GA1UdIwQYMBaAFBSaS4uGCS+ezpB9NTBWJ975YgF0MAoGCCqGSM49BAMDA0kAMEYCIQDdUYdJ32dwFGF2OTrQsDSvTinUQLUbNf062YBFu8uyUgIhAMrixDd8HTvb+5C+gVL7HCoHfOMyzEWMTHd97vimb/0Q"
+     }
+    ]
+   },
+   "validFor": {
+    "start": "2026-01-01T00:00:00.000Z"
+   }
+  },
+  {
+   "subject": {
+    "organization": "sigstore.mock",
+    "commonName": "sigstore"
+   },
+   "uri": "https://fulcio.mock.invalid",
+   "certChain": {
+    "certificates": [
+     {
+      "rawBytes": "MIIBqTCCAU6gAwIBAgIBATAKBggqhkjOPQQDAzArMREwDwYDVQQDEwhzaWdzdG9yZTEWMBQGA1UEChMNc2lnc3RvcmUubW9jazAeFw0yNjExMDEwMDAwMDBaFw0yNzExMDEwMDAwMDBaMCsxETAPBgNVBAMTCHNpZ3N0b3JlMRYwFAYDVQQKEw1zaWdzdG9yZS5tb2NrMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEsCzs4DBEiVOagPji1wg+ykWnTY0ArNKKkbfSw4N08tiqVhqyvOIOVHeOITui5a4Mjo8U7Uj3nXLFZEImHejOZqNjMGEwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFO4p+xrqMNIqRaqEY8xkK7r8OEN4MB8GA1UdIwQYMBaAFO4p+xrqMNIqRaqEY8xkK7r8OEN4MAoGCCqGSM49BAMDA0kAMEYCIQDIDaCC77s25bVGlJVsMEVMA4DBh0XoloXjb9S8I89TBAIhAL6ZpI0CF4mE31zVYJGCCL8hRd/8YmQzHrS6cWT+qtdH"
+     }
+    ]
+   },
+   "validFor": {
+    "start": "2026-01-01T00:00:00.000Z"
+   }
+  }
+ ],
+ "ctlogs": [
+  {
+   "baseUrl": "https://ctfe.mock.invalid",
+   "hashAlgorithm": "SHA2_256",
+   "publicKey": {
+    "rawBytes": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEx/1EbEUitCxPQD1XwrbI1J9VE5axoVQffyR0hq2m2umTbuN1sVZvJkInzkUBCrp62PL+rhDg13+jps4UJEjd+g==",
+    "keyDetails": "PKIX_ECDSA_P256_SHA_256",
+    "validFor": {
+     "start": "2026-01-01T00:00:00.000Z"
+    }
+   },
+   "logId": {
+    "keyId": "UMPaqFU2oRh85si4ejgRSslh3R2gyibgrC3IQZwJlKI="
+   }
+  },
+  {
+   "baseUrl": "https://ctfe.mock.invalid",
+   "hashAlgorithm": "SHA2_256",
+   "publicKey": {
+    "rawBytes": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETjmPDK7NWDzKYSxsr68THG7/JGvs0l6LecKK2JJ5Xboo8taef6wodVFNCMNxqo/oPvV5Dh5F73HXPIsm4HEt8w==",
+    "keyDetails": "PKIX_ECDSA_P256_SHA_256",
+    "validFor": {
+     "start": "2026-01-01T00:00:00.000Z"
+    }
+   },
+   "logId": {
+    "keyId": "hV8xoV1Sok2PGHC6/G7I+utEvxMDP1i3isKqKNDbCXc="
+   }
+  }
+ ]
+}

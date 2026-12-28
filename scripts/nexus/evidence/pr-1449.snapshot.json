@@ -1,0 +1,278 @@
+{
+  "note": "Read-only capture of public GitHub metadata for a merged pull request. Trimmed to the fields the collector reads. Historical example only.",
+  "capturedAt": "2026-12-27T23:13:43Z",
+  "responses": {
+    "/repos/brandburrell2026/AForce-Command": {
+      "id": 1250747668,
+      "full_name": "brandburrell2026/AForce-Command"
+    },
+    "/repos/brandburrell2026/AForce-Command/pulls/1449": {
+      "number": 1449,
+      "state": "closed",
+      "draft": false,
+      "merged": true,
+      "mergeable": null,
+      "merge_commit_sha": "c40f05fa9e86c8b27a8e53ff236f4aacb498ef17",
+      "user": {
+        "login": "brandburrell2026"
+      },
+      "head": {
+        "sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+        "ref": "nexus/004-reservation-store",
+        "repo": {
+          "id": 1250747668
+        }
+      },
+      "base": {
+        "sha": "ef3f5f6366b1241dd5c8639cb9cf6808a20f6d2c",
+        "ref": "main",
+        "repo": {
+          "id": 1250747668
+        }
+      }
+    },
+    "/repos/brandburrell2026/AForce-Command/pulls/1449/reviews?per_page=100": [],
+    "/repos/brandburrell2026/AForce-Command/pulls/1449/commits?per_page=100": [
+      {
+        "sha": "aa967f0dd5a7d631e1c899707760cfdd1bb862e0",
+        "author": {
+          "login": "claude"
+        },
+        "committer": {
+          "login": "claude"
+        }
+      },
+      {
+        "sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+        "author": {
+          "login": "brandburrell2026"
+        },
+        "committer": {
+          "login": "brandburrell2026"
+        }
+      }
+    ],
+    "/repos/brandburrell2026/AForce-Command/git/commits/c40f05fa9e86c8b27a8e53ff236f4aacb498ef17": {
+      "sha": "c40f05fa9e86c8b27a8e53ff236f4aacb498ef17",
+      "parents": [
+        {
+          "sha": "ef3f5f6366b1241dd5c8639cb9cf6808a20f6d2c"
+        },
+        {
+          "sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e"
+        }
+      ],
+      "committer": {
+        "date": "2026-12-27T22:57:49Z"
+      }
+    },
+    "/repos/brandburrell2026/AForce-Command/branches/main": {
+      "name": "main",
+      "commit": {
+        "sha": "c40f05fa9e86c8b27a8e53ff236f4aacb498ef17"
+      }
+    },
+    "/repos/brandburrell2026/AForce-Command/actions/runs?head_sha=411adb7bdb58af398cc16fc2d6c38691b9c2d70e&per_page=100": {
+      "total_count": 3,
+      "workflow_runs": [
+        {
+          "id": 52184080648,
+          "workflow_id": 470846250,
+          "path": ".github/workflows/nexus.yml",
+          "name": "nexus",
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "run_number": 2,
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+          "head_repository": {
+            "id": 1250747668
+          },
+          "updated_at": "2026-12-27T22:53:41Z",
+          "run_started_at": "2026-12-27T22:52:55Z"
+        },
+        {
+          "id": 52184080642,
+          "workflow_id": 326415859,
+          "path": ".github/workflows/integration.yml",
+          "name": "Integration Tests",
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "run_number": 2110,
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+          "head_repository": {
+            "id": 1250747668
+          },
+          "updated_at": "2026-12-27T22:54:43Z",
+          "run_started_at": "2026-12-27T22:52:55Z"
+        },
+        {
+          "id": 52184080710,
+          "workflow_id": 326415858,
+          "path": ".github/workflows/ci.yml",
+          "name": "CI",
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "run_number": 2111,
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+          "head_repository": {
+            "id": 1250747668
+          },
+          "updated_at": "2026-12-27T22:57:22Z",
+          "run_started_at": "2026-12-27T22:52:55Z"
+        }
+      ]
+    },
+    "/repos/brandburrell2026/AForce-Command/actions/runs/52184080648/attempts/1/jobs?per_page=100": {
+      "total_count": 1,
+      "jobs": [
+        {
+          "id": 161368137923,
+          "name": "nexus",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e"
+        }
+      ]
+    },
+    "/repos/brandburrell2026/AForce-Command/actions/runs/52184080642/attempts/1/jobs?per_page=100": {
+      "total_count": 1,
+      "jobs": [
+        {
+          "id": 161368138171,
+          "name": "integration",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e"
+        }
+      ]
+    },
+    "/repos/brandburrell2026/AForce-Command/actions/runs/52184080710/attempts/1/jobs?per_page=100": {
+      "total_count": 5,
+      "jobs": [
+        {
+          "id": 161368138030,
+          "name": "focused-health",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e"
+        },
+        {
+          "id": 161368138341,
+          "name": "db-lane",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e"
+        },
+        {
+          "id": 161368138342,
+          "name": "governance-drift",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e"
+        },
+        {
+          "id": 161368138378,
+          "name": "typecheck",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e"
+        },
+        {
+          "id": 161368138431,
+          "name": "tests-baseline",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e"
+        }
+      ]
+    },
+    "/repos/brandburrell2026/AForce-Command/commits/411adb7bdb58af398cc16fc2d6c38691b9c2d70e/check-runs?per_page=100": {
+      "total_count": 7,
+      "check_runs": [
+        {
+          "id": 161368138431,
+          "name": "tests-baseline",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+          "app": {
+            "slug": "github-actions"
+          }
+        },
+        {
+          "id": 161368138378,
+          "name": "typecheck",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+          "app": {
+            "slug": "github-actions"
+          }
+        },
+        {
+          "id": 161368138342,
+          "name": "governance-drift",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+          "app": {
+            "slug": "github-actions"
+          }
+        },
+        {
+          "id": 161368138341,
+          "name": "db-lane",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+          "app": {
+            "slug": "github-actions"
+          }
+        },
+        {
+          "id": 161368138171,
+          "name": "integration",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+          "app": {
+            "slug": "github-actions"
+          }
+        },
+        {
+          "id": 161368138030,
+          "name": "focused-health",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+          "app": {
+            "slug": "github-actions"
+          }
+        },
+        {
+          "id": 161368137923,
+          "name": "nexus",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "411adb7bdb58af398cc16fc2d6c38691b9c2d70e",
+          "app": {
+            "slug": "github-actions"
+          }
+        }
+      ]
+    }
+  }
+}
