@@ -4,14 +4,18 @@
  *
  * Extracted verbatim from routes/entitlement.ts (Wave-2 PR1) so that
  * requireEntitlement middleware and the GET /entitlement route share one
- * implementation. Behavior is unchanged from the route:
+ * implementation. Behavior follows the route, except item 3 (narrowed in
+ * Beta Sprint 004):
  *
  *   1. Insert-if-missing aforce_users row on first authenticated read.
  *   2. If a Stripe customer linkage exists, the synced `stripe.*` schema
  *      overrides the cached plan/status (refreshing the cache), and a
  *      missing live subscription forces a safe downgrade to core.
  *   3. The web (Shopify) rail can upgrade core → an allowlisted plan when
- *      the Stripe rail has nothing better.
+ *      the Stripe rail has nothing better — ONLY from a row already bound
+ *      to this member (`user_id`) whose email also still matches. A
+ *      matching email alone never grants and never binds a row (Beta
+ *      Sprint 004); unlinked rows fail closed.
  *
  * Failure posture: DB errors THROW — callers decide (the route returns
  * 500; requireEntitlement fails closed with 503). The inner Stripe/web
@@ -156,6 +160,17 @@ export async function resolveEntitlement(userId: string): Promise<ResolvedEntitl
   // downgrades a live Stripe plan. Cache is NOT overwritten (the web rail
   // is re-checked each read, so a cancelled web sub loses access on the
   // next read — same fail-safe posture as the Stripe path).
+  //
+  // Beta Sprint 004 (purchase ownership): a row grants only when it is
+  // ALREADY bound to this member (`user_id` = this Clerk id) AND its email
+  // still equals the member's stored verified email. The email is kept as
+  // a second condition, never the only one — so this change can only
+  // remove grants, never add one. An email string, even a Clerk-verified
+  // one, never grants a plan and never binds or re-binds a row here:
+  //   - a row with no `user_id` (unlinked) grants nothing  → fail closed
+  //   - a row bound to another member grants nothing and is left untouched
+  // This function no longer writes to aforce_web_entitlements at all.
+  // Tradeoffs: docs/security/BETA-SPRINT-004-PURCHASE-OWNERSHIP.md
   if (planId === "core" && row?.email) {
     try {
       const [web] = await db
@@ -163,6 +178,7 @@ export async function resolveEntitlement(userId: string): Promise<ResolvedEntitl
         .from(aforceWebEntitlements)
         .where(
           and(
+            eq(aforceWebEntitlements.userId, userId),
             eq(aforceWebEntitlements.email, row.email.trim().toLowerCase()),
             eq(aforceWebEntitlements.status, "active"),
             // Gate FIX-FIRST: expiry must live in SQL — with many rows per
@@ -179,16 +195,12 @@ export async function resolveEntitlement(userId: string): Promise<ResolvedEntitl
       // with the #400 merge): the web rail may only ever grant these plans,
       // regardless of what a future writer or DB edit stores.
       const WEB_GRANTABLE_PLANS = new Set(["athlete"]);
-      if (web && unexpired && WEB_GRANTABLE_PLANS.has(web.planId)) {
+      // `web.userId === userId` restates the SQL predicate on purpose: the
+      // grant must not survive a future edit that loosens the query.
+      if (web && unexpired && web.userId === userId && WEB_GRANTABLE_PLANS.has(web.planId)) {
         planId = web.planId;
         status = "active";
         currentPeriodEnd = web.currentPeriodEnd;
-        if (web.userId !== userId) {
-          await db
-            .update(aforceWebEntitlements)
-            .set({ userId, updatedAt: new Date() })
-            .where(eq(aforceWebEntitlements.id, web.id));
-        }
       }
     } catch (err) {
       incCounter("entitlement_resolver_fallback.web");
