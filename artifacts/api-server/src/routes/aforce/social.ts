@@ -6,6 +6,7 @@ import { logger } from "../../lib/logger";
 import { resolveUserId, broadcastState } from "./shared";
 import { sendApiError } from "../../lib/apiError";
 import { requireEntitlement } from "../../middlewares/requireEntitlement";
+import { ALCOHOL_ENTRY_REFUSED_CODE, alcoholEntriesAccepted } from "../../lib/alcoholEntryPolicy";
 
 const router: IRouter = Router();
 
@@ -85,6 +86,13 @@ const drinkSchema = z.object({
   oz: z.number().min(0).max(64).optional(),
 });
 router.post("/social/drink", async (req, res) => {
+  // SS-26: every drink type this route takes is alcohol, and no age or
+  // regional check exists. Refused before the body is read or any state is
+  // touched, so a refused request cannot start or extend a session.
+  if (!alcoholEntriesAccepted()) {
+    sendApiError(req, res, 403, ALCOHOL_ENTRY_REFUSED_CODE);
+    return;
+  }
   // Validation runs BEFORE the try, so a bad body is answered 400 by a
   // separate path and can never be confused with an operation failure.
   const parsed = drinkSchema.safeParse(req.body);
