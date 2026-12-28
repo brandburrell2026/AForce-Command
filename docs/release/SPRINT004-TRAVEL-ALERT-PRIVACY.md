@@ -1,5 +1,9 @@
 # Beta Sprint 004 follow-up — Travel flight-change alerts on a shared phone (gap G5)
 
+> **Updated by Beta Sprint 005.** R4 below, the alert's fields (`ref` and `eventId` are no longer
+> sent) and the phone's record after a release have changed. See
+> `SPRINT005-TRAVEL-ALERT-FOLLOWUP.md`, which is current where the two differ.
+
 Stacked on draft #1471 (`9e861091`). Not merged, not deployed, nothing activated.
 No database schema change. No flag, environment value or production data was read or changed.
 
