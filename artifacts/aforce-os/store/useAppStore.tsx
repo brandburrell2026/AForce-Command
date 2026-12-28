@@ -41,6 +41,7 @@ import {
 } from '../utils/profileIdentity';
 import { SliceProvider, type ActionsSlice } from './slices';
 import { defaultSubscription } from '../services/subscriptionService';
+import { cachedSubscriptionMayHydrate } from '../services/entitlementSync';
 import { scopedSecureKV } from '../services/scopedStorage';
 import { scopedStorage } from '../services/scopedStorage';
 import {
@@ -1338,6 +1339,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     scopedStorage.getItem('aforce.subscription')
       .then((raw) => {
         if (!raw) return;
+        // The server may already have answered for this session while this
+        // read was pending. Last session's record must not replace it.
+        if (!cachedSubscriptionMayHydrate()) return;
         try {
           const parsed = JSON.parse(raw) as UserSubscription;
           if (parsed && parsed.planId) {
