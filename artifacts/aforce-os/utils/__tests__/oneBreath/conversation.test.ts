@@ -9,10 +9,10 @@
  *
  * A scenario marked `it.fails` is not built yet: it fails today and is reported
  * as an expected failure. When a slice makes it pass, vitest fails that
- * `it.fails`, and the marker comes off in the same PR. Built so far: CB1, CB3,
- * CB4, CB5, CB6, CB7, CB8, CB9, CB10, CB12, CB13, CB14, L1, L2, D1–D9, S1–S4,
+ * `it.fails`, and the marker comes off in the same PR. Built so far: CB1, CB2,
+ * CB3, CB4, CB5, CB6, CB7, CB8, CB9, CB10, CB12, CB13, CB14, L1, L2, D1–D9, S1–S4,
  * S7, S8, S10. Still not built, each for a stated reason
- * (`docs/release/SPRINT004-ONE-BREATH.md`): CB2, CB11, S5, S6, S9. Each scenario
+ * (`docs/release/SPRINT005-ONE-BREATH.md`): CB11, S5, S6, S9. Each scenario
  * asserts at least one thing the empty session cannot do, so none passes by
  * accident.
  *
@@ -48,7 +48,7 @@ describe('One Breath · conversation tests (CB1–CB14)', () => {
     expect(r.effects.map((e) => e.kind)).toEqual(['save_moment']);
   });
 
-  it.fails('CB2 · follow-up answers from the plan without asking again', () => {
+  it('CB2 · follow-up answers from the plan without asking again', () => {
     const r = run([say('Lift tomorrow at 6:30 AM, legs fresh'), say('When should I leave the house?')]);
     expect(r.last.reply.request).toBe('prepare');
     expect(r.last.reply.outcome).toBe('act');

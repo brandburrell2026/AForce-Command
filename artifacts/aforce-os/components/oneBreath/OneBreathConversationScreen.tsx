@@ -39,7 +39,7 @@ import { momentReturnLabel, rideHandoffUrl } from "@/services/momentPreparation"
 import { activeAlcoholContext, alcoholDisclosure } from "@/services/momentSafetyContext";
 import { evaluateMomentSafety } from "@/utils/intelligence/decisionGuard";
 import { changePlan } from "@/utils/oneBreath/planTurn";
-import { REPLAY_LINES, replayItems, replayTyping, type ReplayEditing } from "@/utils/oneBreath/replayItems";
+import { lessonSaveOutcome, REPLAY_LINES, replayItems, replayTyping, type ReplayEditing } from "@/utils/oneBreath/replayItems";
 import { cleanReplayNote, type ReplayAnswer, type ReplayObstacle } from "@/utils/replayFollowUp";
 import { ONE_BREATH_LINES, ONE_BREATH_ON_DEVICE } from "@/utils/oneBreath/session";
 import { lockInOpensInMs } from "@/utils/oneBreath/lockInWindow";
@@ -309,11 +309,10 @@ export function OneBreathConversationScreen() {
     }
     if (replayMoment && typingFor === "rule") {
       const result = approveLessonFromReplay({ text: said, scope: replayMoment.type, momentId: replayMoment.id, momentAtIso: replayMoment.startAtIso, nowIso: new Date().toISOString() });
-      if (result === "saved") {
-        setReplayError("");
-        setReplayEditing(null);
-      } else if (result === "full") setReplayError(REPLAY_LINES.full);
-      else if (result !== "empty") setReplayError(REPLAY_LINES.failed);
+      const outcome = lessonSaveOutcome(result);
+      // Blank words change nothing on screen, as before.
+      if (result !== "empty") setReplayError(outcome.error);
+      if (outcome.close) setReplayEditing(null);
       return;
     }
     if (openPlan && phase === "quiet" && mode === "change") {

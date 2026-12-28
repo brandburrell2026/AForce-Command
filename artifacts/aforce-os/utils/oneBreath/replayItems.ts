@@ -9,6 +9,7 @@
 import type { Moment } from '@/types/moments';
 import { lessonScopeLabel } from '@/utils/lessonPresentation';
 import { REPLAY_ANSWERS, replayNoteLine, replayObstacleOptions, replayStep, type ReplayStep } from '@/utils/replayFollowUp';
+import type { SaveLessonResult } from '@/services/momentLessons';
 import type { ConversationItem, PlanRow } from './conversation';
 
 export type ReplayEditing = 'ask' | 'other' | 'rule' | null;
@@ -29,6 +30,19 @@ export const REPLAY_LINES = {
 
 export const replayRuleLine = (scope: string) =>
   `Your rule for next time. Only for ${scope}. Kept on this phone, private to you. It is offered on a matching plan and joins only if you add it. It changes no target or score.`;
+
+/**
+ * What Replay does once the lessons service has answered about the member's
+ * rule. Only 'saved' is a save. With learning off nothing was kept: the rule
+ * box closes and the closed Replay says notes only, so "Try again" is never
+ * offered for something that cannot work.
+ */
+export function lessonSaveOutcome(result: SaveLessonResult): { close: boolean; error: string } {
+  if (result === 'saved' || result === 'off') return { close: true, error: '' };
+  if (result === 'full') return { close: false, error: REPLAY_LINES.full };
+  if (result === 'empty') return { close: false, error: '' };
+  return { close: false, error: REPLAY_LINES.failed };
+}
 
 export interface ReplayView {
   moment: Moment;

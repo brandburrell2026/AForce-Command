@@ -172,6 +172,8 @@ export interface OneBreathReply {
   claims?: { text: string; source?: string; estimate?: boolean }[];
   /** Undo offered, with exactly what it reverses and for how long. */
   undo?: { reverses: string; ms: number };
+  /** What was asked for and is not known, so it was not stated. Never filled with a guess. */
+  unknown?: string[];
 }
 
 export interface OneBreathState {
@@ -328,7 +330,16 @@ export const ONE_BREATH_LINES = {
   alreadyShared: "Already shared. Nothing changed.",
   sendDropped: "The connection dropped. Nothing was sent.",
   sendNotConfirmed: "The connection dropped. I can\u2019t confirm it was sent.",
+  // New wording, for Julius to review. No travel-time source exists, so no time to leave is ever stated.
+  travelTimeUnknown: "I don\u2019t know your travel time, so I can\u2019t say when to leave.",
 } as const;
+
+/** A question about when to set off. Other "prepare" requests have no reviewed answer here yet. */
+const LEAVE_ASKED = /\b(leave|head out)\b/i;
+/** Where the plan's time in a "when should I leave" answer comes from: the member's own words, not yet saved. */
+export const PLAN_NOT_SEALED_SOURCE = 'your plan, not sealed yet';
+/** The one thing a "when should I leave" answer cannot state. */
+export const TRAVEL_TIME = 'travel time';
 
 const PRONOUN = /^(her|him|them|someone|somebody|everyone|me|it|that)$/i;
 const person = (raw: string): string | null => {
@@ -716,8 +727,12 @@ const notBuilt = (state: OneBreathState, request: OneBreathRequest = 'none'): On
  * it", and carries the plan only. No screen runs Social One Breath and no
  * owner is connected for either: the conversation controller refuses them, so
  * nothing is sent.
- * Every other request ("prepare", "Made it back", invites, removing someone, Replay) is
- * understood by the interpreter but answered 'not_built' with no effects.
+ * "When should I leave?" about a complete plan still waiting for its seal is
+ * answered with that plan's time and the plain statement that no travel time
+ * is known; no time to leave is ever worked out.
+ * Every other request (other "prepare" questions, "Made it back", invites,
+ * removing or blocking someone, Replay) is answered 'not_built' with no
+ * effects: nothing is sent, revoked or claimed, whatever is said or tapped.
  */
 export function oneBreathTurn(
   state: OneBreathState,
@@ -938,6 +953,17 @@ export function oneBreathTurn(
       return { ...turn, reply: { ...turn.reply, question: ONE_BREATH_LINES.askScreen } };
     }
     return answer('act', 'open_screen', '', kept, [{ kind: 'open_screen', id: `open:${screen}`, screen }]);
+  }
+
+  // "When should I leave?" about the plan being made (CB2). The plan's own time
+  // is repeated with its source. No travel time is known to any service, so no
+  // time to leave is worked out: the answer says so. Nothing is saved or changed.
+  if (heard.request === 'prepare' && pending && !kept.asking && planComplete(pending) && LEAVE_ASKED.test(input.words)) {
+    const turn = answer('act', 'prepare', `${pending.title} is ${pending.day} at ${pending.time}. ${ONE_BREATH_LINES.travelTimeUnknown}`);
+    return {
+      ...turn,
+      reply: { ...turn.reply, claims: [{ text: `${pending.title} \u00b7 ${pending.day} ${pending.time}`, source: PLAN_NOT_SEALED_SOURCE }], unknown: [TRAVEL_TIME] },
+    };
   }
 
   // Social. The interpreter names these only inside Social; nothing below runs anywhere else.
