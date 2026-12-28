@@ -215,7 +215,8 @@ export function createOneBreathConversation(host: ConversationHost): OneBreathCo
         if (!host.openScreen(effect.screen)) throw new Error("No such screen.");
         return;
       default:
-        // Sends, shares, "made it back" and lessons are not connected here.
+        // Sends, shares, "made it back" and lessons are not connected here: no
+        // owner exists for them yet. Refused, so the step reads "Not sent".
         throw new Error("Not available here yet.");
     }
   };
@@ -245,11 +246,16 @@ export function createOneBreathConversation(host: ConversationHost): OneBreathCo
     });
   };
 
+  /** Time left on each message still inside its cancellable window. */
+  const sendWindows = () => session.outbox.filter((m) => m.state === "pending").map((m) => m.msLeft);
+  /** Something is counting down, so real time has to be applied before the next input. */
+  const counting = () => !!(session.pendingDrink || session.sealUndo || session.loggedUndo || sendWindows().length > 0);
+
   const schedule = () => {
     if (timer) clearTimeout(timer);
     timer = null;
     lastTick = now();
-    const waits = [session.pendingDrink?.msLeft, session.sealUndo?.msLeft, session.loggedUndo?.msLeft].filter((ms): ms is number => typeof ms === "number");
+    const waits = [session.pendingDrink?.msLeft, session.sealUndo?.msLeft, session.loggedUndo?.msLeft, ...sendWindows()].filter((ms): ms is number => typeof ms === "number");
     if (disposed || waits.length === 0) return;
     timer = setTimeout(() => {
       timer = null;
@@ -276,7 +282,7 @@ export function createOneBreathConversation(host: ConversationHost): OneBreathCo
   function apply(input: OneBreathInput) {
     // Real time first, so an Undo window is judged by the clock and not by when the next word arrived.
     const elapsed = now() - lastTick;
-    if (input.kind !== "wait" && input.kind !== "interrupt" && elapsed > 0 && (session.pendingDrink || session.sealUndo || session.loggedUndo)) {
+    if (input.kind !== "wait" && input.kind !== "interrupt" && elapsed > 0 && counting()) {
       step({ kind: "wait", ms: elapsed });
     }
     step(input);
@@ -309,7 +315,7 @@ export function createOneBreathConversation(host: ConversationHost): OneBreathCo
     close: () => {
       // Real time first, then settle what is held.
       const elapsed = now() - lastTick;
-      if (elapsed > 0 && (session.pendingDrink || session.sealUndo || session.loggedUndo)) step({ kind: "wait", ms: elapsed });
+      if (elapsed > 0 && counting()) step({ kind: "wait", ms: elapsed });
       apply({ kind: "interrupt" });
       const open = session.loggedUndo;
       if (open && host.carryUndo) {

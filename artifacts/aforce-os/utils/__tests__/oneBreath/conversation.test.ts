@@ -10,8 +10,14 @@
  * A scenario marked `it.fails` is not built yet: it fails today and is reported
  * as an expected failure. When a slice makes it pass, vitest fails that
  * `it.fails`, and the marker comes off in the same PR. Built so far: CB1, CB3,
- * CB4, CB5, CB6, CB7, CB8, CB10, CB12, CB13, CB14, L1, L2, D1–D9, S7, S10. Each scenario asserts at least one thing the empty session cannot
- * do, so none passes by accident.
+ * CB4, CB5, CB6, CB7, CB8, CB9, CB10, CB12, CB13, CB14, L1, L2, D1–D9, S1–S4,
+ * S7, S8, S10. Still not built, each for a stated reason
+ * (`docs/release/SPRINT004-ONE-BREATH.md`): CB2, CB11, S5, S6, S9. Each scenario
+ * asserts at least one thing the empty session cannot do, so none passes by
+ * accident.
+ *
+ * The Social scenarios run the session contract only. No screen runs Social
+ * One Breath and no Circle owner is connected, so nothing is sent anywhere.
  *
  * These run the session contract only. They are not device evidence.
  */
@@ -100,7 +106,7 @@ describe('One Breath · conversation tests (CB1–CB14)', () => {
     expect(r.of('save_moment')).toEqual([]);
   });
 
-  it.fails('CB9 · send: preview, "send it", 5-second cancellable outbox, sent once', () => {
+  it('CB9 · send: preview, "send it", 5-second cancellable outbox, sent once', () => {
     const r = run([say("Let Annette know I'm heading home"), say('send it'), wait(5000)], { social: true });
     expect(r.turns[0].reply.outcome).toBe('read_back');
     expect(r.turns[0].effects).toEqual([]);
@@ -249,21 +255,21 @@ describe('One Breath · drink tests (D1–D9)', () => {
 describe('One Breath · Social tests (S1–S10)', () => {
   const SEND = [say("Let Annette know I'm heading home"), say('send it')];
 
-  it.fails('S1 · sent once after the 5-second outbox', () => {
+  it('S1 · sent once after the 5-second outbox', () => {
     const r = run([...SEND, wait(5000), wait(5000)], { social: true });
     expect(r.turns[0].reply.outcome).toBe('read_back');
     expect(r.of('send_message')).toHaveLength(1);
     expect(duplicateWriteIds(r.effects)).toEqual([]);
   });
 
-  it.fails('S2 · Undo inside 5 seconds: nothing is delivered', () => {
+  it('S2 · Undo inside 5 seconds: nothing is delivered', () => {
     const r = run([...SEND, wait(1500), tap('undo'), wait(5000)], { social: true });
     expect(r.turns[3].reply.outcome).toBe('undone');
     expect(r.last.state.outbox[0].state).toBe('cancelled');
     expect(r.of('send_message')).toEqual([]);
   });
 
-  it.fails('S3 · after delivery: no Undo, and nothing implies a recall', () => {
+  it('S3 · after delivery: no Undo, and nothing implies a recall', () => {
     const r = run([...SEND, wait(5000), tap('undo')], { social: true });
     expect(r.of('send_message')).toHaveLength(1);
     expect(r.turns[2].reply.undo).toBeUndefined();
@@ -271,7 +277,7 @@ describe('One Breath · Social tests (S1–S10)', () => {
     expect(r.last.state.outbox[0].state).toBe('sent');
   });
 
-  it.fails('S4 · "share it" shares the plan only', () => {
+  it('S4 · "share it" shares the plan only', () => {
     const r = run([say("Share tonight's plan with Brandon"), say('share it')], { social: true });
     expect(r.turns[0].reply.outcome).toBe('read_back');
     expect(r.of('share_plan')).toHaveLength(1);
@@ -299,7 +305,7 @@ describe('One Breath · Social tests (S1–S10)', () => {
     expect(r.last.reply.text).not.toMatch(/made it back|home safe|arrived/i);
   });
 
-  it.fails('S8 · connection drops in the outbox window: not sent twice, state is shown', () => {
+  it('S8 · connection drops in the outbox window: not sent twice, state is shown', () => {
     const r = run([...SEND, wait(5000), tap('retry'), wait(5000)], { social: true, networkUp: false });
     expect(r.turns[2].state.outbox[0].state).toBe('unknown');
     expect(r.turns[2].reply.choices).toEqual(expect.arrayContaining(['Retry', 'Not now']));
