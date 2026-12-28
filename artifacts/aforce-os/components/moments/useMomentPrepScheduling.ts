@@ -21,6 +21,7 @@ import {
   syncMomentNotifications,
 } from '@/services/momentNotifications';
 import { primePushPermission } from '@/services/pushNotifications';
+import { captureScope, isScopeCurrent } from '@/services/scopedWriteQueue';
 import {
   hydrateMomentFeedback,
   useMomentFeedback,
@@ -32,6 +33,11 @@ export function useMomentPrepScheduling(): void {
   const flags = useFeatureFlags();
   const { notificationSettings } = useAppStore();
   const { moments, hydrated } = useMomentsStore();
+  // Read in the same render as `moments`, so the two always describe the same
+  // member: the store empties in the tick the scope changes. The effect below
+  // can run later than that, and must not schedule these Moments for whoever
+  // is signed in by then.
+  const scope = captureScope();
   const feedback = useMomentFeedback();
   const learningOn = flags.moments_learning_enabled;
   React.useEffect(() => {
@@ -47,22 +53,25 @@ export function useMomentPrepScheduling(): void {
     if (!hydrated) return;
     let cancelled = false;
     void (async () => {
+      if (!isScopeCurrent(scope)) return;
       if (!enabled) {
-        await syncMomentNotifications([], t as never);
+        await syncMomentNotifications([], t as never, scope);
         return;
       }
       const granted = await primePushPermission();
-      if (cancelled || !granted) return;
+      if (cancelled || !granted || !isScopeCurrent(scope)) return;
       const prefs = await getMomentNotifyPrefs();
-      if (cancelled) return;
+      if (cancelled || !isScopeCurrent(scope)) return;
       const nowIso = new Date().toISOString();
       // DR-012: adjustments apply only with the learning flag AND the user's
       // adaptive preference; zero-adjustment otherwise (hard no-op gate).
       const adjustments =
         learningOn && prefs.adaptive ? deriveLeadAdjustments(feedback, nowIso) : undefined;
       const plan = planMomentNotifications(moments, prefs, nowIso, adjustments);
-      await syncMomentNotifications(plan, t as never);
+      await syncMomentNotifications(plan, t as never, scope);
     })();
     return () => { cancelled = true; };
-  }, [enabled, hydrated, moments, feedback, learningOn, t]);
+    // `scope` is a fresh object every render; its generation is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, hydrated, moments, feedback, learningOn, t, scope.generation]);
 }

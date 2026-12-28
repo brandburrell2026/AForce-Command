@@ -5,6 +5,11 @@
 **Current verdict: BLOCKED** — both profiles inherit a development (test) Clerk
 sign-in key from `production`. See [Transition](#transition).
 
+**Companion check (Beta Sprint 002):** the Clerk pairing guard holds each
+external binary, per platform, to recorded evidence of the server's Clerk
+instance. Both must exit `0`. See
+[CLERK-PAIRING-CHECKLIST.md](CLERK-PAIRING-CHECKLIST.md).
+
 ## Run it
 
 ```bash

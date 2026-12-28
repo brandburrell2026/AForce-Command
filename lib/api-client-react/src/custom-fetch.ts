@@ -55,7 +55,12 @@ export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
 
 /**
  * Thrown by `customFetch` when the auth getter was cleared or replaced while
- * a request was waiting for its token. The request is never sent.
+ * a request was in progress.
+ *
+ * Before the request was sent (it was still waiting for its token): it is
+ * never sent. After it was sent with a token from the getter: its answer is
+ * discarded, whether that is a body, an error status or a network failure,
+ * because it was produced for a session that is no longer the current one.
  *
  * Carries nothing about the request or the session on purpose: no token, no
  * URL, no cause.
@@ -381,6 +386,14 @@ export async function customFetch<T = unknown>(
   // replaced in the meantime, the answer belongs to a session that is no
   // longer the current one, so the request is dropped before it is sent,
   // whether the getter answered or threw.
+  // Set only when this request carries a token the getter supplied. Such a
+  // request belongs to the session that was current when it was sent, and
+  // its answer is delivered to that session or to nobody.
+  //
+  // A request with no token, or with an Authorization header the caller set
+  // explicitly, is not bound to a session here and is delivered as before.
+  let sentUnder: number | null = null;
+
   if (_authTokenGetter && !headers.has("authorization")) {
     const startedUnder = _authRegistration;
     let token: string | null;
@@ -393,17 +406,34 @@ export async function customFetch<T = unknown>(
     if (_authRegistration !== startedUnder) throw new AuthChangedError();
     if (token) {
       headers.set("authorization", `Bearer ${token}`);
+      sentUnder = startedUnder;
     }
   }
 
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  // Checked after every await from here on. `ApiError` and
+  // `ResponseParseError` hold the response and its body, so a stale one is
+  // replaced by `AuthChangedError`, which holds nothing.
+  const sessionChanged = () => sentUnder !== null && _authRegistration !== sentUnder;
+  const settle = async <R>(work: Promise<R>): Promise<R> => {
+    let value: R;
+    try {
+      value = await work;
+    } catch (error) {
+      if (sessionChanged()) throw new AuthChangedError();
+      throw error;
+    }
+    if (sessionChanged()) throw new AuthChangedError();
+    return value;
+  };
+
+  const response = await settle(fetch(input, { ...init, method, headers }));
 
   if (!response.ok) {
-    const errorData = await parseErrorBody(response, method);
+    const errorData = await settle(parseErrorBody(response, method));
     throw new ApiError(response, errorData, requestInfo);
   }
 
-  return (await parseSuccessBody(response, responseType, requestInfo)) as T;
+  return (await settle(parseSuccessBody(response, responseType, requestInfo))) as T;
 }

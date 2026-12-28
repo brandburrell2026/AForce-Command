@@ -12,6 +12,7 @@
  * back to DEFAULT_USER_ID in that case (see ../../api-server/src/middlewares/requireAuth.ts).
  */
 
+import { advanceAuthSessionEpoch } from './authSessionEpoch';
 import { buildClientIdentityHeader, CLIENT_HEADER_NAME } from './clientIdentity';
 
 type TokenGetter = () => Promise<string | null>;
@@ -29,6 +30,8 @@ export function setTokenGetter(getter: TokenGetter | null): void {
   if (getter === tokenGetter) return;
   tokenGetter = getter;
   registration += 1;
+  // Requests already sent read this to tell that their answer is now stale.
+  advanceAuthSessionEpoch();
 }
 
 /**
