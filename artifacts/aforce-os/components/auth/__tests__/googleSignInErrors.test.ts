@@ -42,17 +42,27 @@ describe.each([
   });
 });
 
-describe('the referral claim survives the bridge installing its own getter', () => {
+describe('a referral claim is never replayed under another account', () => {
+  // If the registered getter changes while the claim waits for its token, the
+  // claim is cancelled before it is sent. That change can be a sign-out or a
+  // different member signing in, and nothing here can tell which, so the claim
+  // is not sent again. A best-effort referral is allowed to be lost.
   const CODE = code('components/auth/SignUpScreenV2.tsx');
   const CLAIM = CODE.slice(CODE.indexOf('const tryClaimReferral'), CODE.indexOf('const handleGoogle'));
 
-  it('a claim cancelled before it was sent is sent once more, and only for that reason', () => {
-    expect(CLAIM.match(/await claimReferral\(\{ code: normalized \}\)/g)?.length).toBe(2);
-    expect(CLAIM).toMatch(/name !== 'AuthChangedError'\) throw err;\s*await claimReferral/);
+  it('the claim is sent at most once per attempt', () => {
+    expect(CLAIM.match(/claimReferral\(/g)?.length).toBe(1);
     expect(CLAIM.match(/setAuthTokenGetter\(/g)?.length).toBe(1);
+    expect(CLAIM).not.toMatch(/\b(for|while|do)\b\s*[({]/);
+    expect(CLAIM).not.toMatch(/retry|again/i);
   });
 
-  it('and still never blocks entering the app', () => {
-    expect(CLAIM).toMatch(/\} catch \{\s*\}\s*\}, \[referralCode, getToken\]\);/);
+  it('a cancelled claim is not singled out for another try', () => {
+    expect(CODE).not.toContain('AuthChangedError');
+    expect(CLAIM).not.toMatch(/catch\s*\(/);
+  });
+
+  it('every failure, cancellation included, is dropped without blocking entry to the app', () => {
+    expect(CLAIM).toMatch(/await claimReferral\(\{ code: normalized \}\);\s*\} catch \{\s*\}\s*\}, \[referralCode, getToken\]\);/);
   });
 });

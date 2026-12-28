@@ -73,16 +73,7 @@ export function SignUpScreenV2() {
     if (normalized.length < 6) return;
     try {
       setAuthTokenGetter(() => getToken());
-      try {
-        await claimReferral({ code: normalized });
-      } catch (err) {
-        // The bridge installing its own getter while this one was still
-        // fetching the token cancels the request before it is sent. Nothing
-        // went out, and the bridge's getter is for this same new session, so
-        // send it once more under that registration.
-        if ((err as { name?: unknown } | null)?.name !== 'AuthChangedError') throw err;
-        await claimReferral({ code: normalized });
-      }
+      await claimReferral({ code: normalized });
     } catch {
       // Intentional: unknown/duplicate/self codes are non-blocking.
     }
