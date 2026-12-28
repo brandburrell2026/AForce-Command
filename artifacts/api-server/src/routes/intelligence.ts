@@ -4,7 +4,7 @@ import { pool } from "@workspace/db";
 import { createHash, randomUUID } from "node:crypto";
 import { requireFounder } from "../middlewares/requireFounder";
 import { defaults, reconcile, check, clock, allowed, settings, score, stages, transition, metrics, parseSales, validDate, type Line } from "../lib/presale";
-import { decode, promptFor, research, shopify, shopReady, channels } from "../lib/intelligenceProviders";
+import { reservationSnapshot, decode, promptFor, research, shopify, shopReady, channels } from "../lib/intelligenceProviders";
 
 const env=process.env;
 const router:IRouter=Router();
@@ -177,6 +177,17 @@ async function change(db:Tx,b:any,actor:string,sync?:{cfg:typeof defaults,lines:
   }
   await put(db,"audit",randomUUID(),{actor,action:b.op,id,stage:b.stage?str(b.stage,60):undefined});
 }
+
+router.get(path+"/reservations",requireFounder,async(req,res)=>{
+  res.set("Cache-Control","private, no-store");
+  if(!env.CLERK_SECRET_KEY || !getAuth(req).userId || req.get("X-Command-Intent")!=="founder" ||
+    req.get("sec-fetch-site")==="cross-site"){res.sendStatus(403);return}
+  try{
+    res.json(await reservationSnapshot());
+  }catch{
+    res.status(503).json({error:"Shopify Forms unavailable. Check the store, permissions and form access."});
+  }
+});
 
 router.all(path,requireFounder,async(req,res)=>{
   res.set("Cache-Control","private, no-store");

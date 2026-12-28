@@ -45,3 +45,11 @@ Check founders and denied roles, mobile and desktop, real staging Grok citations
 ## Remaining extensions
 
 The dashboard is founder-only. Delegated roles, true streaming chat, automatic cross-CRM matching, multi-touch UTM attribution, conversion rate without a sessions feed, guaranteed discovery volume, outbound email, Metricool, sponsorship CRM, retail feeds, voice and AForce OS coaching are not enabled. Use separate permission-checked adapters for future integrations. The first release uses source-linked research history, manual qualification and owner/follow-up fields instead of autonomous CRM tasks.
+
+## First Release reservations on Overview and Presale
+
+This panel polls Shopify Forms 1336100 every 30 seconds while visible, independently of paid order sync. It uses the existing server-only SHOPIFY_ADMIN_TOKEN, SHOPIFY_STORE_DOMAIN (paqmdv-5u.myshopify.com) and SHOPIFY_API_VERSION. Confirm read_metaobjects and read_metaobject_definitions access for the installed app and verify the form definition is visible. Never put tokens in client variables. Before release verify FOUNDER_EMAILS and Clerk super_admin roles for both founders. No schema or webhook change.
+
+Check the Shopify submissions table against the panel. One row means one request, not one unique buyer. $70 per box, 2,075 planned units and 1,868 target boxes. Distinct IDs count separately. The original internal $140 submission is always excluded. Set RESERVATION_TEST_IDS for additional test IDs and RESERVATION_EXCLUDED_IDS for cancellations or duplicates, comma separated numeric IDs or full Shopify GIDs. Apply configuration changes to the API before reconciling. Contact-form tests and Shopify orders are never imported. Manual cancellations and paid conversions are not linked automatically. Never add this gross request value to sales.
+
+Verify unauthorized callers cannot read the endpoint. With only the verified test record present expect one excluded test, zero boxes and $0. Confirm the updated time, no customer fields in the response, unavailable state on loss of access and no requests from a hidden tab. Check real field encoding against the 19 price-prefixed labels before relying on totals. Unknown labels are reported separately. Run the existing intelligence.test.ts suite with tsx.
