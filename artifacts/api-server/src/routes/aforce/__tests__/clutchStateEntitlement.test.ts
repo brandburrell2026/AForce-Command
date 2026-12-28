@@ -31,7 +31,8 @@ const updateUserStateMock = vi.fn(async (userId: string, patch: Record<string, u
 }));
 vi.mock("../../../lib/aforceState", () => ({
   DEFAULT_USER_ID: "default",
-  getUserState: vi.fn(async (userId: string) => ({ userId })),
+  // Sprint 004: `/confirm` reads the stored flag here before it revalidates.
+  getUserState: vi.fn(async (userId: string) => ({ userId, ...row })),
   updateUserState: (userId: string, patch: Record<string, unknown>) =>
     updateUserStateMock(userId, patch),
 }));
@@ -252,8 +253,10 @@ describe("POST /aforce/confirm — Clutch comes from the server row only", () =>
     }
   });
 
-  it("still applies it when the server row says Clutch is on", async () => {
+  it("still applies it when the server row says Clutch is on and the plan still grants it", async () => {
     row.clutchActive = true;
+    // Sprint 004: the stored flag alone no longer earns the boost.
+    resolveEntitlementMock.mockResolvedValue(plan("clutch_pro"));
     const app = await boot();
     try {
       const r = await app.post("/confirm", { followed: false });

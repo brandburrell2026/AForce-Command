@@ -2,6 +2,7 @@ import { type Request } from "express";
 import { db, aforceAchievements } from "@workspace/db";
 import { DEFAULT_USER_ID } from "../../lib/aforceState";
 import { publish } from "../../lib/aforceHub";
+import { presentUserState } from "../../lib/clutchRevalidation";
 
 // Resolve the userId set by requireAuth, with a defensive fallback so a
 // misconfigured deployment never crashes the route.
@@ -9,8 +10,14 @@ export function resolveUserId(req: Request): string {
   return req.userId ?? DEFAULT_USER_ID;
 }
 
+// Every state push goes through the Clutch revalidation (Sprint 004), so a
+// socket can never be handed a Clutch flag the member's plan no longer
+// backs. A row the route already checked is not looked up twice, and
+// `presentUserState` never throws.
 export function broadcastState(userId: string, row: unknown) {
-  publish(userId, { type: "state", userState: row });
+  void presentUserState(userId, row).then((userState) => {
+    publish(userId, { type: "state", userState });
+  });
 }
 
 const ACH_CODES = [
