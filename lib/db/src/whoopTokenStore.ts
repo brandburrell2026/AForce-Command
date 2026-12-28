@@ -310,6 +310,11 @@ export function createDrizzleWhoopTokenStoreForUser(
             target: aforceWhoopTokens.userId,
             set: {
               accessToken: t.accessToken,
+              // A keyless write (never production) must not leave an older
+              // ciphertext beside the new plaintext: a later keyed read would
+              // prefer it and return a stale token (SS-03).
+              accessTokenEnc: null,
+              refreshTokenEnc: null,
               refreshToken: t.refreshToken,
               expiresAt: new Date(t.expiresAt),
               scope: t.scope ?? null,

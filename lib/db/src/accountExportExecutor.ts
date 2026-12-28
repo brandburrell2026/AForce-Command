@@ -10,6 +10,10 @@
  *   - any column the entry lists in `omit`;
  *   - any column whose name matches `SECRET_COLUMN`, listed or not;
  *   - any other member's id, replaced with the words "another member".
+ * The same three rules are applied inside JSON columns, at any depth.
+ *
+ * A row matched only by the account email is left out when another account
+ * holds the same email, and the file says so: it may be the other account's.
  *
  * A table the registry leaves out is named in `leftOut` with its reason. A
  * table that is not present in this database is named in `notInDatabase`.
@@ -19,6 +23,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
+import { readExclusiveAccountEmail } from "./accountDeletionExecutor";
 import { MEMBER_ID_COLUMN } from "./accountDeletionRegistry";
 import {
   ACCOUNT_EXPORT_REGISTRY,
@@ -88,13 +93,50 @@ function condition(key: ExportKey, userId: string, email: string | null): SQL | 
   return sql`${column} = ${userId}`;
 }
 
+/** What the file says when email-matched rows were left out. Member-facing. */
+export const SHARED_EMAIL_LEFT_OUT = {
+  label: "Records matched by your email address",
+  reason:
+    "Another account uses the same email address, so these could not be matched to you alone. " +
+    "They are not included.",
+} as const;
+
+/** The shape of a sign-in account id. */
+const ACCOUNT_ID_VALUE = /^user_[0-9A-Za-z]{16,}$/;
+
+/** `accessToken` and `access_token` are the same name. */
+const snake = (key: string): string => key.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+
+/**
+ * A value as the member receives it. JSON columns are open-ended, so the
+ * column rules are applied to every key and value inside them too: a key
+ * that names a secret is dropped, and another account's id is unnamed
+ * whether it sits under a member-id key or anywhere else as a whole value.
+ */
+function cleanValue(value: unknown, key: string, userId: string, depth = 0): unknown {
+  if (typeof value === "string") {
+    const isOther = value !== userId && (MEMBER_ID_COLUMN.test(key) || ACCOUNT_ID_VALUE.test(value));
+    return isOther ? OTHER_MEMBER : value;
+  }
+  if (value === null || typeof value !== "object" || depth > 32) return value;
+  if (Array.isArray(value)) return value.map((item) => cleanValue(item, key, userId, depth + 1));
+  // Dates, byte arrays and the like are values, not containers.
+  if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) return value;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    const name = snake(k);
+    if (SECRET_COLUMN.test(name)) continue;
+    out[k] = cleanValue(v, name, userId, depth + 1);
+  }
+  return out;
+}
+
 /** The row as the member receives it: secrets gone, other members unnamed. */
 function clean(row: Record<string, unknown>, omit: ReadonlySet<string>, userId: string): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [column, value] of Object.entries(row)) {
     if (omit.has(column) || SECRET_COLUMN.test(column)) continue;
-    out[column] =
-      MEMBER_ID_COLUMN.test(column) && typeof value === "string" && value !== userId ? OTHER_MEMBER : value;
+    out[column] = cleanValue(value, column, userId);
   }
   return out;
 }
@@ -121,17 +163,15 @@ export async function buildAccountExport(
 
   const entries = Object.entries(registry);
   let email: string | null = null;
+  let emailShared = false;
   const needsEmail = entries.some(([, e]) => isExported(e) && e.keys.some((k) => k.match === "email"));
   if (needsEmail && present.has(ACCOUNT_TABLE)) {
-    const found = (await dbx.execute(
-      sql`select email from ${sql.identifier(ACCOUNT_TABLE)} where id = ${userId}`,
-    )) as Rows;
-    const value = found.rows?.[0]?.["email"];
-    email = typeof value === "string" && value.trim() !== "" ? value : null;
+    ({ email, shared: emailShared } = await readExclusiveAccountEmail(dbx, userId));
   }
 
   const contents: Array<AccountExportDocument["contents"][number]> = [];
   const leftOut: Array<AccountExportDocument["leftOut"][number]> = [];
+  if (emailShared) leftOut.push({ ...SHARED_EMAIL_LEFT_OUT });
   const notInDatabase: string[] = [];
   const data: Record<string, Array<Record<string, unknown>>> = {};
 

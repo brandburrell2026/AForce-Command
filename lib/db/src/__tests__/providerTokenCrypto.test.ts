@@ -190,6 +190,18 @@ describe.each(PROVIDERS)("$name token store", ({ table, make, backfill }) => {
     expect(await store.read()).toEqual(TOKENS);
   });
 
+  // Sprint 003: before this, the keyless write left the older ciphertext in
+  // place and the keyed read below returned the OLD tokens.
+  it("a keyless write over an encrypted row leaves no stale ciphertext behind", async () => {
+    await make(db, "u1", { encryptionKey: KEY }).write(TOKENS);
+    const newer: ProviderTokenBundle = { ...TOKENS, accessToken: "ACCESS-newer", refreshToken: "REFRESH-newer" };
+    await make(db, "u1").write(newer);
+    const row = await raw(table, "u1");
+    expect(row?.access_token_enc).toBeNull();
+    expect(row?.refresh_token_enc).toBeNull();
+    expect(await make(db, "u1", { encryptionKey: KEY }).read()).toEqual(newer);
+  });
+
   it("members stay isolated", async () => {
     await make(db, "u1", { encryptionKey: KEY }).write(TOKENS);
     expect(await make(db, "u2", { encryptionKey: KEY }).read()).toBeNull();
