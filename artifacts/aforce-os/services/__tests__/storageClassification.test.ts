@@ -140,7 +140,7 @@ const DEVICE_GLOBAL_ALLOWLIST: ReadonlyArray<{
   {
     file: 'services/userScope.ts',
     keys: [],
-    why: 'The scope authority: the legacy migration it owns until cutover, and the device-level marker naming which member the bare keys belong to.',
+    why: 'The scope authority, and the legacy migration it still owns until cutover.',
   },
   {
     file: 'services/userScopeCleanup.ts',

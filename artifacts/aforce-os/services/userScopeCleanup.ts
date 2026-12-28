@@ -143,16 +143,16 @@ export async function runUserScopeCleanup(
 /**
  * Beta Sprint 001 — the pipeline while the isolation flag is OFF.
  *
- * With the flag off a transition now reaches phase 2 when the legacy-namespace
- * owner binding changes hands (`userScope.resolveLegacyNamespace`). This path
+ * With the flag off a transition reaches phase 2 only when a signed-in member
+ * LEAVES (`userScope.resolveScope`, "a departure is a boundary"). This path
  * must destroy nothing stored: no WHOOP wipe, no calendar purge. The one thing
- * it does is stop a DEPARTING member's reminders from firing — with their
+ * it does is stop the departing member's reminders from firing — with their
  * Moment content — in the next person's session. Schedules are derived from
- * the saved Moments and are rebuilt when that member signs back in.
+ * the saved Moments and are rebuilt by the Moments sync.
  *
- * A cold start (nobody → the member) departs nobody, so it cancels nothing.
+ * A cold start or a first sign-in departs nobody, so it cancels nothing.
  */
-export async function runLegacyOwnerCleanup(
+export async function runMemberDepartureCleanup(
   prev: ScopeState,
   next: ScopeState,
 ): Promise<CleanupAction[]> {
@@ -174,7 +174,7 @@ export function wireUserScopeCleanup(): void {
   registerScopeCleanup((prev, next) =>
     isScopeIsolationEnabled()
       ? runUserScopeCleanup(prev, next)
-      : runLegacyOwnerCleanup(prev, next),
+      : runMemberDepartureCleanup(prev, next),
   );
 }
 

@@ -82,22 +82,20 @@
  * listener notification ever fires. The legacy migration is untouched here —
  * it is deleted in the cutover, not in this PR. No data moves in PR A.
  *
- * ── BETA SPRINT 001 — THE LEGACY NAMESPACE HAS ONE OWNER ───────────────────
+ * ── BETA SPRINT 001 — A DEPARTURE IS A BOUNDARY EVEN WITH THE FLAG OFF ─────
  *
- * The paragraph above held only for a handset that one member ever uses. With
- * the flag off, A → sign out → B handed B every record A had saved on the
- * device, and nothing told any store that the person had changed.
+ * One narrowing of the paragraph above. KEYS are still byte-identical with the
+ * flag off: every state resolves to `legacy-global`, nothing is attributed to
+ * anyone, and no owner of the bare keys is recorded or inferred. But when a
+ * signed-in member LEAVES (signs out, or is replaced by another member) the
+ * generation now bumps and listeners fire, flag or no flag, so that work the
+ * departing member started — a read in flight, a queued write, a hydrate, a
+ * confirm — cannot complete inside the next person's session.
  *
- * So the pre-isolation namespace is now BOUND to one member: the first member
- * to authenticate on the handset once the binding has been read. That member
- * keeps the bare keys, byte for byte — nothing is copied, renamed or deleted.
- * Any OTHER member gets their own `${base}:${userId}` keys (the same shape the
- * isolation cutover uses), and a signed-out handset that already has an owner
- * reads empty and drops writes, exactly as it does with the flag on.
- *
- * This is NOT the isolation cutover and does not enable it. It moves no data
- * and it attributes nothing that is not already being served: the owner is the
- * person who was already reading those keys. See `resolveLegacyNamespace`.
+ * This does NOT isolate storage. With the flag off the next member's stores
+ * re-hydrate from the same bare keys. That is the open blocker (RA-N2), and it
+ * is deliberately not solved here by guessing who the bare keys belong to.
+ * A first sign-in is not a departure and changes nothing, exactly as before.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -108,13 +106,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * bytes cannot be reliably attributed to the next person who signs in.
  */
 export const LEGACY_DATA_QUARANTINED_KEY = 'aforce.namespaceMigration.quarantined';
-
-/**
- * Which member the pre-isolation (bare-key) namespace on this handset belongs
- * to while the isolation flag is off. Device-global on purpose: it is a fact
- * about the handset, read before anyone is known. Written once, never moved.
- */
-export const LEGACY_NAMESPACE_OWNER_KEY = 'aforce.identity.legacyNamespaceOwner';
 
 /**
  * Legacy GLOBAL AsyncStorage keys from the pre-isolation namespace — the
@@ -276,33 +267,14 @@ const cleanups = new Set<ScopeCleanup>();
 let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
 let watchdogMs = SCOPE_WATCHDOG_MS;
 let resolvedWaiters: Array<() => void> = [];
-
 /**
- * Who owns the legacy namespace, as far as this launch knows.
- *
- *   idle     never asked. Only reachable before `beginScopeResolution()`, i.e.
- *            never in the running app. Behaves as "nobody owns it".
- *   loading  the marker is being read. Durable work WAITS (`pending`).
- *   loaded   `owner` is a member id, `null` (nobody yet), or OWNER_UNKNOWN.
+ * The member this process is currently acting for, as last AFFIRMED by the
+ * authentication authority. Survives an UNVERIFIABLE hop (which says nothing
+ * about who is there) and is cleared only by an affirmative sign-out. It is
+ * in-memory only: it records who was here THIS launch, never who owns what
+ * is on disk.
  */
-type LegacyBinding =
-  | { readonly phase: 'idle' }
-  | { readonly phase: 'loading' }
-  | { readonly phase: 'loaded'; readonly owner: string | null };
-
-/**
- * The marker could not be read. Nobody may be given the legacy namespace on a
- * guess, so for this launch every member is treated as "not the owner". It is
- * never persisted; the next launch reads the marker again.
- */
-const OWNER_UNKNOWN = '\u0000unknown-owner';
-/** Namespace ids that cannot collide with a member id. */
-const LEGACY_NAMESPACE_ID = '\u0000legacy-owner';
-const BINDING_PENDING_ID = '\u0000binding-pending';
-
-let binding: LegacyBinding = { phase: 'idle' };
-let bindingLoad = 0;
-let bindingSettled: Promise<void> = Promise.resolve();
+let affirmedMember: string | null = null;
 
 // ─── Reads ────────────────────────────────────────────────────────────
 
@@ -320,42 +292,10 @@ export function resolveNamespace(): Namespace {
   // The isolation flag still gates the whole mechanism in PR A: with it off
   // every key is the pre-isolation global key, byte-identical to before.
   // The flag and this branch are both deleted at cutover.
-  if (!isolationEnabled) return resolveLegacyNamespace();
+  if (!isolationEnabled) return { kind: 'legacy-global' };
   switch (state.status) {
     case 'AUTHENTICATED':
       return { kind: 'member', suffix: state.userId };
-    case 'ANONYMOUS':
-      return { kind: 'none' };
-    case 'UNRESOLVED':
-      return { kind: 'pending' };
-    case 'UNVERIFIABLE':
-      return { kind: 'unavailable', reason: state.reason };
-  }
-}
-
-/**
- * The flag-off decision. The bare keys are served to exactly one member.
- *
- *   nobody owns them yet → `legacy-global` for every state, as before. This is
- *                          a first run: the person onboarding before sign-up
- *                          is the person about to become the owner.
- *   the owner, signed in → `legacy-global`. Byte-identical for them.
- *   another member       → their own `member` namespace. They never read the
- *                          owner's bytes and never write over them.
- *   signed out           → `none`. A's records are not shown on the sign-in
- *                          surface and B's pre-sign-in writes cannot land in
- *                          A's keys.
- *   not known yet        → `pending` / `unavailable`, as with the flag on.
- */
-function resolveLegacyNamespace(): Namespace {
-  if (binding.phase === 'idle') return { kind: 'legacy-global' };
-  if (binding.phase === 'loading') return { kind: 'pending' };
-  if (binding.owner === null) return { kind: 'legacy-global' };
-  switch (state.status) {
-    case 'AUTHENTICATED':
-      return state.userId === binding.owner
-        ? { kind: 'legacy-global' }
-        : { kind: 'member', suffix: state.userId };
     case 'ANONYMOUS':
       return { kind: 'none' };
     case 'UNRESOLVED':
@@ -416,22 +356,6 @@ export function scopeResolved(): Promise<void> {
   });
 }
 
-/**
- * Resolves when a `pending` namespace can be asked again: the legacy-owner
- * marker has been read AND identity is no longer UNRESOLVED. Bounded — the
- * marker is one storage read and identity is bounded by the watchdog. Order
- * matters: the marker decides whether an UNRESOLVED identity defers at all.
- */
-export async function namespaceSettled(): Promise<void> {
-  await bindingSettled;
-  await scopeResolved();
-}
-
-/** Resolves when the legacy-owner marker read (if any) has settled. */
-export function legacyBindingSettled(): Promise<void> {
-  return bindingSettled;
-}
-
 // ─── Subscriptions ────────────────────────────────────────────────────
 
 /**
@@ -468,70 +392,8 @@ export function registerScopeCleanup(cleanup: ScopeCleanup): () => void {
  * not churn stores that could not have hydrated anything anyway.
  */
 function effectiveNamespaceId(s: ScopeState): string | null {
-  if (isolationEnabled) return s.status === 'AUTHENTICATED' ? s.userId : null;
-  // Flag off. Until an owner exists every state shares the bare keys, so
-  // nothing changes hands and nothing churns — exactly as before.
-  if (binding.phase === 'idle') return null;
-  if (binding.phase === 'loading') return BINDING_PENDING_ID;
-  if (binding.owner === null) return null;
-  if (s.status !== 'AUTHENTICATED') return null;
-  return s.userId === binding.owner ? LEGACY_NAMESPACE_ID : s.userId;
-}
-
-/**
- * Bump the generation and drop every store's RAM if the effective namespace
- * is no longer `prevNs`. Synchronous, like phase 1 of a transition.
- */
-function publishNamespaceChange(prevNs: string | null): boolean {
-  if (prevNs === effectiveNamespaceId(state)) return false;
-  generation += 1;
-  for (const l of [...listeners]) l();
-  return true;
-}
-
-/**
- * Give the unowned legacy namespace to `userId`. Only ever called for a
- * member the authentication authority has just affirmed, only with the flag
- * off, and only when the marker was read and nobody owns it.
- *
- * The marker is persisted best-effort. If the write is lost the next launch
- * finds no owner and the first member to authenticate claims it — which is
- * this same member unless a different person signs in first.
- */
-function claimLegacyNamespace(next: ScopeState): boolean {
-  if (isolationEnabled) return false;
-  if (binding.phase !== 'loaded' || binding.owner !== null) return false;
-  if (next.status !== 'AUTHENTICATED') return false;
-  binding = { phase: 'loaded', owner: next.userId };
-  void AsyncStorage.setItem(LEGACY_NAMESPACE_OWNER_KEY, next.userId).catch(() => {});
-  return true;
-}
-
-/**
- * Read the legacy-owner marker. Idempotent; started with the watchdog, before
- * the app shell can mount. Until it settles, flag-off durable work is
- * `pending` rather than served from keys that may belong to someone else.
- */
-function beginLegacyBindingLoad(): void {
-  if (binding.phase !== 'idle') return;
-  const prevNs = effectiveNamespaceId(state);
-  binding = { phase: 'loading' };
-  const load = (bindingLoad += 1);
-  publishNamespaceChange(prevNs);
-  bindingSettled = AsyncStorage.getItem(LEGACY_NAMESPACE_OWNER_KEY)
-    .then(
-      (raw) => (typeof raw === 'string' && raw.length > 0 ? raw : null),
-      // Unreadable is not "nobody": fail closed for this launch.
-      () => OWNER_UNKNOWN,
-    )
-    .then((owner) => {
-      if (load !== bindingLoad) return; // superseded (test reset)
-      const before = effectiveNamespaceId(state);
-      binding = { phase: 'loaded', owner };
-      // Identity may have been answered while the marker was being read.
-      claimLegacyNamespace(state);
-      publishNamespaceChange(before);
-    });
+  if (!isolationEnabled) return null;
+  return s.status === 'AUTHENTICATED' ? s.userId : null;
 }
 
 function releaseResolvedWaiters(): void {
@@ -553,7 +415,6 @@ function clearWatchdog(): void {
  * Clerk that never answers still produces a DEFINITE outcome.
  */
 export function beginScopeResolution(): void {
-  beginLegacyBindingLoad();
   if (state.status !== 'UNRESOLVED' || watchdogTimer !== null) return;
   watchdogTimer = setTimeout(() => {
     watchdogTimer = null;
@@ -616,18 +477,19 @@ export function resolveScope(next: ScopeState): void {
   if (sameState(prev, next)) return;
 
   const prevNs = effectiveNamespaceId(prev);
-  // A first claim is not a change of hands: the bare keys this member was
-  // already using stay theirs, so no store is reset and no queued write of
-  // theirs is voided.
-  const claimed = claimLegacyNamespace(next);
   const nextNs = effectiveNamespaceId(next);
-  const namespaceChanged = !claimed && prevNs !== nextNs;
+  const namespaceChanged = prevNs !== nextNs;
+  // Who, if anyone, this answer shows to have LEFT. Tracked regardless of the
+  // flag; it only widens the boundary below while the flag is off (with it on,
+  // a departure is always a namespace change already).
+  const departed = noteAffirmedMember(next);
+  const boundary = namespaceChanged || departed !== null;
 
   // ── PHASE 1 — SYNCHRONOUS. No await may appear in this block. ──────
-  if (namespaceChanged) generation += 1;
+  if (boundary) generation += 1;
   state = next;
   if (next.status !== 'UNRESOLVED') clearWatchdog();
-  if (namespaceChanged) {
+  if (boundary) {
     // Every store drops its cache in the SAME TICK the scope changes.
     for (const l of [...listeners]) l();
   }
@@ -640,9 +502,7 @@ export function resolveScope(next: ScopeState): void {
   // ever armed for a real member, and only while isolation is enabled.
   if (namespaceChanged) {
     migration =
-      !isolationEnabled || nextNs === null
-        ? Promise.resolve()
-        : migrateLegacyGlobals(nextNs);
+      nextNs === null ? Promise.resolve() : migrateLegacyGlobals(nextNs);
   }
 
   // ── PHASE 2 — asynchronous. Nothing on the read/write path awaits it. ──
@@ -650,9 +510,34 @@ export function resolveScope(next: ScopeState): void {
   // body synchronously up to the first await, so invoking the pipeline here
   // directly would let a cleanup execute INSIDE phase 1's synchronous window.
   // Phase 2 must not be able to observe or act on a half-applied transition.
-  if (namespaceChanged) {
-    cleanupSettled = Promise.resolve().then(() => runCleanups(prev, next));
+  if (boundary) {
+    // After an UNVERIFIABLE hop `prev` no longer names the member who left,
+    // so a flag-off departure hands the cleanups the member that did.
+    const outgoing: ScopeState =
+      !namespaceChanged && departed !== null
+        ? { status: 'AUTHENTICATED', userId: departed }
+        : prev;
+    cleanupSettled = Promise.resolve().then(() => runCleanups(outgoing, next));
   }
+}
+
+/**
+ * Fold an answer into `affirmedMember` and return the member it shows to have
+ * left, or null. Only AFFIRMATIVE answers count: UNRESOLVED and UNVERIFIABLE
+ * are not evidence that anyone left, and a first sign-in departs nobody.
+ */
+function noteAffirmedMember(next: ScopeState): string | null {
+  if (next.status === 'AUTHENTICATED') {
+    const left = affirmedMember !== null && affirmedMember !== next.userId ? affirmedMember : null;
+    affirmedMember = next.userId;
+    return left;
+  }
+  if (next.status === 'ANONYMOUS') {
+    const left = affirmedMember;
+    affirmedMember = null;
+    return left;
+  }
+  return null;
 }
 
 function sameState(a: ScopeState, b: ScopeState): boolean {
@@ -690,10 +575,7 @@ export function setScopeIsolationEnabled(enabled: boolean): void {
   if (prevNs !== nextNs) {
     generation += 1;
     for (const l of [...listeners]) l();
-    migration =
-      !isolationEnabled || nextNs === null
-        ? Promise.resolve()
-        : migrateLegacyGlobals(nextNs);
+    migration = nextNs === null ? Promise.resolve() : migrateLegacyGlobals(nextNs);
   }
 }
 
@@ -731,9 +613,7 @@ export function __resetUserScopeForTests(): void {
   cleanupSettled = Promise.resolve();
   watchdogMs = SCOPE_WATCHDOG_MS;
   resolvedWaiters = [];
-  binding = { phase: 'idle' };
-  bindingLoad += 1;
-  bindingSettled = Promise.resolve();
+  affirmedMember = null;
   listeners.clear();
   stateListeners.clear();
   cleanups.clear();
