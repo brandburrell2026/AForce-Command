@@ -836,8 +836,10 @@ export function subscribeToStateUpdates(
       : `${wsBase}/ws?user=default`;
     try {
       ws = new WebSocket(url);
-    } catch (err) {
-      console.warn('[AForce] ws construct failed', err);
+    } catch {
+      // The exception is not logged: a constructor error can quote the URL,
+      // and the URL carries the session token.
+      console.warn('[AForce] ws construct failed');
       schedule();
       return;
     }
