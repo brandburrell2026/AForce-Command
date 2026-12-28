@@ -1,12 +1,14 @@
 # External beta Clerk pairing checklist
 
-**Scope:** the four binaries an external release can produce — `beta-external`
-and `beta-external-apk`, each on iOS and Android — from
-`artifacts/aforce-os/eas.json`. **Added:** Beta Sprint 002.
+The guard evaluates four profile and platform combinations in
+`artifacts/aforce-os/eas.json`. It checks both iOS and Android overrides
+for `beta-external` and `beta-external-apk` to catch inherited settings.
+The APK is an Android artifact. These checks do not establish which
+artifacts have been built or installed.
 **Current verdict: BLOCKED** on all four. Each inherits a development (test)
-sign-in key from `production`, and no server evidence exists.
+sign-in key from `production`, and no approved server evidence was supplied.
 
-The rule being enforced is the only real one
+The pairing rule comes from
 (`governance/CLERK-PAIRING-STATE.md`): **the client's Clerk instance must be the
 server's Clerk instance**, and for an external release both must be a
 production instance.
@@ -21,7 +23,7 @@ node scripts/release/clerk-pairing-guard.mjs
 node --test scripts/release/clerk-pairing-guard.test.mjs
 ```
 
-Both are offline: Node only, no install, no network, nothing written. Add
+Both commands run offline. The tests use temporary local fixtures. For the guard, add
 `--json` for a machine-readable report. Exit `0` = paired, `1` = blocked,
 `2` = the check could not run. **Anything other than `0` means do not build
 and do not distribute.** There is no override flag and no policy flag.
