@@ -176,7 +176,13 @@ export async function readReservations(){
       body:JSON.stringify({query:formsQuery,variables:{type:formType,after}})
     });
     check(res.ok,"Reservation query unavailable");
-    const result=await res.json();
+    const result=await res.json() as {
+      errors?:unknown[];
+      data?:{
+        metaobjectDefinitionByType?:{id:string};
+        metaobjects?:{nodes:ReservationNode[];pageInfo:{hasNextPage:boolean;endCursor:string|null}};
+      };
+    };
     const connection=result.data?.metaobjects;
     check(!result.errors?.length && result.data?.metaobjectDefinitionByType?.id &&
       Array.isArray(connection?.nodes) && typeof connection.pageInfo?.hasNextPage==="boolean","Incomplete reservation data");
