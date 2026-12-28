@@ -140,9 +140,18 @@ export interface WhoopTokenManagerOptions {
 }
 
 export interface WhoopTokenManager {
-  /** Returns the current valid access token, refreshing if needed. Null when no tokens stored. */
+  /**
+   * Returns the current valid access token, refreshing if needed. Null when no
+   * tokens are stored, when the refresh fails, or when the stored session was
+   * signed out / replaced while this call was in flight (the caller belongs to
+   * the superseded session and must not receive a token for it).
+   */
   getValidAccessToken(): Promise<string | null>;
-  /** Force a refresh now. Throws on network / OAuth error. */
+  /**
+   * Force a refresh now. Throws on network / OAuth error, and throws
+   * `WhoopStaleRefreshError` (persisting nothing) when signOut() / setTokens()
+   * superseded the session while the refresh was in flight.
+   */
   refresh(): Promise<WhoopTokens>;
   /** Persist a fresh token bundle (e.g. after the initial OAuth code exchange). */
   setTokens(tokens: WhoopTokens): Promise<void>;
@@ -153,16 +162,61 @@ export interface WhoopTokenManager {
 }
 
 /**
+ * Thrown by `refresh()` when the session it started under was signed out or
+ * replaced before the refresh response could be applied. The response is
+ * discarded: it is neither persisted nor returned.
+ */
+export class WhoopStaleRefreshError extends Error {
+  constructor() {
+    super('WHOOP refresh discarded: session was signed out or replaced during refresh');
+    this.name = 'WhoopStaleRefreshError';
+  }
+}
+
+/**
  * Build a token manager. Pure orchestration — all I/O is delegated
  * to the injected store + fetchImpl.
+ *
+ * Stale-refresh guard (Sprint 006): every signOut() / setTokens() starts a new
+ * session generation, synchronously. A refresh remembers the generation it
+ * started under and its response is dropped if the generation moved on. All
+ * store access runs through one in-order queue, and the generation is
+ * re-checked inside the queue immediately before the refreshed tokens are
+ * written, so a sign-out can never be overtaken by a late refresh write.
+ *
+ * Limits — the guard is per manager instance, in memory only:
+ *   - Two managers over the same store, anything writing the store directly,
+ *     or another process are not coordinated with each other.
+ *   - A discarded refresh has still reached WHOOP: the superseded refresh token
+ *     may have been rotated server-side. signOut() only clears local storage;
+ *     it does not revoke the grant at WHOOP.
+ *   - Concurrent refreshes within one session are not single-flighted; each
+ *     posts the same refresh token and the last response to land is persisted.
+ *   - A caller already handed a token keeps it; this manager cannot recall it.
  */
 export function createWhoopTokenManager(opts: WhoopTokenManagerOptions): WhoopTokenManager {
   const fetchImpl = opts.fetchImpl ?? fetch;
   const now = opts.nowMs ?? (() => Date.now());
   const skew = opts.refreshSkewMs ?? 60_000;
 
-  async function refresh(): Promise<WhoopTokens> {
-    const current = await opts.store.read();
+  /** Bumped synchronously by signOut() / setTokens(). */
+  let generation = 0;
+  /** Tail of the store-operation queue; never rejects. */
+  let storeQueue: Promise<unknown> = Promise.resolve();
+
+  /** Run a store operation after every previously queued one has settled. */
+  function withStore<T>(op: () => Promise<T>): Promise<T> {
+    const run = storeQueue.then(op);
+    storeQueue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  async function refreshFor(startedIn: number): Promise<WhoopTokens> {
+    const current = await withStore(() => opts.store.read());
+    if (generation !== startedIn) throw new WhoopStaleRefreshError();
     if (!current?.refreshToken) {
       throw new Error('WHOOP refresh failed: no refresh token stored');
     }
@@ -178,6 +232,7 @@ export function createWhoopTokenManager(opts: WhoopTokenManagerOptions): WhoopTo
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString(),
     });
+    if (generation !== startedIn) throw new WhoopStaleRefreshError();
     if (!res.ok) {
       throw new Error(`WHOOP refresh failed: HTTP ${res.status}`);
     }
@@ -187,31 +242,45 @@ export function createWhoopTokenManager(opts: WhoopTokenManagerOptions): WhoopTo
       refreshToken: json.refresh_token ?? current.refreshToken,
       expiresAt: now() + json.expires_in * 1000,
     };
-    await opts.store.write(next);
+    await withStore(async () => {
+      // Checked inside the queue: a signOut()/setTokens() issued at any point
+      // before this write runs has already bumped the generation.
+      if (generation !== startedIn) throw new WhoopStaleRefreshError();
+      await opts.store.write(next);
+    });
+    // Superseded while the write itself was in flight: the queued clear /
+    // replacement runs after it and wins in storage; do not hand `next` out.
+    if (generation !== startedIn) throw new WhoopStaleRefreshError();
     return next;
   }
 
   return {
     async getValidAccessToken() {
-      const current = await opts.store.read();
+      const startedIn = generation;
+      const current = await withStore(() => opts.store.read());
+      if (generation !== startedIn) return null;
       if (!current) return null;
       if (current.expiresAt - now() > skew) return current.accessToken;
       try {
-        const next = await refresh();
+        const next = await refreshFor(startedIn);
         return next.accessToken;
       } catch {
         return null;
       }
     },
-    refresh,
-    async setTokens(tokens) {
-      await opts.store.write(tokens);
+    refresh() {
+      return refreshFor(generation);
     },
-    async signOut() {
-      await opts.store.clear();
+    setTokens(tokens) {
+      generation += 1;
+      return withStore(() => opts.store.write(tokens));
+    },
+    signOut() {
+      generation += 1;
+      return withStore(() => opts.store.clear());
     },
     peek() {
-      return opts.store.read();
+      return withStore(() => opts.store.read());
     },
   };
 }
