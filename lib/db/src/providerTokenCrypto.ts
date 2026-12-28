@@ -10,11 +10,18 @@
  *     later, founder-run schema change.) Each token refresh rewrites its
  *     row, so a live connection loses its stored plaintext on its next
  *     refresh.
- *   - A keyed read uses the ciphertext. A row written before encryption
- *     was turned on has no ciphertext and is still read from plaintext
- *     until its next write.
- *   - In production a write WITHOUT a key is refused. A missing key is a
- *     visible connection error, never a silent plaintext row.
+ *   - A keyed read uses the ciphertext.
+ *   - Plaintext is closed everywhere except an explicit local run (Beta
+ *     Sprint 004, see `providerTokenPlaintextAllowed`). Anywhere else a
+ *     write WITHOUT a key is refused, and a read never returns a value
+ *     from the plaintext columns: a row with no usable ciphertext is
+ *     "not connected". A missing key is a visible connection error, never
+ *     a silent plaintext row.
+ *   - A row written before encryption was turned on has no ciphertext.
+ *     Only the clearing pass below (`retireProviderTokenPlaintext`) turns
+ *     it into ciphertext. Until that has run against a database, deploying
+ *     this module there disconnects the members who own such rows. See
+ *     docs/release/SPRINT004-PRIVACY.md.
  *
  * What is lost: once a row's plaintext is empty there is nothing to fall
  * back to. A wrong or lost key means that member reconnects the provider.
@@ -52,26 +59,52 @@ export function normalizeTokenEncryptionKey(
   return typeof raw === "string" && raw.trim() !== "" ? raw : null;
 }
 
+/**
+ * The variable a developer sets, to exactly "1", to let a development
+ * server on their own machine store and read tokens without a key.
+ */
+export const PROVIDER_TOKEN_PLAINTEXT_DEV_OPT_IN = "PROVIDER_TOKEN_ALLOW_PLAINTEXT_LOCAL_DEV";
+
+/**
+ * Whether this process may store or read a provider token in plaintext.
+ *
+ * Fail closed: the answer is no unless the process says, explicitly, that
+ * it is a local test or a local development run.
+ *   - `NODE_ENV=test`                           -> yes (the test runner sets it)
+ *   - `NODE_ENV=development` and the opt-in "1" -> yes
+ *   - anything else                             -> no
+ * "Anything else" includes production, an unset or misspelt `NODE_ENV`, and
+ * `development` without the opt-in. Hosted previews run `development` and
+ * are reachable from the internet, so `development` alone is not enough,
+ * and the opt-in does nothing under any other `NODE_ENV`.
+ */
+export function providerTokenPlaintextAllowed(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  const nodeEnv = env["NODE_ENV"];
+  if (nodeEnv === "test") return true;
+  return nodeEnv === "development" && env[PROVIDER_TOKEN_PLAINTEXT_DEV_OPT_IN] === "1";
+}
+
 export class ProviderTokenEncryptionRequiredError extends Error {
   readonly code = "provider_token_encryption_required";
   constructor(readonly table: ProviderTokenTable) {
-    super(
-      `${table}: refusing to store provider tokens without an encryption key in production`,
-    );
+    super(`${table}: refusing to store provider tokens without an encryption key`);
     this.name = "ProviderTokenEncryptionRequiredError";
   }
 }
 
 /**
- * Refuses a keyless token write in production. Call it BEFORE any
- * statement runs, so a refused write never touches an existing row.
+ * Refuses a keyless token write unless plaintext is explicitly allowed
+ * (`providerTokenPlaintextAllowed`). Call it BEFORE any statement runs, so
+ * a refused write never touches an existing row.
  */
 export function assertProviderTokenWriteAllowed(
   table: ProviderTokenTable,
   encryptionKey: string | null,
-  nodeEnv: string | undefined = process.env["NODE_ENV"],
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): void {
-  if (!encryptionKey && nodeEnv === "production") {
+  if (!encryptionKey && !providerTokenPlaintextAllowed(env)) {
     throw new ProviderTokenEncryptionRequiredError(table);
   }
 }
@@ -149,11 +182,13 @@ const present = (value: string | null | undefined): string | null =>
   typeof value === "string" && value !== RETIRED_PLAINTEXT ? value : null;
 
 interface PlainRow extends Record<string, unknown> {
+  /** Always null where plaintext is closed: the column is not selected. */
   access_token: string | null;
   refresh_token: string | null;
   expires_at: Date | string;
   scope: string | null;
   has_enc: boolean;
+  has_plain: boolean;
 }
 
 interface DecryptedRow extends Record<string, unknown> {
@@ -163,8 +198,14 @@ interface DecryptedRow extends Record<string, unknown> {
 
 /**
  * Reads one member's tokens, or `null` when there is no usable token:
- * no row, a row whose ciphertext cannot be decrypted and whose plaintext
- * is already retired, or an encrypted row read with no key configured.
+ * no row, a row whose ciphertext cannot be decrypted, or a row read with
+ * no key configured.
+ *
+ * Where plaintext is closed (`providerTokenPlaintextAllowed` is false) the
+ * plaintext columns are not selected at all, so a token left in them never
+ * reaches this process: both tokens must come from ciphertext or the
+ * provider is "not connected". In an explicit local run the old fallback
+ * to the plaintext columns still applies.
  */
 export async function readProviderTokens(
   db: Db,
@@ -174,13 +215,17 @@ export async function readProviderTokens(
   log?: ProviderTokenLogger,
 ): Promise<ProviderTokenBundle | null> {
   const t = sql.identifier(table);
+  const plaintextAllowed = providerTokenPlaintextAllowed();
+  const plainColumns = plaintextAllowed
+    ? sql`access_token, refresh_token`
+    : sql`null::text as access_token, null::text as refresh_token`;
   const plainRows = await db.execute<PlainRow>(sql`
     select
-      access_token,
-      refresh_token,
+      ${plainColumns},
       expires_at,
       scope,
-      (access_token_enc is not null or refresh_token_enc is not null) as has_enc
+      (access_token_enc is not null or refresh_token_enc is not null) as has_enc,
+      (access_token <> '' or refresh_token <> '') as has_plain
     from ${t}
     where user_id = ${userId}
     limit 1
@@ -207,9 +252,8 @@ export async function readProviderTokens(
       accessDec = decRows.rows[0]?.access_token_dec ?? null;
       refreshDec = decRows.rows[0]?.refresh_token_dec ?? null;
     } catch (err) {
-      // Wrong key or corrupted ciphertext. A row written before this
-      // change still holds its plaintext and keeps working; a row written
-      // since has none, and the member must reconnect.
+      // Wrong key or corrupted ciphertext: the member must reconnect.
+      // (Only an explicit local run falls back to plaintext below.)
       // Name and SQLSTATE only: the message would carry the key.
       log?.warn(
         { ...describeProviderTokenError(err), userId, table },
@@ -222,7 +266,14 @@ export async function readProviderTokens(
   const refreshToken = refreshDec ?? present(row.refresh_token);
   if (accessToken === null || refreshToken === null) {
     log?.warn(
-      { userId, table, hasCiphertext: row.has_enc, keyConfigured: encryptionKey !== null },
+      {
+        userId,
+        table,
+        hasCiphertext: row.has_enc,
+        keyConfigured: encryptionKey !== null,
+        // True when the row still holds a plaintext token that was not read.
+        plaintextRefused: !plaintextAllowed && row.has_plain === true,
+      },
       "providerTokenStore: stored token is not readable; treating the provider as not connected",
     );
     return null;

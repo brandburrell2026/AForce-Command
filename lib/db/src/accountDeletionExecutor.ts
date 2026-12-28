@@ -8,9 +8,17 @@
  *
  * Order matters, and is fixed by `buildAccountDeletionPlan`:
  *   1. indirect keys   (their parent rows must still exist to be matched)
- *   2. email keys      (the account email is read before `aforce_users` goes)
+ *   2. email keys      (counted and held, never deleted; the account email is
+ *                       read before `aforce_users` goes)
  *   3. every other table
  *   4. `aforce_users`  (the account row, last)
+ *
+ * An email is not proof of ownership (Beta Sprint 004). The address on the
+ * account row may be stale, the mailbox may have passed to someone else, or
+ * another account may have held it before. A row that can be tied to this
+ * member only by an email address is therefore never deleted here: it is
+ * counted, left exactly as it was, and reported in `heldForReview` and
+ * `unresolvedTables` for a person to resolve.
  *
  * Retained keys produce no statement. A table that is not present in the
  * database is skipped and reported, never treated as success by silence:
@@ -67,15 +75,14 @@ export function buildAccountDeletionPlan(
 function statementFor(
   step: DeletionStep,
   userId: string,
-  email: string | null,
   derived: readonly string[] | null = null,
 ): SQL | null {
   const table = sql.identifier(step.table);
   const column = sql.identifier(step.column);
   let where: SQL;
   if (step.match === "email") {
-    if (!email) return null;
-    where = sql`lower(${column}) = lower(${email})`;
+    // Never a delete or an update. See `countEmailOnlyRows`.
+    return null;
   } else if (step.match === "derived") {
     // Nothing supplied, or nothing to match: no statement. An empty IN list
     // must never be built, and the member id itself is never the match.
@@ -99,8 +106,9 @@ function statementFor(
 }
 
 /**
- * The account email, for `email`-matched keys, and whether it is this
- * member's alone.
+ * The account email, for counting `email`-keyed rows held for review, and
+ * whether it is this member's alone. An exclusive email is still not proof
+ * of ownership: no caller may delete or export on it.
  *
  * `aforce_users.email` is not unique. It is written once, from the verified
  * sign-in email, and never updated, so a member who later changes their
@@ -108,7 +116,7 @@ function statementFor(
  * can verify and store the same address. An email match would then select
  * the OTHER account's rows. When any other account row holds the same email
  * (compared without case), `shared` is true and `email` is null: the caller
- * must not match by email at all, and must say that it did not.
+ * must not even look rows up by it, and must say that it did not.
  */
 export async function readExclusiveAccountEmail(
   dbx: Pick<NodePgDatabase<Record<string, unknown>>, "execute">,
@@ -125,6 +133,23 @@ export async function readExclusiveAccountEmail(
   return (others.rows?.length ?? 0) > 0 ? { email: null, shared: true } : { email, shared: false };
 }
 
+/**
+ * How many rows of an email-keyed table carry this account's email. A SELECT
+ * only: the rows are evidence for a reviewer, not a deletion target.
+ */
+async function countEmailOnlyRows(
+  dbx: Pick<NodePgDatabase<Record<string, unknown>>, "execute">,
+  step: DeletionStep,
+  email: string,
+): Promise<number> {
+  const found = (await dbx.execute(
+    sql`select count(*)::int as n from ${sql.identifier(step.table)} where lower(${sql.identifier(
+      step.column,
+    )}) = lower(${email})`,
+  )) as Rows;
+  return Number(found.rows?.[0]?.["n"] ?? 0);
+}
+
 export interface AccountDeletionResult {
   /** Rows deleted, per table. Tables with nothing to delete are omitted. */
   readonly purged: Readonly<Record<string, number>>;
@@ -135,11 +160,19 @@ export interface AccountDeletionResult {
   /**
    * Tables whose rows could not be matched to this member alone, so nothing
    * was deleted from them: a caller-supplied value that was not supplied, or
-   * an email match while another account holds the same email (see
-   * `readExclusiveAccountEmail`). Never empty by silence: the table is named
-   * here and the rows wait for a person to resolve them.
+   * rows tied to the account by an email address only. Never empty by
+   * silence: the table is named here and the rows wait for a person to
+   * resolve them.
    */
   readonly unresolvedTables: readonly string[];
+  /**
+   * Rows left in place because only an email address ties them to this
+   * account, per table. Counts only: no address is returned. A table is
+   * absent when it holds no such row. When another account holds the same
+   * address the rows are not counted at all and the table appears in
+   * `unresolvedTables` alone.
+   */
+  readonly heldForReview: Readonly<Record<string, number>>;
   /** False when no account row existed (already deleted, or never created). */
   readonly accountRowDeleted: boolean;
 }
@@ -193,15 +226,25 @@ export async function executeAccountDeletion(
   const anonymised: Record<string, number> = {};
   const skipped = new Set<string>();
   const unresolved = new Set<string>();
+  const held: Record<string, number> = {};
 
   for (const step of plan) {
     if (!present.has(step.table) || (step.via && !present.has(step.via.table))) {
       skipped.add(step.table);
       continue;
     }
-    if (step.match === "email" && emailShared) {
-      // Another account holds the same email: these rows may be theirs.
-      unresolved.add(step.table);
+    if (step.match === "email") {
+      if (emailShared) {
+        // Another account holds the same email: these rows may be theirs.
+        unresolved.add(step.table);
+      } else if (email) {
+        // An email alone proves nothing about whose row this is. Count, hold.
+        const rows = await countEmailOnlyRows(dbx, step, email);
+        if (rows > 0) {
+          held[step.table] = (held[step.table] ?? 0) + rows;
+          unresolved.add(step.table);
+        }
+      }
       continue;
     }
     let derived: readonly string[] | null = null;
@@ -213,7 +256,7 @@ export async function executeAccountDeletion(
       }
       derived = supplied.filter((v) => typeof v === "string" && v !== "");
     }
-    const statement = statementFor(step, userId, email, derived);
+    const statement = statementFor(step, userId, derived);
     if (!statement) continue;
     const result = (await dbx.execute(statement)) as Rows;
     const count = result.rowCount ?? result.affectedRows ?? 0;
@@ -227,6 +270,7 @@ export async function executeAccountDeletion(
     anonymised,
     skippedTables: [...skipped].sort(),
     unresolvedTables: [...unresolved].sort(),
+    heldForReview: held,
     accountRowDeleted: (purged[ACCOUNT_TABLE] ?? 0) > 0,
   };
 }

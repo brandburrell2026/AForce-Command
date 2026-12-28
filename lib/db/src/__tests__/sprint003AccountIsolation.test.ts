@@ -19,7 +19,7 @@ import { drizzle } from "drizzle-orm/pglite";
 
 import { executeAccountDeletion, readExclusiveAccountEmail } from "../accountDeletionExecutor";
 import type { DeletionTableEntry } from "../accountDeletionRegistry";
-import { buildAccountExport, SHARED_EMAIL_LEFT_OUT } from "../accountExportExecutor";
+import { buildAccountExport, EMAIL_ONLY_LEFT_OUT_REASON } from "../accountExportExecutor";
 import { OTHER_MEMBER, type ExportTableEntry } from "../accountExportRegistry";
 
 const A = "user_2aaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -103,21 +103,24 @@ describe("an email held by two accounts selects nobody's rows", () => {
   it("export: rows matched only by the shared email are left out, and the file says so", async () => {
     await seedSharedEmail();
     const doc = await buildAccountExport(handle, A, EXPORT);
-    expect(doc.data["early_access_signups"]).toEqual([]);
+    expect(doc.data["early_access_signups"]).toBeUndefined();
     expect(doc.data["aforce_web_entitlements"]?.map((r) => r["plan"])).toEqual(["A-plan-by-id"]);
     expect(JSON.stringify(doc)).not.toContain("B-waitlist");
     expect(JSON.stringify(doc)).not.toContain("B-plan-by-email");
-    expect(doc.leftOut).toContainEqual(SHARED_EMAIL_LEFT_OUT);
+    expect(doc.leftOut).toContainEqual({ label: "Your early-access signup", reason: EMAIL_ONLY_LEFT_OUT_REASON });
   });
 
-  it("export: with an email of their own the member still gets those rows, and no notice", async () => {
+  // Sprint 004 reversed this case: an email nobody else holds is still not
+  // proof of ownership. See sprint004EmailOwnership.test.ts.
+  it("export: an email of their own selects nothing either, and the same notice is given", async () => {
     await pg.query(`insert into aforce_users (id, email) values ($1, $2), ($3, 'b@example.test')`, [A, SHARED, B]);
     await pg.query(`insert into early_access_signups (email, note) values ($1, 'A-waitlist'), ('b@example.test', 'B-waitlist')`, [
       SHARED.toUpperCase(),
     ]);
     const doc = await buildAccountExport(handle, A, EXPORT);
-    expect(doc.data["early_access_signups"]?.map((r) => r["note"])).toEqual(["A-waitlist"]);
-    expect(doc.leftOut).not.toContainEqual(SHARED_EMAIL_LEFT_OUT);
+    expect(doc.data["early_access_signups"]).toBeUndefined();
+    expect(JSON.stringify(doc)).not.toContain("waitlist");
+    expect(doc.leftOut).toContainEqual({ label: "Your early-access signup", reason: EMAIL_ONLY_LEFT_OUT_REASON });
   });
 
   it("deletion: the shared-email rows are untouched and named; the member's own rows still go", async () => {
@@ -133,13 +136,14 @@ describe("an email held by two accounts selects nobody's rows", () => {
     expect(await count("aforce_web_entitlements")).toBe(2);
   });
 
-  it("deletion: with an email of their own the waitlist row is removed as before", async () => {
+  it("deletion: with an email of their own the waitlist row is held and counted, not removed", async () => {
     await pg.query(`insert into aforce_users (id, email) values ($1, $2), ($3, 'b@example.test')`, [A, SHARED, B]);
     await pg.query(`insert into early_access_signups (email) values ($1), ('b@example.test')`, [SHARED.toUpperCase()]);
     const result = await executeAccountDeletion(handle, A, DELETION);
-    expect(result.unresolvedTables).toEqual([]);
-    expect(result.purged["early_access_signups"]).toBe(1);
-    expect((await pg.query(`select email from early_access_signups`)).rows).toEqual([{ email: "b@example.test" }]);
+    expect(result.unresolvedTables).toEqual(["early_access_signups"]);
+    expect(result.heldForReview).toEqual({ early_access_signups: 1 });
+    expect(result.purged["early_access_signups"]).toBeUndefined();
+    expect(await count("early_access_signups")).toBe(2);
   });
 });
 
