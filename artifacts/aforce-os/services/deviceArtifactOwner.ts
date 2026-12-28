@@ -21,6 +21,13 @@
  * Three answers, and "not known" is not "nobody": a missing or unreadable
  * record (a first launch of this build, a failed read) always leads the sweep
  * to clean.
+ *
+ * A SWEEP THAT DID NOT FINISH IS NOT A SWEEP (Sprint 004, C1). When a step
+ * fails, the record says so: who the sweep was for, which steps are still
+ * owed, and whose calendar keys a sign-out still has to remove. That form is
+ * written as version 2, which `readDeviceArtifactOwner` reports as "not
+ * known", so nothing that asks only "who was this phone swept for" can read
+ * an unfinished sweep as a finished one.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isScopeIsolationEnabled } from './userScope';
@@ -37,32 +44,80 @@ export type DeviceArtifactOwner =
 
 export const UNKNOWN_ARTIFACT_OWNER: DeviceArtifactOwner = { kind: 'unknown' };
 
-export async function readDeviceArtifactOwner(): Promise<DeviceArtifactOwner> {
-  if (!isScopeIsolationEnabled()) return UNKNOWN_ARTIFACT_OWNER;
-  try {
-    const raw = await AsyncStorage.getItem(DEVICE_ARTIFACT_OWNER_KEY);
-    if (raw === null) return UNKNOWN_ARTIFACT_OWNER;
-    const parsed = JSON.parse(raw) as { v?: unknown; member?: unknown };
-    if (parsed === null || typeof parsed !== 'object' || parsed.v !== 1) return UNKNOWN_ARTIFACT_OWNER;
-    if (parsed.member === null) return { kind: 'nobody' };
-    if (typeof parsed.member === 'string' && parsed.member.length > 0) {
-      return { kind: 'member', memberId: parsed.member };
-    }
-    return UNKNOWN_ARTIFACT_OWNER;
-  } catch {
-    return UNKNOWN_ARTIFACT_OWNER;
-  }
+/** The sweep steps that reach the operating system or the secure store. */
+export type OwedSweepStep = 'whoop-wipe' | 'notifications-cancel' | 'live-state-end';
+const OWED_STEPS: readonly OwedSweepStep[] = ['whoop-wipe', 'notifications-cancel', 'live-state-end'];
+
+/** No more departed members than this are remembered as owing a calendar purge. */
+export const MAX_CALENDAR_OWED = 8;
+
+export interface DeviceSweepRecord {
+  /** Who the last sweep was run for. */
+  readonly owner: DeviceArtifactOwner;
+  /** Steps of that sweep that failed. Empty means it finished. */
+  readonly owed: readonly OwedSweepStep[];
+  /** Members who signed out and whose calendar keys could not be removed. */
+  readonly calendarOwed: readonly string[];
+}
+
+export const UNKNOWN_SWEEP_RECORD: DeviceSweepRecord = {
+  owner: UNKNOWN_ARTIFACT_OWNER,
+  owed: [],
+  calendarOwed: [],
+};
+
+const isMemberId = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+
+function parseOwner(member: unknown): DeviceArtifactOwner {
+  if (member === null) return { kind: 'nobody' };
+  if (isMemberId(member)) return { kind: 'member', memberId: member };
+  return UNKNOWN_ARTIFACT_OWNER;
 }
 
 /**
- * Record who the phone has just been swept for. If the record cannot be
- * written it is removed instead, so a stale answer is never left behind to be
- * trusted at the next launch.
+ * The full record. Anything that does not parse exactly is "not known", with
+ * every step owed by implication (an unknown owner always sweeps in full).
  */
-export async function recordDeviceArtifactOwner(memberId: string | null): Promise<void> {
+export async function readDeviceSweepRecord(): Promise<DeviceSweepRecord> {
+  if (!isScopeIsolationEnabled()) return UNKNOWN_SWEEP_RECORD;
+  try {
+    const raw = await AsyncStorage.getItem(DEVICE_ARTIFACT_OWNER_KEY);
+    if (raw === null) return UNKNOWN_SWEEP_RECORD;
+    const parsed = JSON.parse(raw) as { v?: unknown; member?: unknown; owed?: unknown; calendar?: unknown };
+    if (parsed === null || typeof parsed !== 'object') return UNKNOWN_SWEEP_RECORD;
+    if (parsed.v === 1) {
+      const owner = parseOwner(parsed.member);
+      return owner.kind === 'unknown' ? UNKNOWN_SWEEP_RECORD : { owner, owed: [], calendarOwed: [] };
+    }
+    if (parsed.v !== 2) return UNKNOWN_SWEEP_RECORD;
+    const owner = parseOwner(parsed.member);
+    if (owner.kind === 'unknown' || !Array.isArray(parsed.owed) || !Array.isArray(parsed.calendar)) {
+      return UNKNOWN_SWEEP_RECORD;
+    }
+    if (!parsed.owed.every((s) => OWED_STEPS.includes(s as OwedSweepStep))) return UNKNOWN_SWEEP_RECORD;
+    if (!parsed.calendar.every(isMemberId)) return UNKNOWN_SWEEP_RECORD;
+    // A version-2 record with nothing owed is not one this build writes.
+    if (parsed.owed.length === 0 && parsed.calendar.length === 0) return UNKNOWN_SWEEP_RECORD;
+    return {
+      owner,
+      owed: OWED_STEPS.filter((s) => (parsed.owed as unknown[]).includes(s)),
+      calendarOwed: [...new Set(parsed.calendar as string[])].slice(0, MAX_CALENDAR_OWED),
+    };
+  } catch {
+    return UNKNOWN_SWEEP_RECORD;
+  }
+}
+
+/** "Who was this phone swept for." An unfinished sweep answers "not known". */
+export async function readDeviceArtifactOwner(): Promise<DeviceArtifactOwner> {
+  const record = await readDeviceSweepRecord();
+  return record.owed.length === 0 ? record.owner : UNKNOWN_ARTIFACT_OWNER;
+}
+
+async function writeRecord(body: unknown): Promise<void> {
   if (!isScopeIsolationEnabled()) return;
   try {
-    await AsyncStorage.setItem(DEVICE_ARTIFACT_OWNER_KEY, JSON.stringify({ v: 1, member: memberId }));
+    await AsyncStorage.setItem(DEVICE_ARTIFACT_OWNER_KEY, JSON.stringify(body));
   } catch {
     try {
       await AsyncStorage.removeItem(DEVICE_ARTIFACT_OWNER_KEY);
@@ -72,4 +127,28 @@ export async function recordDeviceArtifactOwner(memberId: string | null): Promis
       // start, and every in-process change of member sweeps regardless.
     }
   }
+}
+
+/**
+ * Record who the phone has just been swept for. If the record cannot be
+ * written it is removed instead, so a stale answer is never left behind to be
+ * trusted at the next launch.
+ */
+export async function recordDeviceArtifactOwner(memberId: string | null): Promise<void> {
+  await writeRecord({ v: 1, member: memberId });
+}
+
+/**
+ * Record the outcome of a sweep. With nothing owed this is the plain
+ * "swept for" record; otherwise it names what is still to be done. Same rule
+ * as above when it cannot be written: removed, never left stale.
+ */
+export async function recordDeviceSweep(
+  memberId: string | null,
+  owed: readonly OwedSweepStep[],
+  calendarOwed: readonly string[],
+): Promise<void> {
+  const calendar = [...new Set(calendarOwed.filter(isMemberId))].slice(-MAX_CALENDAR_OWED);
+  if (owed.length === 0 && calendar.length === 0) return recordDeviceArtifactOwner(memberId);
+  await writeRecord({ v: 2, member: memberId, owed: OWED_STEPS.filter((s) => owed.includes(s)), calendar });
 }

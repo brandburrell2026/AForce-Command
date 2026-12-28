@@ -312,3 +312,55 @@ Social sets (no One Breath code was touched); the server denial matrix.
 | G12 | Stop-ship register, beta checklist and the Sprint 001/002 notes were not edited. RA-N2 still reads as open for all builds. |
 | G13 | Server denial matrix, Samsung Health, WHOOP, Stripe, Shopify and every deployed value: not run, not read. |
 | G14 | Lint not run. Type-check: see Results. |
+
+## 9. Cold-boot cleanup follow-up (C1, C2)
+
+Stacked on the Sprint 004 branch at `9e861091`. Offline synthetic tests only; nothing ran on a device.
+
+### C1 — a failed sweep was recorded as a finished one (fixed)
+
+Every sweep step swallowed its own error, and the pipeline then wrote "this phone was swept for
+the incoming person". If the notification module did not load, or the OS refused a cancel, the
+record still vouched for the phone, and the same-member shortcut (F6) trusted it at every later
+launch. The last member's reminders then stayed for good.
+
+| Change | File |
+|---|---|
+| Each step reports whether it went through. A step that does not answer in 10 seconds counts as failed, so one stuck OS call cannot hold later sweeps behind it. | `services/userScopeCleanup.ts` |
+| The record names a person as swept-for only when every step went through. Otherwise it is written as version 2: who the sweep was for, which steps are owed, and whose sign-out calendar purge is owed. Anything asking only "who was it swept for" reads that as "not known". | `services/deviceArtifactOwner.ts` |
+| Retry at the next launch or the next signed-in or signed-out answer. For the same person only the owed steps are repeated, so a member who has since linked WHOOP does not lose the link to a retry. Anyone else gets the full sweep. | `services/userScopeCleanup.ts` |
+| An owed calendar purge removes the same two keys for the member who signed out, and waits while that same member is signed back in. | same |
+| Per-member storage off: a failed departure step is remembered in memory only and retried at the next real answer in that launch. Nothing is read or stored. | same |
+| Not known yet, or offline: nothing is retried and the record is not rewritten. | same |
+| The Live Activity step asks whether a card is still running after ending it, because the native wrapper answers 0 for a failure as well. | same |
+
+Tests: `services/__tests__/sweepFailureRecovery.test.ts` (40). Putting back "always record success"
+fails 21 of them.
+
+### C2 — calendar data left after sign-out (audited, nothing changed)
+
+Read-only. No key was added to any purge and nothing was deleted.
+
+| # | Finding |
+|---|---|
+| C2-1 | The sign-out purge removes two keys for the departing member: `@aforce/calendarPrefs` and `@aforce/momentPrepared`. Fetched events and calendar-derived Moments are held in memory only and dropped when the member changes. |
+| C2-2 | The purge runs only on signed-in → signed-out inside one launch. It does not run when A is replaced by B directly, or when A's session ended while the app was closed (the phone no longer knows who left). A's two keys stay on disk under A's own namespace. Signed out, that namespace is not readable. |
+| C2-3 | **Per-member storage off: no purge at all.** The two keys are the shared ones, so the next person inherits the calendar connection, selected calendars, categories and prepared marks. The external beta is not such a build. |
+| C2-4 | Other Moments keys stay under the departed member by design: `@aforce/moments` (manual Moments), `@aforce/momentFeedback`, `@aforce/momentNotifyPrefs`, `@aforce/momentLessons`. Whether "calendar local data" in decision O-2 was meant to include any of them is a founder question. |
+| C2-5 | Pre-isolation shared copies of the calendar keys, where a phone has them, are quarantined in place and never deleted. |
+| C2-6 | Calendar permission belongs to the phone, not the account. A new member who connects reads the phone's calendars. Same class as G6. |
+| C2-7 | A purge that failed was silent. That part is fixed under C1. |
+
+### Gaps
+
+| # | Gap |
+|---|---|
+| G15 | Nothing here ran on a device. Whether the real notification and secure-store modules report failures the way the stand-in does is unproven. |
+| G16 | A failed sweep is retried at the next launch or the next sign-in or sign-out, not on a timer. Until then the leftovers remain. |
+| G17 | Retrying an owed reminder cancel for the same member also cancels reminders they scheduled since. Moment and Travel reminders are rebuilt; a Concierge reminder is not (G4). |
+| G18 | If a platform's notification or secure-store module never loads, the phone is never recorded as swept and sweeps in full at every launch. |
+| G19 | Account deletion uses the same steps through wrappers that never throw, so its `failed` count still misses them. Nothing reads that count today. Left alone. |
+| G20 | Per-member storage off: an owed step is forgotten when the app closes (same limit as G2). |
+| G21 | A record that can be neither written nor removed keeps its old answer (already noted in the code; unchanged). |
+| G22 | At most eight departed members are remembered as owing a calendar purge. |
+| G23 | Travel services were not touched. Lint, the full suite and the DNS test were not run. |
