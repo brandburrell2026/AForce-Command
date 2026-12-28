@@ -1,4 +1,4 @@
-// NEXUS 005 evidence collector. READ-ONLY. REPORT ONLY.
+// NEXUS 005-007 evidence collector. READ-ONLY. REPORT ONLY.
 //
 // Gathers evidence about one pull request and says whether it is eligible
 // for human review. It approves nothing, reserves nothing, writes nothing
@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createAttestationVerifier } from './attestation-verifier.mjs';
 import { liveGitHubTransport, transportMode } from './github-transport.mjs';
 
 const sha = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
@@ -39,6 +40,8 @@ const ALLOWED = [
   '', `/pulls/\\d+`, `/pulls/\\d+/reviews\\?per_page=100`, `/pulls/\\d+/commits\\?per_page=100`,
   `/git/commits/[0-9a-f]{40}`, `/branches/${SEG}`, `/actions/runs\\?head_sha=[0-9a-f]{40}&per_page=100`,
   `/actions/runs/\\d+/attempts/\\d+/jobs\\?per_page=100`, `/commits/[0-9a-f]{40}/check-runs\\?per_page=100`,
+  // NEXUS 007 inventory: attestations for one digest, and one run's stored artifacts.
+  `/attestations/sha256:[0-9a-f]{64}\\?per_page=100`, `/actions/runs/\\d+/artifacts\\?per_page=100`,
 ];
 
 /**
@@ -68,10 +71,14 @@ export function createGitHubReader({ fullName, get }) {
   };
 }
 
-/** Offline transport over a captured snapshot. Unknown paths are unavailable. */
+/**
+ * Offline transport over a captured snapshot. Unknown paths are unavailable.
+ * Paths listed in `notFound` replay GitHub answering "404 Not Found".
+ */
 export function snapshotTransport(snapshot) {
   const observedAt = Date.parse(snapshot.capturedAt);
   return async p => {
+    if (Array.isArray(snapshot.notFound) && snapshot.notFound.includes(p)) throw new Error('not_found');
     if (!Object.hasOwn(snapshot.responses, p)) throw new Error('unavailable');
     return { body: structuredClone(snapshot.responses[p]), observedAt };
   };
@@ -90,7 +97,13 @@ const captureOk = c => exact(c, CAPTURE) && c.v === 1 && c.kind === 'nexus-revis
   sha(c.checkoutSha) && Array.isArray(c.parents) && c.parents.every(sha) && wfPath(c.workflowPath) &&
   sha(c.workflowSha) && num(c.runId) && num(c.runAttempt) && dig(c.artifactDigest);
 const policyOk = p => exact(p, ['v', 'repo', 'baseBranch', 'maxAgeMs', 'approvers', 'minApprovals',
-  'workflows', 'builder', 'providers', 'observers']) && p.v === 1 &&
+  'workflows', 'builder', 'attestation', 'providers', 'observers']) && p.v === 1 &&
+  // Who may sign build evidence: the identity issuer, the one workflow that
+  // builds, and the digest of the trust root the verifier must be given.
+  exact(p.attestation, ['issuer', 'buildWorkflow', 'trustedRootDigest']) &&
+  typeof p.attestation.issuer === 'string' && /^https:\/\/[a-z0-9.-]{1,100}$/.test(p.attestation.issuer) &&
+  dig(p.attestation.trustedRootDigest) && Array.isArray(p.workflows) &&
+  p.workflows.some(w => w?.path === p.attestation.buildWorkflow) &&
   exact(p.repo, ['id', 'fullName']) && num(p.repo.id) && str(p.repo.fullName) && str(p.baseBranch) &&
   num(p.maxAgeMs) && list(p.approvers, str) && num(p.minApprovals) && str(p.builder) &&
   list(p.workflows, w => exact(w, ['id', 'path', 'ranOn', 'jobs']) && num(w.id) && wfPath(w.path) &&
@@ -114,14 +127,18 @@ export function loadPolicy(file, { pin, candidateDir }) {
 }
 
 export async function collectEvidence({ policy, prNumber, get, artifactBytes, approvedDigest,
-  provenance, observations, capture, nowMs }) {
+  provenance, observations, capture, trustedRootBytes, nowMs }) {
   const reasons = new Set();
   const sources = [];
   // 'live', 'replay' or 'test_double'. Decided by the transport module, not by input.
   const mode = transportMode(get);
   const report = { report: 'nexus-evidence', v: 1, generatedAt: num(nowMs) ? nowMs : null, mode,
     eligibility: 'review_only', eligibleForReview: false, reasons: [], unverified: [], subject: null, revision: null, runs: [], checks: [],
-    approvals: [], artifact: null, sources,
+    approvals: [], artifact: null, inventory: [],
+    // Two separate questions. Build proof: was this artifact built by the
+    // approved workflow at the tested revision? Test proof: did the
+    // required checks pass on that revision? Neither stands in for the other.
+    buildProof: { state: 'not_checked' }, testProof: { state: 'unverified' }, sources,
     notice: 'Evidence for human review only. This report approves and authorizes nothing.' };
   const done = () => {
     if (mode !== 'live') reasons.add('not_live_evidence');
@@ -147,6 +164,27 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
       sources.push({ kind, path: reader.root + p, observedAt: null });
       reasons.add(`unavailable_${kind}`);
       return null;
+    }
+  };
+  // An inventory read keeps three answers apart. `missing`: GitHub listed
+  // the collection and it is empty; only that confirms absence.
+  // `inaccessible`: nothing is known, either because there was no usable
+  // answer or because GitHub said "not found", which it also says to a
+  // caller who may not see the rows. `present`: rows were listed.
+  const inventory = async (kind, p, rowsOf) => {
+    const at = reader.root + p;
+    try {
+      const res = await reader.read(at);
+      sources.push({ kind, path: at, observedAt: res.observedAt });
+      if (old(res.observedAt)) reasons.add('stale_source');
+      const rows = rowsOf(res.body);
+      if (!Array.isArray(rows)) return { state: 'inaccessible', answer: 'malformed', rows: [] };
+      if (rows.length >= 100) reasons.add('evidence_truncated');
+      return rows.length ? { state: 'present', answer: 'listed', rows } : { state: 'missing', answer: 'empty', rows };
+    } catch (err) {
+      sources.push({ kind, path: at, observedAt: null });
+      return { state: 'inaccessible', rows: [],
+        answer: err?.message === 'not_found' ? 'not_found_unconfirmed' : 'no_answer' };
     }
   };
   const full = (kind, rows) => {
@@ -216,6 +254,7 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
   const allChecks = full('check_runs', checks);
   const verified = [];
   const chosen = new Map();
+  const awaiting = [];
   for (const w of policy.workflows) {
     const event = w.ranOn === 'test_merge' ? 'pull_request' : 'push';
     const mine = allRuns.filter(r => r.workflow_id === w.id);
@@ -234,20 +273,21 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
     // proven to have tested the current test merge: it is flagged, and it
     // is ruled out when it started before that merge commit existed (for
     // example, green checks from before the base branch moved).
+    // NEXUS 007: the one thing that can lift this is an attestation the
+    // pinned verifier accepts, issued to this very run and attempt for the
+    // test merge commit. That is decided in step 3c.
     const linkage = w.ranOn === 'exact_head' ? 'head_sha' : 'unverified';
-    report.runs.push({ workflowId: w.id, runId: run.id, attempt: run.run_attempt, ranOn: w.ranOn, linkage,
-      status: code(run.status), conclusion: code(run.conclusion), updatedAt: when(run.updated_at) });
+    const row = { workflowId: w.id, runId: run.id, attempt: run.run_attempt, ranOn: w.ranOn, linkage,
+      status: code(run.status), conclusion: code(run.conclusion), updatedAt: when(run.updated_at) };
+    chosen.get(w.path).row = row;
+    report.runs.push(row);
     if (run.status !== 'completed') { reasons.add('run_incomplete'); continue; }
     if (run.conclusion !== 'success') {
       reasons.add(['skipped', 'cancelled'].includes(run.conclusion) ? `run_${run.conclusion}` : 'run_failed');
       continue;
     }
     if (old(Date.parse(run.updated_at))) reasons.add('stale_run');
-    if (linkage === 'unverified') {
-      reasons.add('test_merge_linkage_unverified');
-      if (!report.unverified.includes('test_merge_linkage')) report.unverified.push('test_merge_linkage');
-      if (!(Date.parse(run.run_started_at) >= mergeAt)) reasons.add('ci_predates_test_merge');
-    }
+    if (linkage === 'unverified') awaiting.push({ row, run });
     const jobs = full('jobs', (await read('jobs',
       `/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`))?.jobs);
     let green = jobs.length > 0;
@@ -269,6 +309,87 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
     }
     if (green) verified.push({ workflowId: w.id, runId: run.id, attempt: run.run_attempt, ranOn: w.ranOn });
   }
+
+  // 3c. Attestations: inventory first, then verification by the established
+  // verifier under the trust root the policy pinned. Only GitHub's listing
+  // and the artifact bytes we hashed ourselves are inputs; nothing is run.
+  const build = chosen.get(policy.attestation.buildWorkflow);
+  const digest = artifactBytes instanceof Uint8Array ? sha256(artifactBytes) : null;
+  if (digest) {
+    const found = await inventory('attestations', `/attestations/${digest}?per_page=100`, b => b?.attestations);
+    const bundles = found.rows.slice(0, 20).map(r => r?.bundle).filter(b => b && typeof b === 'object');
+    let check = null;
+    let blocked = null;
+    if (found.state === 'present') {
+      try {
+        check = await createAttestationVerifier({ trustedRootBytes, pin: policy.attestation.trustedRootDigest });
+      } catch (err) {
+        blocked = ['missing_trust_root', 'trust_root_pin_mismatch', 'verifier_unavailable', 'bad_trust_root']
+          .includes(err?.message) ? err.message : 'verifier_unavailable';
+        reasons.add(blocked);
+      }
+    }
+    const why = new Set();
+    let trusted = 0;
+    // Does a trusted attestation bind this run, attempt, event and commit?
+    const boundTo = ({ w, run }, collect) => {
+      const x = { issuer: policy.attestation.issuer, repoId: policy.repo.id, fullName: policy.repo.fullName,
+        workflowPath: w.path, sha: w.ranOn === 'test_merge' ? merge : head,
+        event: w.ranOn === 'test_merge' ? 'pull_request' : 'push', runId: run.id, attempt: run.run_attempt,
+        subjectDigest: digest };
+      if (!check || !sha(x.sha)) return null;
+      let hit = null;
+      trusted = 0;
+      for (const b of bundles) {
+        const r = check(b, x);
+        if (!r.trusted) continue;
+        trusted += 1;
+        const failures = [...r.failures, ...(old(r.signedAt) ? ['stale_attestation'] : [])];
+        if (failures.length === 0) hit = hit ?? r;
+        else if (collect) for (const f of failures) why.add(f);
+      }
+      return hit;
+    };
+    const proof = build ? boundTo(build, true) : null;
+    const state = proof ? 'verified' : found.state === 'present' ? (blocked ? 'not_checked' : 'rejected') : found.state;
+    report.inventory.push({ kind: 'attestations', subject: digest, state: found.state, answer: found.answer,
+      listed: found.rows.length, trusted });
+    report.buildProof = { state, verifier: 'sigstore', workflow: policy.attestation.buildWorkflow,
+      runId: build?.run.id ?? null, attempt: build?.run.run_attempt ?? null,
+      revisionKind: build?.w.ranOn ?? null, revision: build ? (build.w.ranOn === 'test_merge' ? merge : head) : null,
+      signedAt: proof ? new Date(proof.signedAt).toISOString() : null };
+    if (!proof && !blocked) {
+      if (found.state === 'missing') reasons.add('build_attestation_missing');
+      else if (found.state === 'inaccessible') reasons.add('build_attestation_inaccessible');
+      else if (!build) reasons.add('build_run_unresolved');
+      else if (why.size === 0) reasons.add('attestation_rejected');
+      else for (const r of why) reasons.add(r);
+    }
+    // Authenticated test linkage, per run. The build attestation counts for
+    // its own run only; every other test-merge run needs its own.
+    for (const u of awaiting) {
+      const at = [...chosen.values()].find(c => c.row === u.row);
+      if (at && boundTo(at, false)) u.row.linkage = 'authenticated';
+    }
+    // Stored run artifacts are listed for the record. They are not proof:
+    // GitHub's digest is of an archive the collector does not open.
+    if (build) {
+      const kept = await inventory('run_artifacts', `/actions/runs/${build.run.id}/artifacts?per_page=100`, b => b?.artifacts);
+      report.inventory.push({ kind: 'run_artifacts', runId: build.run.id, state: kept.state, answer: kept.answer,
+        listed: kept.rows.length, trusted: 0 });
+    }
+  }
+  for (const { row, run } of awaiting) {
+    if (row.linkage === 'authenticated') continue;
+    reasons.add('test_merge_linkage_unverified');
+    if (!report.unverified.includes('test_merge_linkage')) report.unverified.push('test_merge_linkage');
+    if (!(Date.parse(run.run_started_at) >= mergeAt)) reasons.add('ci_predates_test_merge');
+  }
+  const linked = report.runs.length === policy.workflows.length &&
+    report.runs.every(r => ['head_sha', 'authenticated'].includes(r.linkage));
+  report.testProof = { state: verified.length === policy.workflows.length && linked ? 'verified' : 'unverified',
+    required: policy.workflows.length, passed: verified.length,
+    linkage: linked ? (report.runs.some(r => r.linkage === 'authenticated') ? 'authenticated' : 'head_sha') : 'unverified' };
 
   // 3b. The CI revision capture: an unsigned statement by the candidate
   // about what it checked out. Every field is compared with GitHub's own
@@ -300,7 +421,7 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
       }
       report.revision = { kind: at.w.ranOn, checkout: capture.checkoutSha, parents: capture.parents,
         runId: capture.runId, attempt: capture.runAttempt, statedBy: 'candidate_unsigned',
-        agreesWithGitHub: reasons.size === before, linkage: testMerge ? 'unverified' : 'head_sha' };
+        agreesWithGitHub: reasons.size === before, linkage: at.row?.linkage ?? 'unverified' };
     }
   }
 
@@ -364,7 +485,7 @@ export async function collectEvidence({ policy, prNumber, get, artifactBytes, ap
 }
 
 // node scripts/nexus/evidence-collector.mjs --policy F --pin sha256:… --candidate D --pr N
-//   (--snapshot F --now MS | --live yes) [--artifact F --approved-digest sha256:… --provenance F --observations F --capture F]
+//   (--snapshot F --now MS | --live yes) [--artifact F --approved-digest sha256:… --provenance F --observations F --capture F --trusted-root F]
 // --snapshot replays a capture and is never eligible. --live reads public
 // GitHub metadata without credentials. Prints the report; writes nothing.
 function liveOrReplay(a, json) {
@@ -389,7 +510,8 @@ export async function runCli(argv) {
       artifactBytes: a.artifact ? readFileSync(a.artifact) : undefined, approvedDigest: a['approved-digest'],
       provenance: a.provenance ? json(a.provenance) : undefined,
       observations: a.observations ? json(a.observations) : undefined,
-      capture: a.capture ? json(a.capture) : undefined };
+      capture: a.capture ? json(a.capture) : undefined,
+      trustedRootBytes: a['trusted-root'] ? readFileSync(a['trusted-root']) : undefined };
   } catch (err) {
     const known = ['policy_inside_candidate', 'policy_pin_mismatch', 'bad_arguments'];
     return { report: 'nexus-evidence', v: 1, mode: null, eligibility: 'review_only', eligibleForReview: false,

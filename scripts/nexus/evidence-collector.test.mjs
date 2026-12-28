@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { buildCapture } from './capture-revision.mjs';
 import { collectEvidence, createGitHubReader, redact, runCli, snapshotTransport } from './evidence-collector.mjs';
+import { createAttestationVerifier } from './attestation-verifier.mjs';
 import { API_ORIGIN, LIVE_REPO, MAX_BYTES, liveGitHubTransport, transportMode } from './github-transport.mjs';
 
 // Everything below is synthetic except the PR 1449 snapshot, which is a
@@ -33,6 +34,15 @@ const BASELINE = { railway: { gitConnection: 'connected', settingsRevision: 'rev
   vercel: { gitConnection: 'disconnected', settingsRevision: 'rev-7' } };
 
 /** A clean synthetic case. `change(w)` breaks one thing. */
+// Synthetic attestations, signed by an in-memory mock authority whose keys
+// were discarded, and the synthetic trust root that vouches for them.
+const trustedRoot = fs.readFileSync(path.join(evidenceDir, 'trusted-root.fixture.json'));
+const FX = JSON.parse(fs.readFileSync(path.join(evidenceDir, 'attestations.fixture.json'), 'utf8')).bundles;
+const ISSUER = 'https://token.actions.githubusercontent.com';
+const ATTESTED = `/attestations/${digestOf(artifact)}?per_page=100`;
+/** Replace what GitHub lists as attestations for the artifact. */
+const attested = (w, ...names) => { w.r[ATTESTED] = { attestations: names.map(n => ({ bundle: structuredClone(FX[n]), repository_id: 9001 })) }; };
+
 function world(change = () => {}, fullName = SYNTHETIC) {
   const run = (id, workflow, file) => ({ id, workflow_id: workflow, path: `.github/workflows/${file}`,
     event: 'push', status: 'completed', conclusion: 'success', run_attempt: 2, run_number: 40,
@@ -49,6 +59,7 @@ function world(change = () => {}, fullName = SYNTHETIC) {
     prNumber: 7,
     policy: { v: 1, repo: { id: 9001, fullName }, baseBranch: 'main',
       maxAgeMs: 3_600_000, approvers: ['reviewer-two'], minApprovals: 1, builder: 'builder-1',
+      attestation: { issuer: ISSUER, buildWorkflow: '.github/workflows/ci.yml', trustedRootDigest: digestOf(trustedRoot) },
       workflows: [{ id: 501, path: '.github/workflows/ci.yml', ranOn: 'exact_head', jobs: ['typecheck', 'tests'] },
         { id: 502, path: '.github/workflows/nexus.yml', ranOn: 'exact_head', jobs: ['nexus'] }],
       providers: [RAILWAY, VERCEL].map(t => ({ ...t, baseline: BASELINE[t.provider] })), observers: ['op-a', 'op-b'] },
@@ -64,12 +75,15 @@ function world(change = () => {}, fullName = SYNTHETIC) {
       [`/git/commits/${MERGE}`]: { sha: MERGE, parents: [{ sha: BASE }, { sha: HEAD }], committer: { date: iso(NOW - 900_000) } },
       '/branches/main': { name: 'main', commit: { sha: BASE } },
       [`/git/commits/${HEAD}`]: { sha: HEAD, parents: [{ sha: PARENT }] },
+      [ATTESTED]: { attestations: [{ bundle: structuredClone(FX.build), repository_id: 9001 }] },
+      '/actions/runs/8001/artifacts?per_page=100': { total_count: 0, artifacts: [] },
       [`/actions/runs?head_sha=${HEAD}&per_page=100`]: { workflow_runs: [run(8001, 501, 'ci.yml'), run(8002, 502, 'nexus.yml')] },
       '/actions/runs/8001/attempts/2/jobs?per_page=100': { jobs: ci },
       '/actions/runs/8002/attempts/2/jobs?per_page=100': { jobs: nexus },
       [`/commits/${HEAD}/check-runs?per_page=100`]: { check_runs: [...ci, ...nexus].map(check) },
     },
     artifactBytes: artifact,
+    trustedRootBytes: trustedRoot,
     approvedDigest: digestOf(artifact),
     provenance: { subject: digestOf(artifact), builder: 'builder-1',
       source: { repo: 9001, commit: HEAD, kind: 'exact_head' }, run: { workflowId: 501, runId: 8001, attempt: 2 } },
@@ -86,7 +100,9 @@ function world(change = () => {}, fullName = SYNTHETIC) {
   w.reviews = w.r['/pulls/7/reviews?per_page=100'];
   change(w);
   w.responses = Object.fromEntries(Object.entries(w.r).map(([k, v]) => [`/repos/${fullName}${k}`, v]));
-  w.get = w.get ?? snapshotTransport({ capturedAt: w.capturedAt, responses: w.responses });
+  // `gone` lists routes where GitHub answers "404 Not Found", as opposed to giving no answer.
+  w.notFound = (w.gone ?? []).map(k => `/repos/${fullName}${k}`);
+  w.get = w.get ?? snapshotTransport({ capturedAt: w.capturedAt, responses: w.responses, notFound: w.notFound });
   return w;
 }
 const collect = change => collectEvidence(world(change));
@@ -98,6 +114,24 @@ const onTestMerge = w => {
   w.provenance.source = { repo: 9001, commit: MERGE, kind: 'test_merge' };
   Object.assign(w.capture, { event: 'pull_request', pullRequest: 7, checkoutSha: MERGE, workflowSha: MERGE,
     parents: [BASE, HEAD] });
+  // Nothing attests these runs: the Mission 005 and 006 position.
+  attested(w);
+};
+/** The same, with a verifiable attestation issued to each run for the test merge commit. */
+const onAttestedTestMerge = w => { onTestMerge(w); attested(w, 'mergeCi', 'mergeNexus'); };
+const otherBytes = Buffer.from('altered fixture bytes\n');
+const tamper = (w, at) => {
+  attested(w, 'build');
+  const b = w.r[ATTESTED].attestations[0].bundle;
+  if (at === 'payload') {
+    const s = JSON.parse(Buffer.from(b.dsseEnvelope.payload, 'base64'));
+    s.subject[0].name = 'renamed';
+    b.dsseEnvelope.payload = Buffer.from(JSON.stringify(s)).toString('base64');
+  } else {
+    const sig = Buffer.from(b.dsseEnvelope.signatures[0].sig, 'base64');
+    sig[sig.length - 1] ^= 1;
+    b.dsseEnvelope.signatures[0].sig = sig.toString('base64');
+  }
 };
 
 test('clean synthetic case has no blocking reason, and a replay is still never eligible', async () => {
@@ -114,7 +148,14 @@ test('clean synthetic case has no blocking reason, and a replay is still never e
   assert.deepEqual(report.runs.map(r => r.linkage), ['head_sha', 'head_sha']);
   assert.deepEqual(report.approvals, [{ by: redact('reviewer-two'), on: HEAD, at: iso(NOW - 600_000) }]);
   assert.equal(report.artifact.computed, digestOf(artifact));
-  assert.equal(report.sources.length, 14);
+  assert.equal(report.sources.length, 16);
+  // Build proof and test proof are reported separately.
+  assert.deepEqual(report.buildProof, { state: 'verified', verifier: 'sigstore', workflow: '.github/workflows/ci.yml',
+    runId: 8001, attempt: 2, revisionKind: 'exact_head', revision: HEAD, signedAt: iso(NOW - 360_000) });
+  assert.deepEqual(report.testProof, { state: 'verified', required: 2, passed: 2, linkage: 'head_sha' });
+  assert.deepEqual(report.inventory, [
+    { kind: 'attestations', subject: digestOf(artifact), state: 'present', answer: 'listed', listed: 1, trusted: 1 },
+    { kind: 'run_artifacts', runId: 8001, state: 'missing', answer: 'empty', listed: 0, trusted: 0 }]);
   // The capture is recorded as the candidate's own statement, matched against GitHub.
   assert.deepEqual(report.revision, { kind: 'exact_head', checkout: HEAD, parents: [PARENT], runId: 8002, attempt: 2,
     statedBy: 'candidate_unsigned', agreesWithGitHub: true, linkage: 'head_sha' });
@@ -242,6 +283,51 @@ const NEGATIVES = [
   ['production deployment not stated', w => { delete w.observations[0].targets[0].autoDeploy; }, 'provider_target_unobserved'],
   ['policy without a provider baseline', w => { delete w.policy.providers[0].baseline; }, 'bad_policy'],
   ['a target nobody approved', w => { w.observations[0].targets.push({ ...w.observations[0].targets[0], service: 'svc-new' }); }, 'unexpected_provider_target'],
+  // NEXUS 007: attestations, checked by the sigstore verifier under the pinned synthetic root
+  ['GitHub answers not found, which does not confirm absence', w => { delete w.r[ATTESTED]; w.gone = [ATTESTED]; }, 'build_attestation_inaccessible'],
+  // Correctly signed by the right run for the right bytes, but not build provenance
+  ['signed SBOM offered as build proof', w => attested(w, 'sbom'), 'attestation_wrong_predicate_type'],
+  ['signed SBOM carries no provenance', w => attested(w, 'sbom'), 'attestation_provenance_unbound'],
+  ['older provenance version', w => attested(w, 'otherPredicateType'), 'attestation_wrong_predicate_type'],
+  ['older statement version', w => attested(w, 'oldStatementType'), 'attestation_wrong_statement_type'],
+  ['provenance with nothing in it', w => attested(w, 'emptyProvenance'), 'attestation_provenance_unbound'],
+  ['provenance naming another run', w => attested(w, 'provenanceOtherRun'), 'attestation_provenance_unbound'],
+  ['provenance naming another builder', w => attested(w, 'provenanceOtherBuilder'), 'attestation_provenance_unbound'],
+  ['provenance naming another workflow', w => attested(w, 'provenanceOtherWorkflow'), 'attestation_provenance_unbound'],
+  ['provenance naming another commit', w => attested(w, 'provenanceOtherCommit'), 'attestation_provenance_unbound'],
+  ['provenance of another build type', w => attested(w, 'provenanceOtherBuildType'), 'attestation_provenance_unbound'],
+  ['unrelated attestations only, several of them', w => attested(w, 'sbom', 'emptyProvenance', 'oldStatementType'), 'attestation_wrong_predicate_type'],
+  ['attestation list is empty', w => attested(w), 'build_attestation_missing'],
+  ['unsigned provenance offered in place of an attestation', w => { attested(w); w.provenance.signature = 'c2lnbmVk'; }, 'build_attestation_missing'],
+  ['attestation API gives no answer', w => { delete w.r[ATTESTED]; }, 'build_attestation_inaccessible'],
+  ['attestation listing malformed', w => { w.r[ATTESTED] = { attestations: 'none' }; }, 'build_attestation_inaccessible'],
+  ['attestation row without a bundle', w => { w.r[ATTESTED] = { attestations: [{ bundle: null, bundle_url: 'https://example.invalid/b' }] }; }, 'attestation_rejected'],
+  ['attestation offered for altered bytes', w => { w.artifactBytes = otherBytes; w.approvedDigest = digestOf(otherBytes); w.r[`/attestations/${digestOf(otherBytes)}?per_page=100`] = w.r[ATTESTED]; }, 'attestation_wrong_subject'],
+  ['attestation that names other bytes', w => attested(w, 'wrongSubject'), 'attestation_wrong_subject'],
+  ['attestation with an altered statement', w => tamper(w, 'payload'), 'attestation_rejected'],
+  ['attestation with an altered signature', w => tamper(w, 'signature'), 'attestation_rejected'],
+  ['attestation signed under an unknown root', w => attested(w, 'untrustedRoot'), 'attestation_rejected'],
+  ['attestation from another issuer', w => attested(w, 'wrongIssuer'), 'attestation_wrong_issuer'],
+  ['attestation from another workflow', w => attested(w, 'wrongBuilder'), 'attestation_wrong_builder'],
+  ['attestation from another repository', w => attested(w, 'wrongRepository'), 'attestation_wrong_repository'],
+  ['attestation for another commit', w => attested(w, 'wrongRevision'), 'attestation_wrong_revision'],
+  ['attestation from a workflow at another revision', w => attested(w, 'wrongRevision'), 'attestation_wrong_workflow_revision'],
+  ['attestation from another event', w => attested(w, 'wrongEvent'), 'attestation_wrong_event'],
+  ['attestation from an old attempt', w => attested(w, 'oldAttempt'), 'attestation_not_latest_run'],
+  ['attestation from an attempt since superseded', w => { for (const r of w.runs) r.run_attempt = 3; }, 'attestation_not_latest_run'],
+  ['stale attestation', w => attested(w, 'stale'), 'stale_attestation'],
+  ['no trust root supplied', w => { delete w.trustedRootBytes; }, 'missing_trust_root'],
+  ['trust root other than the pinned one', w => { w.trustedRootBytes = Buffer.from(trustedRoot.toString().replace('sigstore.mock', 'sigstore.mock2')); }, 'trust_root_pin_mismatch'],
+  ['pinned trust root is unreadable', w => { w.trustedRootBytes = Buffer.from('not json'); w.policy.attestation.trustedRootDigest = digestOf(w.trustedRootBytes); }, 'bad_trust_root'],
+  ['pinned trust root trusts nobody', w => { w.trustedRootBytes = Buffer.from('{}'); w.policy.attestation.trustedRootDigest = digestOf(w.trustedRootBytes); }, 'attestation_rejected'],
+  ['policy without attestation rules', w => { delete w.policy.attestation; }, 'bad_policy'],
+  ['policy whose build workflow is not a required workflow', w => { w.policy.attestation.buildWorkflow = '.github/workflows/other.yml'; }, 'bad_policy'],
+  ['policy with a loose issuer', w => { w.policy.attestation.issuer = 'token.actions.githubusercontent.com'; }, 'bad_policy'],
+  ['test merge attested for one workflow only', w => { onTestMerge(w); attested(w, 'mergeCi'); }, 'test_merge_linkage_unverified'],
+  ['test merge runs attested for the head instead', w => { onTestMerge(w); attested(w, 'build'); }, 'test_merge_linkage_unverified'],
+  ['attested test merge, then the base changed', w => { onAttestedTestMerge(w); w.pr.merge_commit_sha = OTHER; w.r[`/git/commits/${OTHER}`] = { sha: OTHER, parents: [{ sha: BASE }, { sha: HEAD }], committer: { date: iso(NOW - 900_000) } }; }, 'attestation_wrong_revision'],
+  ['attested test merge whose parents are reversed', w => { onAttestedTestMerge(w); w.r[`/git/commits/${MERGE}`].parents.reverse(); }, 'test_merge_not_head_on_base'],
+  ['attested test merge, base branch moved', w => { onAttestedTestMerge(w); w.r['/branches/main'].commit.sha = OTHER; }, 'base_moved'],
   // inputs
   ['policy without a second observer', w => { w.policy.observers = ['op-a']; }, 'bad_policy'],
   ['policy with a workflow name instead of an ID', w => { w.policy.workflows[0].id = 'CI'; }, 'bad_policy'],
@@ -308,7 +394,7 @@ test('collection makes zero mutations', async () => {
   freeze(w.policy); freeze(w.observations); freeze(w.provenance);
   assert.deepEqual(blocking(await collectEvidence(w)), []);
   assert.equal(JSON.stringify([w.policy, w.r, w.observations, w.provenance]), snapshotOf);
-  assert.equal(asked.length, 12);
+  assert.equal(asked.length, 14);
   assert.ok(asked.every(p => p.startsWith(ROOT)));
   assert.equal(tree(here), before);
 });
@@ -369,8 +455,12 @@ test('the policy must sit outside the candidate and match its pin', async () => 
 
 const DATE = new Date(NOW - 2000).toUTCString();
 /** A fetch double over the clean case, served as if by the fixed live repository. */
+// The double stands in for the real repository: GitHub answers "not found"
+// for attestations, which does not confirm absence, so its clean case stops
+// at the build proof as inaccessible.
+const liveBlocking = report => blocking(report).filter(r => r !== 'build_attestation_inaccessible');
 function mock(change, reply) {
-  const w = world(change, LIVE_REPO);
+  const w = world(x => { delete x.r[ATTESTED]; change?.(x); }, LIVE_REPO);
   const calls = [];
   const fetchImpl = async (url, init) => {
     calls.push({ url, init });
@@ -390,15 +480,18 @@ test('live transport sends only credential-free GETs to api.github.com for the f
   const { w, calls } = mock();
   const report = await collectEvidence(w);
   assert.equal(report.mode, 'test_double');
-  assert.deepEqual(report.reasons, ['not_live_evidence']);
-  assert.equal(calls.length, 12);
+  assert.deepEqual(report.reasons, ['build_attestation_inaccessible', 'not_live_evidence']);
+  assert.deepEqual(report.inventory[0], { kind: 'attestations', subject: digestOf(artifact), state: 'inaccessible',
+    answer: 'not_found_unconfirmed', listed: 0, trusted: 0 });
+  assert.equal(calls.length, 14);
   for (const { url, init } of calls) {
     assert.ok(url.startsWith(`https://api.github.com/repos/${LIVE_REPO}`), url);
     assert.deepEqual([init.method, init.redirect, init.credentials, init.body], ['GET', 'error', 'omit', undefined]);
     assert.deepEqual(Object.keys(init.headers).sort(), ['accept', 'user-agent', 'x-github-api-version']);
     assert.ok(init.signal instanceof AbortSignal);
   }
-  for (const s of report.sources.filter(x => x.kind !== 'provider_observation')) assert.equal(s.observedAt, NOW - 1000);
+  // GitHub answered "not found" for attestations, so that one source carries no capture time.
+  for (const s of report.sources.filter(x => !['provider_observation', 'attestations'].includes(x.kind))) assert.equal(s.observedAt, NOW - 1000);
 });
 
 test('live transport refuses unsupported routes before any request', async () => {
@@ -448,9 +541,9 @@ test('live transport treats redirects, errors, odd bodies and slow or large resp
   const jobsDown = await collectEvidence(mock(undefined, p => p.includes('/jobs?') && json({}, { status: 502 })).w);
   assert.ok(jobsDown.reasons.includes('unavailable_jobs'));
   const provider = await collectEvidence(mock(w => { w.observations[0].status = 'unavailable'; w.observations[0].targets = []; }).w);
-  assert.deepEqual(blocking(provider), ['provider_unavailable', 'provider_unobserved']);
+  assert.deepEqual(liveBlocking(provider), ['provider_unavailable', 'provider_unobserved']);
   const staleProvider = await collectEvidence(mock(w => { w.observations[1].observedAt = NOW - 4_000_000; }).w);
-  assert.deepEqual(blocking(staleProvider), ['provider_unobserved', 'stale_observation']);
+  assert.deepEqual(liveBlocking(staleProvider), ['provider_unobserved', 'stale_observation']);
 });
 
 test('a replay or a test double can never be reported as live', async () => {
@@ -476,7 +569,7 @@ test('a replay or a test double can never be reported as live', async () => {
 
 test('a consistent capture of a test merge is recorded but does not lift the block', async () => {
   const report = await collect(onTestMerge);
-  assert.deepEqual(blocking(report), ['test_merge_linkage_unverified']);
+  assert.deepEqual(blocking(report), ['build_attestation_missing', 'test_merge_linkage_unverified']);
   assert.deepEqual(report.unverified, ['test_merge_linkage']);
   assert.deepEqual(report.revision, { kind: 'test_merge', checkout: MERGE, parents: [BASE, HEAD], runId: 8002, attempt: 2,
     statedBy: 'candidate_unsigned', agreesWithGitHub: true, linkage: 'unverified' });
@@ -539,5 +632,154 @@ test('collection consumes no approval and touches no production artifact', () =>
     assert.doesNotMatch(src, /railway\.app|vercel\.com|replit|expo\.dev|DATABASE_URL/i);
   }
   assert.deepEqual(fs.readdirSync(evidenceDir).sort(),
-    ['artifact.fixture.txt', 'pr-1449.policy.example.json', 'pr-1449.snapshot.json']);
+    ['artifact.fixture.txt', 'attestations.fixture.json', 'make-attestation-fixture.mjs',
+      'pr-1449.policy.example.json', 'pr-1449.snapshot.json', 'trusted-root.fixture.json']);
+});
+
+// ── Mission 007: attestations, build proof and test proof ─────────────
+
+test('an attested test merge is linked by the verifier, never by the candidate', async () => {
+  const report = await collect(onAttestedTestMerge);
+  assert.deepEqual(blocking(report), []);
+  assert.equal(report.eligibleForReview, false);
+  assert.deepEqual(report.unverified, []);
+  assert.deepEqual(report.runs.map(r => [r.runId, r.ranOn, r.linkage]),
+    [[8001, 'test_merge', 'authenticated'], [8002, 'test_merge', 'authenticated']]);
+  assert.equal(report.revision.linkage, 'authenticated');
+  assert.deepEqual(report.testProof, { state: 'verified', required: 2, passed: 2, linkage: 'authenticated' });
+  assert.deepEqual([report.buildProof.state, report.buildProof.revisionKind, report.buildProof.revision],
+    ['verified', 'test_merge', MERGE]);
+
+  // The same runs with the capture and unsigned provenance but no attestation: blocked as before.
+  const bare = await collect(onTestMerge);
+  assert.deepEqual(blocking(bare), ['build_attestation_missing', 'test_merge_linkage_unverified']);
+  assert.deepEqual(bare.runs.map(r => r.linkage), ['unverified', 'unverified']);
+  assert.equal(bare.testProof.state, 'unverified');
+  // A run that predates the merge commit is still ruled out when nothing attests it.
+  const early = await collect(w => { onTestMerge(w); w.runs[0].run_started_at = iso(NOW - 1_000_000); });
+  assert.ok(early.reasons.includes('ci_predates_test_merge'));
+});
+
+test('build proof and test proof are separate, and neither stands in for the other', async () => {
+  const builtNotTested = await collect(w => { w.ciJobs[1].conclusion = 'failure'; });
+  assert.equal(builtNotTested.buildProof.state, 'verified');
+  assert.deepEqual(builtNotTested.testProof, { state: 'unverified', required: 2, passed: 1, linkage: 'head_sha' });
+  assert.ok(builtNotTested.reasons.includes('check_failed'));
+
+  const testedNotBuilt = await collect(w => attested(w));
+  assert.equal(testedNotBuilt.testProof.state, 'verified');
+  assert.equal(testedNotBuilt.buildProof.state, 'missing');
+  assert.deepEqual(blocking(testedNotBuilt), ['build_attestation_missing']);
+
+  // A second, unrelated attestation beside a valid one does not spoil the proof.
+  const mixed = await collect(w => attested(w, 'wrongIssuer', 'sbom', 'build', 'untrustedRoot'));
+  assert.deepEqual(blocking(mixed), []);
+  assert.deepEqual([mixed.inventory[0].listed, mixed.inventory[0].trusted], [4, 3]);
+  // An SBOM signed by a test-merge run does not link that run either.
+  const sbomOnly = await collect(w => { onTestMerge(w); attested(w, 'sbom'); });
+  assert.ok(sbomOnly.reasons.includes('test_merge_linkage_unverified'));
+  assert.equal(sbomOnly.buildProof.state, 'rejected');
+  // Approvals and provider checks are still required beside a verified build.
+  const noApproval = await collect(w => { w.r['/pulls/7/reviews?per_page=100'] = []; });
+  assert.deepEqual([noApproval.buildProof.state, blocking(noApproval)], ['verified', ['missing_approval']]);
+  const noProvider = await collect(w => { w.observations.pop(); });
+  assert.deepEqual([noProvider.buildProof.state, blocking(noProvider)], ['verified', ['provider_unobserved']]);
+});
+
+test('missing evidence and inaccessible evidence are reported apart', async () => {
+  const state = async change => {
+    const r = await collect(change);
+    return [r.inventory[0].state, r.inventory[0].answer, r.buildProof.state, blocking(r).join()];
+  };
+  // A 404 is also what a caller without access is told, so it confirms nothing.
+  assert.deepEqual(await state(w => { delete w.r[ATTESTED]; w.gone = [ATTESTED]; }),
+    ['inaccessible', 'not_found_unconfirmed', 'inaccessible', 'build_attestation_inaccessible']);
+  assert.deepEqual(await state(w => attested(w)), ['missing', 'empty', 'missing', 'build_attestation_missing']);
+  assert.deepEqual(await state(w => { delete w.r[ATTESTED]; }),
+    ['inaccessible', 'no_answer', 'inaccessible', 'build_attestation_inaccessible']);
+  assert.deepEqual(await state(w => { w.r[ATTESTED] = { attestations: null }; }),
+    ['inaccessible', 'malformed', 'inaccessible', 'build_attestation_inaccessible']);
+  // The stored-artifact listing keeps the same distinction and never blocks by itself.
+  const artifacts = await collect(w => { delete w.r['/actions/runs/8001/artifacts?per_page=100']; });
+  assert.deepEqual([artifacts.inventory[1].state, blocking(artifacts)], ['inaccessible', []]);
+
+  // Through the live transport: only a listed, empty collection confirms absence.
+  const gone = await collectEvidence(mock().w);
+  assert.deepEqual([gone.inventory[0].state, gone.inventory[0].answer], ['inaccessible', 'not_found_unconfirmed']);
+  assert.equal(gone.reasons.includes('build_attestation_missing'), false);
+  const empty = await collectEvidence(mock(undefined, p => p.includes('/attestations/') && json({ attestations: [] })).w);
+  assert.deepEqual([empty.inventory[0].state, empty.inventory[0].answer, empty.buildProof.state], ['missing', 'empty', 'missing']);
+  assert.ok(empty.reasons.includes('build_attestation_missing'));
+  for (const status of [401, 403, 429, 500, 503]) {
+    const down = await collectEvidence(mock(undefined, p => p.includes('/attestations/') && json({}, { status })).w);
+    assert.deepEqual([down.inventory[0].state, down.buildProof.state], ['inaccessible', 'inaccessible'], String(status));
+    assert.ok(down.reasons.includes('build_attestation_inaccessible'));
+    assert.equal(down.reasons.includes('build_attestation_missing'), false);
+  }
+  const slow = await collectEvidence(mock(undefined, p => { if (p.includes('/attestations/')) throw new DOMException('timed out', 'TimeoutError'); }).w);
+  assert.equal(slow.inventory[0].state, 'inaccessible');
+});
+
+test('the verifier is the pinned sigstore library, with no cryptography or keys of our own', async () => {
+  const x = { issuer: ISSUER, repoId: 9001, fullName: SYNTHETIC, workflowPath: '.github/workflows/ci.yml', sha: HEAD,
+    event: 'push', runId: 8001, attempt: 2, subjectDigest: digestOf(artifact) };
+  const check = await createAttestationVerifier({ trustedRootBytes: trustedRoot, pin: digestOf(trustedRoot) });
+  assert.deepEqual(check(FX.build, x), { trusted: true, signedAt: NOW - 360_000, failures: [] });
+  assert.deepEqual(check(FX.untrustedRoot, x), { trusted: false, signedAt: null, failures: [] });
+  assert.deepEqual(check({}, x), { trusted: false, signedAt: null, failures: [] });
+  assert.deepEqual(check(FX.build, { ...x, fullName: 'synthetic-org/synthetic-repo-fork' }).failures,
+    ['attestation_wrong_builder', 'attestation_not_latest_run', 'attestation_provenance_unbound']);
+  // A workflow whose name merely starts the same is another builder.
+  assert.deepEqual(check(FX.build, { ...x, workflowPath: '.github/workflows/ci.ym' }).failures,
+    ['attestation_wrong_builder', 'attestation_provenance_unbound']);
+  // Signed by the right run for the right bytes, but not SLSA build provenance: never build proof.
+  assert.deepEqual(check(FX.sbom, x), { trusted: true, signedAt: NOW - 360_000,
+    failures: ['attestation_wrong_predicate_type', 'attestation_provenance_unbound'] });
+  assert.deepEqual(check(FX.oldStatementType, x).failures, ['attestation_wrong_statement_type']);
+  assert.deepEqual(check(FX.otherPredicateType, x).failures, ['attestation_wrong_predicate_type']);
+  for (const n of ['emptyProvenance', 'provenanceOtherRun', 'provenanceOtherBuilder', 'provenanceOtherWorkflow',
+    'provenanceOtherCommit', 'provenanceOtherBuildType']) {
+    assert.deepEqual(check(FX[n], x), { trusted: true, signedAt: NOW - 360_000, failures: ['attestation_provenance_unbound'] }, n);
+  }
+  // Provenance cannot widen the answer: a certificate for another run fails whatever the statement says.
+  assert.ok(check(FX.oldAttempt, x).failures.includes('attestation_not_latest_run'));
+
+  await assert.rejects(createAttestationVerifier({ trustedRootBytes: trustedRoot, pin: digestOf(artifact) }), /trust_root_pin_mismatch/);
+  await assert.rejects(createAttestationVerifier({ pin: digestOf(trustedRoot) }), /missing_trust_root/);
+  await assert.rejects(createAttestationVerifier({ trustedRootBytes: trustedRoot, pin: digestOf(trustedRoot),
+    load: async () => { throw new Error('not installed'); } }), /verifier_unavailable/);
+
+  for (const f of ['attestation-verifier.mjs', 'evidence-collector.mjs', 'github-transport.mjs']) {
+    const src = fs.readFileSync(path.join(here, f), 'utf8');
+    assert.doesNotMatch(src, /createSign|createVerify|crypto\.(sign|verify)|generateKey|createPrivateKey|createPublicKey|subtle|createHmac|createCipher/);
+  }
+  const src = fs.readFileSync(path.join(here, 'attestation-verifier.mjs'), 'utf8');
+  assert.doesNotMatch(src, /node:fs|node:child_process|node:https?|node:net|fetch\(|process\.env|spawn/);
+  assert.deepEqual(src.match(/import\('[^']+'\)/g), ["import('@sigstore/verify')", "import('@sigstore/bundle')", "import('@sigstore/protobuf-specs')"]);
+  // Exact versions, locked with integrity hashes.
+  const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'scripts/package.json'), 'utf8')).devDependencies;
+  const lock = fs.readFileSync(path.join(repoRoot, 'pnpm-lock.yaml'), 'utf8');
+  for (const name of ['@sigstore/verify', '@sigstore/bundle', '@sigstore/protobuf-specs']) {
+    assert.match(pkg[name], /^\d+\.\d+\.\d+$/);
+    assert.match(lock, new RegExp(`'${name}@${pkg[name].replaceAll('.', '\\.')}':\\n    resolution: \\{integrity: sha512-`));
+  }
+  // The fixtures hold certificates and signatures only: no private key, and nothing the collector runs.
+  for (const f of ['attestations.fixture.json', 'trusted-root.fixture.json', 'make-attestation-fixture.mjs']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(evidenceDir, f), 'utf8'), /PRIVATE KEY|"d":|privateKeyPem/);
+  }
+  for (const f of ['evidence-collector.mjs', 'attestation-verifier.mjs', 'github-transport.mjs', 'capture-revision.mjs']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(here, f), 'utf8'), /make-attestation-fixture|@sigstore\/(mock|sign)/);
+  }
+});
+
+test('attestation contents never reach the report', async () => {
+  for (const change of [undefined, onAttestedTestMerge, w => attested(w, 'wrongIssuer', 'stale')]) {
+    const text = JSON.stringify(await collect(change));
+    for (const b of Object.values(FX)) {
+      assert.equal(text.includes(b.verificationMaterial.certificate.rawBytes.slice(0, 40)), false);
+      assert.equal(text.includes(b.dsseEnvelope.signatures[0].sig.slice(0, 24)), false);
+    }
+    assert.equal(text.includes('issuer.example.invalid'), false);
+    for (const s of SECRETS) assert.equal(text.includes(s), false);
+  }
 });
