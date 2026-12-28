@@ -28,6 +28,7 @@ import {
 } from "../accountExportRegistry";
 import {
   ACCOUNT_EXPORT_FORMAT,
+  EMAIL_ONLY_LEFT_OUT_REASON,
   buildAccountExport,
   type AccountExportDocument,
 } from "../accountExportExecutor";
@@ -184,7 +185,9 @@ describe("buildAccountExport (real PostgreSQL)", () => {
     const doc = await run();
     expect(doc.format).toBe(ACCOUNT_EXPORT_FORMAT);
     expect(doc.notInDatabase).toEqual([]);
-    expect(doc.contents.map((c) => c.section)).toEqual(exported.map(([t]) => t));
+    // A table reachable only by email has no section (Sprint 004).
+    const withSection = exported.filter(([, e]) => !e.keys.every((k) => k.match === "email"));
+    expect(doc.contents.map((c) => c.section)).toEqual(withSection.map(([t]) => t));
     const empty = doc.contents.filter((c) => c.rows === 0).map((c) => c.section);
     expect(empty).toEqual([]);
     for (const c of doc.contents) {
@@ -201,8 +204,8 @@ describe("buildAccountExport (real PostgreSQL)", () => {
       for (const key of entry.keys) {
         const match = key.match ?? "member_id";
         if (match === "email") {
-          params.push(A_EMAIL);
-          where.push(`lower(${q(key.column)}) = lower($${params.length})`);
+          // An email alone selects nothing (Sprint 004).
+          continue;
         } else if (match === "indirect") {
           params.push(A);
           where.push(
@@ -212,6 +215,12 @@ describe("buildAccountExport (real PostgreSQL)", () => {
           params.push(A);
           where.push(`${q(key.column)} = $${params.length}`);
         }
+      }
+      if (where.length === 0) {
+        // Email keys only: no section at all, so no "0 rows" claim.
+        expect(doc.data[table], table).toBeUndefined();
+        expect(doc.contents.some((c) => c.section === table), table).toBe(false);
+        continue;
       }
       const r = await pg.query<{ n: number }>(
         `select count(*)::int n from ${q(table)} where ${where.join(" or ")}`,
@@ -259,18 +268,25 @@ describe("buildAccountExport (real PostgreSQL)", () => {
     const out = Object.entries(ACCOUNT_EXPORT_REGISTRY).filter(([, e]) => !isExported(e));
     for (const [table] of out) expect(doc.data[table], table).toBeUndefined();
     const shown = out.filter(([, e]) => !isExported(e) && e.leftOut !== "no_member_data");
-    expect(doc.leftOut.map((l) => l.label)).toEqual(shown.map(([, e]) => e.label));
-    const reasons = new Set(Object.values(LEFT_OUT_TEXT));
+    const emailKeyed = exported.filter(([, e]) => e.keys.some((k) => k.match === "email"));
+    expect(emailKeyed.length).toBeGreaterThan(0);
+    expect(doc.leftOut.filter((l) => l.reason !== EMAIL_ONLY_LEFT_OUT_REASON).map((l) => l.label)).toEqual(
+      shown.map(([, e]) => e.label),
+    );
+    expect(doc.leftOut.filter((l) => l.reason === EMAIL_ONLY_LEFT_OUT_REASON).map((l) => l.label)).toEqual(
+      emailKeyed.map(([, e]) => e.label),
+    );
+    const reasons = new Set<string>([...Object.values(LEFT_OUT_TEXT), EMAIL_ONLY_LEFT_OUT_REASON]);
     for (const l of doc.leftOut) expect(reasons.has(l.reason), l.label).toBe(true);
     // A provider token row exists for the member, and nothing of it is here.
     expect(text(doc)).not.toMatch(/access_token|refresh_token|code_verifier/);
   });
 
-  it("matches the account email whatever its case, and only that email", async () => {
+  it("never exports a row matched only by the account email, whatever its case", async () => {
     const doc = await run();
-    const signups = doc.data["early_access_signups"] ?? [];
-    expect(signups).toHaveLength(1);
-    expect(String(signups[0]!["email"]).toLowerCase()).toBe(A_EMAIL.toLowerCase());
+    expect(doc.data["early_access_signups"]).toBeUndefined();
+    // The plan row carrying only A's email (no member id) is not in the file.
+    for (const row of doc.data["aforce_web_entitlements"] ?? []) expect(row["user_id"]).toBe(A);
   });
 
   it("writes nothing: every table has the same rows afterwards", async () => {

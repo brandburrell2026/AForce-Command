@@ -12,8 +12,11 @@
  *   - any other member's id, replaced with the words "another member".
  * The same three rules are applied inside JSON columns, at any depth.
  *
- * A row matched only by the account email is left out when another account
- * holds the same email, and the file says so: it may be the other account's.
+ * An email is not proof of ownership (Beta Sprint 004): the address on the
+ * account row may be stale, recycled or once shared. A row tied to the member
+ * only by an email address is never read, and the file says, for every table
+ * that has an email key and whether or not such a row exists, that these
+ * records are not included. No query here carries an email address.
  *
  * A table the registry leaves out is named in `leftOut` with its reason. A
  * table that is not present in this database is named in `notInDatabase`.
@@ -23,7 +26,6 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
-import { readExclusiveAccountEmail } from "./accountDeletionExecutor";
 import { MEMBER_ID_COLUMN } from "./accountDeletionRegistry";
 import {
   ACCOUNT_EXPORT_REGISTRY,
@@ -40,8 +42,6 @@ export const ACCOUNT_EXPORT_VERSION = 1;
 
 /** Most rows read from one table. A table with more is marked `truncated`. */
 export const ACCOUNT_EXPORT_MAX_ROWS_PER_TABLE = 50_000;
-
-const ACCOUNT_TABLE = "aforce_users";
 
 export interface AccountExportDocument {
   readonly format: typeof ACCOUNT_EXPORT_FORMAT;
@@ -77,10 +77,11 @@ const ABOUT: readonly string[] = [
   "Card details are held by the payment provider, not by AFORCE, and are not in this file.",
 ];
 
-function condition(key: ExportKey, userId: string, email: string | null): SQL | null {
+function condition(key: ExportKey, userId: string): SQL | null {
   const column = sql.identifier(key.column);
   const match = key.match ?? "member_id";
-  if (match === "email") return email ? sql`lower(${column}) = lower(${email})` : null;
+  // An email is never a match. See `EMAIL_ONLY_LEFT_OUT`.
+  if (match === "email") return null;
   if (match === "indirect") {
     const via = key.via;
     if (!via) throw new Error(`account export: ${key.column} has no parent`);
@@ -93,13 +94,14 @@ function condition(key: ExportKey, userId: string, email: string | null): SQL | 
   return sql`${column} = ${userId}`;
 }
 
-/** What the file says when email-matched rows were left out. Member-facing. */
-export const SHARED_EMAIL_LEFT_OUT = {
-  label: "Records matched by your email address",
-  reason:
-    "Another account uses the same email address, so these could not be matched to you alone. " +
-    "They are not included.",
-} as const;
+/**
+ * What the file says about a table that has an email key. Member-facing.
+ * Said for every such table, whether or not a row exists, so the notice
+ * itself tells the reader nothing about anyone's records.
+ */
+export const EMAIL_ONLY_LEFT_OUT_REASON =
+  "Records linked to an account only by an email address are not included, because an email " +
+  "address alone does not show whose they are. Contact support to ask for them.";
 
 /** The shape of a sign-in account id. */
 const ACCOUNT_ID_VALUE = /^user_[0-9A-Za-z]{16,}$/;
@@ -162,16 +164,8 @@ export async function buildAccountExport(
   const present = new Set((existing.rows ?? []).map((r) => String(r["tablename"])));
 
   const entries = Object.entries(registry);
-  let email: string | null = null;
-  let emailShared = false;
-  const needsEmail = entries.some(([, e]) => isExported(e) && e.keys.some((k) => k.match === "email"));
-  if (needsEmail && present.has(ACCOUNT_TABLE)) {
-    ({ email, shared: emailShared } = await readExclusiveAccountEmail(dbx, userId));
-  }
-
   const contents: Array<AccountExportDocument["contents"][number]> = [];
   const leftOut: Array<AccountExportDocument["leftOut"][number]> = [];
-  if (emailShared) leftOut.push({ ...SHARED_EMAIL_LEFT_OUT });
   const notInDatabase: string[] = [];
   const data: Record<string, Array<Record<string, unknown>>> = {};
 
@@ -181,12 +175,18 @@ export async function buildAccountExport(
       if (entry.leftOut !== "no_member_data") leftOut.push({ label: entry.label, reason: LEFT_OUT_TEXT[entry.leftOut] });
       continue;
     }
+    if (entry.keys.some((k) => k.match === "email")) {
+      leftOut.push({ label: entry.label, reason: EMAIL_ONLY_LEFT_OUT_REASON });
+      // Nothing but an email key: there is no section, and so no row count
+      // that could read as "you have none".
+      if (entry.keys.every((k) => k.match === "email")) continue;
+    }
     if (!present.has(table) || entry.keys.some((k) => k.via && !present.has(k.via.table))) {
       notInDatabase.push(table);
       continue;
     }
     const conditions = entry.keys
-      .map((k) => condition(k, userId, email))
+      .map((k) => condition(k, userId))
       .filter((c): c is SQL => c !== null);
     let rows: Array<Record<string, unknown>> = [];
     if (conditions.length > 0) {

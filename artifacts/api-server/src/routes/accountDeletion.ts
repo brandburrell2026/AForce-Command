@@ -581,9 +581,10 @@ export function buildDefaultAccountDeletionDeps(
           derived: { [AI_USAGE_MEMBER_REF]: memberRefsForDeletion(userId) },
         });
         if (result.unresolvedTables.length > 0) {
+          // Table names and counts only: never an address or a row.
           log?.error(
-            { tables: result.unresolvedTables },
-            "account deletion: tables with caller-supplied keys were not resolved",
+            { tables: result.unresolvedTables, heldForReview: result.heldForReview },
+            "account deletion: rows left in place for manual review (unsupplied key, or tied by email only)",
           );
         }
         return result;
