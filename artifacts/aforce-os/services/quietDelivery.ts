@@ -1,4 +1,8 @@
-import { preparationClosed } from "@/services/momentPreparationLifecycle";
+import {
+  openPlanStale,
+  preparationClosed,
+} from "@/services/momentPreparationLifecycle";
+import type { Moment } from "@/types/moments";
 import { Platform } from "react-native";
 import {
   getMomentsState,
@@ -7,11 +11,23 @@ import {
 } from "./momentsStore";
 import { preparationPreviewEnabled } from "./preparationAccess";
 
-/** Quiet is derived from persisted Moments. No second lifecycle or timer. */
-export function quietMomentActive(): boolean {
-  return getMomentsState().moments.some(
-    (m) => !!m.preparation?.lockedInAtIso && !preparationClosed(m.preparation),
+/**
+ * A Moment holds Quiet while it is locked in and not closed. One left open
+ * more than a day past its Moment no longer holds it, so a Quiet nobody ended
+ * does not silence the app for weeks. A Moment that runs overnight still does.
+ * Nothing is written: no Return or cancellation is recorded for it.
+ */
+function holdsQuiet(m: Moment, nowMs: number): boolean {
+  return (
+    !!m.preparation?.lockedInAtIso &&
+    !preparationClosed(m.preparation) &&
+    !openPlanStale(m, nowMs)
   );
+}
+
+/** Quiet is derived from persisted Moments. No second lifecycle or timer. */
+export function quietMomentActive(nowMs: number = Date.now()): boolean {
+  return getMomentsState().moments.some((m) => holdsQuiet(m, nowMs));
 }
 
 /** Unknown persisted Quiet state is not permission to play audio at boot. */
@@ -25,10 +41,7 @@ export function useQuietDeliveryBlocked(): boolean {
   const { moments, hydrated } = useMomentsStore();
   return (
     (preparationPreviewEnabled() && !hydrated) ||
-    moments.some(
-      (m) =>
-        !!m.preparation?.lockedInAtIso && !preparationClosed(m.preparation),
-    )
+    moments.some((m) => holdsQuiet(m, Date.now()))
   );
 }
 
