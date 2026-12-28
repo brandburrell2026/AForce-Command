@@ -66,7 +66,7 @@ describe('O-1 · disconnectCalendar clears prefs AND prepared-marks', () => {
 
 describe('O-2 · sign-out purges the signing-out user\'s scoped calendar keys', () => {
   it('deletes prefs+prepared for the signing-out user; a bystander user survives', async () => {
-    const { __setUserScopeForTests, migrationSettled, __resetUserScopeForTests } = await import('../userScope');
+    const { __setUserScopeForTests, migrationSettled, scopeCleanupSettled, __resetUserScopeForTests } = await import('../userScope');
     const { wireUserScopeCleanup, __resetUserScopeCleanupForTests } = await import('../userScopeCleanup');
     __resetUserScopeForTests();
     __resetUserScopeCleanupForTests();
@@ -80,6 +80,9 @@ describe('O-2 · sign-out purges the signing-out user\'s scoped calendar keys', 
     mem.set('@aforce/calendarPrefs:userB', 'B-prefs'); // bystander
 
     __setUserScopeForTests(null); // sign out
+    // Beta Sprint 004: cleanups run one transition at a time, so the purge
+    // waits for the sign-in's sweep. Wait for the pipeline, not for a tick.
+    await scopeCleanupSettled();
     await flush();
 
     expect(mem.has('@aforce/calendarPrefs:userA')).toBe(false);

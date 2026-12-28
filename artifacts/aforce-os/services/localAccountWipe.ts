@@ -15,8 +15,9 @@
  *   - While per-user storage is OFF, the member's data sits under the old
  *     shared keys instead: `MIGRATED_GLOBAL_KEYS` and the bare secure bases.
  *     Those go too, because they belong to the person deleting.
- *   - Every trainer cache, the WHOOP token, scheduled Moment and cadence
- *     notifications.
+ *   - This member's Gentle Hydration preference (`DIRECT_MEMBER_SECURE_BASES`).
+ *   - Every trainer cache, the WHOOP token, every reminder scheduled for a
+ *     member (Moment, cadence, Concierge, Travel).
  *
  * Never throws. Returns what it could not remove, so a partial clear is
  * known rather than hidden; it is never a reason to keep the member signed in.
@@ -29,6 +30,14 @@ import { MIGRATED_GLOBAL_KEYS } from './userScope';
 
 /** Every base passed to `scopedSecureKV`. Kept in step by a test. */
 export const SCOPED_SECURE_BASES: readonly string[] = [PROFILE_IDENTITY_KEY, 'aforce.profileSync'];
+
+/**
+ * Member-owned encrypted keys that are written directly, not through
+ * `scopedSecureKV`: Gentle Hydration (`services/gentleHydrationStorage.ts`).
+ * Removed the same way. A literal, so this file stays Expo-free; a test holds
+ * it to the constant in that file.
+ */
+export const DIRECT_MEMBER_SECURE_BASES: readonly string[] = ['aforce.gentleHydrationMode.v2'];
 
 export interface LocalWipeDeps {
   readonly storage: {
@@ -76,7 +85,7 @@ export async function wipeDeletedMemberFromDevice(
   if (!deps.isolationEnabled) for (const key of MIGRATED_GLOBAL_KEYS) plainKeys.add(key);
   for (const key of plainKeys) await remove(() => deps.storage.removeItem(key));
 
-  for (const base of SCOPED_SECURE_BASES) {
+  for (const base of [...SCOPED_SECURE_BASES, ...DIRECT_MEMBER_SECURE_BASES]) {
     await remove(() => deps.secure.removeItem(`${base}.${userId}`));
     if (!deps.isolationEnabled) await remove(() => deps.secure.removeItem(base));
   }

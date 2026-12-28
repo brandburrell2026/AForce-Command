@@ -291,7 +291,8 @@ describe('LAW A5 — cleanup is a function of its arguments, not of its own stat
 
     // A real sign-out DOES perform every step — so the law above cannot pass
     // by the pipeline being inert.
-    expect(performed).toEqual(['whoop-wipe', 'notifications-cancel', 'calendar-purge']);
+    // 'live-state-end' (the Live Activity) was added in Beta Sprint 004.
+    expect(performed).toEqual(['whoop-wipe', 'notifications-cancel', 'live-state-end', 'calendar-purge']);
     expect(mem.has('@aforce/calendarPrefs:userA')).toBe(false);
     expect(mem.has('@aforce/momentPrepared:userA')).toBe(false);
     expect(mem.get('@aforce/calendarPrefs:userB'), 'a bystander must survive').toBe('B');

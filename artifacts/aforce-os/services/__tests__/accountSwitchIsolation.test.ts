@@ -381,8 +381,9 @@ describe('Moments and Quiet: memory does not carry across a departure', () => {
 describe('cleanup with the flag off cancels reminders and destroys nothing', () => {
   it('cancels only when a member actually leaves', async () => {
     const { runMemberDepartureCleanup } = await import('../userScopeCleanup');
-    expect(await runMemberDepartureCleanup(A, SIGNED_OUT)).toEqual(['notifications-cancel']);
-    expect(await runMemberDepartureCleanup(A, B)).toEqual(['notifications-cancel']);
+    // Beta Sprint 004 added 'live-state-end' (the Live Activity). Still nothing stored.
+    expect(await runMemberDepartureCleanup(A, SIGNED_OUT)).toEqual(['notifications-cancel', 'live-state-end']);
+    expect(await runMemberDepartureCleanup(A, B)).toEqual(['notifications-cancel', 'live-state-end']);
     // A cold start, a first sign-in, a re-affirmation and a transport failure
     // depart nobody.
     expect(await runMemberDepartureCleanup({ status: 'UNRESOLVED' }, A)).toEqual([]);
