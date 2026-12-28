@@ -102,8 +102,12 @@ export function createDrinkEventIdRegistry(
  * bytes cannot succeed and the id can be released. `postJson` encodes a server
  * reply as `POST <path> → <status>`. A timeout (408), a rate limit (429), any
  * 5xx and any error with no status all leave the outcome unknown.
+ *
+ * A drink the build itself refused to send (`DrinkCategoryUnavailableError`,
+ * stop-ship SS-26) is also definitive: no request left the device.
  */
 export function isDefinitiveRejection(err: unknown): boolean {
+  if (err instanceof Error && err.name === 'DrinkCategoryUnavailableError') return true;
   const match = /→ (\d{3})\b/.exec(err instanceof Error ? err.message : '');
   if (!match) return false;
   const status = Number(match[1]);

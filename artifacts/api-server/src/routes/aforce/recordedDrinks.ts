@@ -13,12 +13,18 @@ import { intakeLimiter } from "../../middlewares/rateLimits";
 import { logger } from "../../lib/logger";
 import { resolveUserId } from "./shared";
 import { recordedDrinkSchema } from "./recordedDrinksContract";
+import { ALCOHOL_ENTRY_REFUSED_CODE, recordedDrinkCategoryRefused } from "../../lib/alcoholEntryPolicy";
 
 const router: IRouter = Router();
 
 router.post("/drinks", intakeLimiter, async (req, res) => {
   const parsed = recordedDrinkSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "recorded_drink_invalid" });
+  // SS-26: no age or regional check exists, so an alcohol entry is refused
+  // before anything is read or written. 403, not 400: the body is well formed.
+  if (recordedDrinkCategoryRefused(parsed.data.categoryId)) {
+    return res.status(403).json({ error: ALCOHOL_ENTRY_REFUSED_CODE, code: ALCOHOL_ENTRY_REFUSED_CODE });
+  }
 
   try {
     const userId = resolveUserId(req);

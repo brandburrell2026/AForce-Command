@@ -279,7 +279,7 @@ export function ProfileScreenV2() {
   const [demoBusy, setDemoBusy] = useState<null | 'social' | 'recovery' | 'reset'>(null);
 
   // Seed Social Mode with a realistic-but-mild drink load so the
-  // banner shows BAC math + impairment chips immediately. Order
+  // Social sheet has a session to show (internal builds only). Order
   // matters: activate first (server creates the row), then drinks
   // append to it.
   const runSocialDemo = React.useCallback(async () => {
