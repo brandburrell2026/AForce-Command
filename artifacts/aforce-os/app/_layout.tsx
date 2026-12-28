@@ -44,6 +44,7 @@ import {
   subscribeScopeState,
   type ScopeState,
 } from '@/services/userScope';
+import { INITIAL_SHELL_SESSION, advanceShellSession, shellSessionKey } from '@/utils/launch/shellSession';
 import { safeTokenCache } from '@/featureFlags/safeTokenCache';
 import { af } from '@/theme/afTokens';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -98,7 +99,6 @@ SplashScreen.preventAutoHideAsync();
 // dead in TestFlight. Point it at the canonical origin once, at startup.
 setBaseUrl(apiOrigin());
 
-const queryClient = new QueryClient();
 
 // Keep staging independent of the builder-only legacy Clerk setting.
 // A missing beta key stays missing so staging cannot silently use the regular instance.
@@ -472,6 +472,10 @@ function AppShell() {
   // overlays never cover the surface being captured.
   const { phase, handleOpeningDone, handleEntered } = useLaunchPhase(CAPTURE_MODE);
   const openingDone = phase === 'done';
+  // One server cache per shell. The shell is rebuilt when the member changes
+  // (IdentityGate), so the departing member's cached responses go with it and
+  // can never be served to the next person.
+  const [queryClient] = React.useState(() => new QueryClient());
   return (
     <SafeAreaProvider>
       {/* Phase 1 (Opening Screen Safe-Area Fix): force light system
@@ -656,13 +660,30 @@ export default function RootLayout() {
 function IdentityGate(): React.ReactElement {
   const { isLoaded, userId } = useAuth();
   const [scope, setScope] = React.useState<ScopeState>(() => getScopeState());
+  // Rebuild the shell when the signed-in member leaves or is replaced, in
+  // every build. This used to be staging-only, so elsewhere A's in-memory
+  // state stayed on screen for B.
+  const shellSession = React.useRef(INITIAL_SHELL_SESSION);
 
   React.useEffect(() => {
     beginScopeResolution();
     return subscribeScopeState(setScope);
   }, []);
 
-  if (isLoaded) return <AppShell key={process.env.EXPO_PUBLIC_BETA_STAGING === '1' ? userId ?? 'signed-out' : undefined} />;
+  if (isLoaded) {
+    // Only a real answer advances the session; `!isLoaded` is silence.
+    // Idempotent for an unchanged member, so a repeated render is harmless.
+    shellSession.current = advanceShellSession(shellSession.current, userId);
+    return (
+      <AppShell
+        key={shellSessionKey({
+          staging: process.env.EXPO_PUBLIC_BETA_STAGING === '1',
+          userId,
+          session: shellSession.current,
+        })}
+      />
+    );
+  }
   if (scope.status === 'UNVERIFIABLE') return <IdentityUnavailable />;
   // af.canvas (#0D0D0D) is the splash background in app.json, so this frame
   // is visually continuous with the splash rather than a slightly darker box.
