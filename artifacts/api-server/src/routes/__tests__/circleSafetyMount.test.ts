@@ -35,6 +35,8 @@ let base: string;
 beforeEach(async () => {
   vi.clearAllMocks();
   vi.stubEnv("CLERK_SECRET_KEY", "configured");
+  // The caller is a pilot member; containment has its own test file.
+  vi.stubEnv("CIRCLE_PILOT_MEMBER_IDS", "user_ana");
   const app = express();
   app.use(express.json());
   app.use("/api/circle", circleRouter);
