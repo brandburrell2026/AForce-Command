@@ -42,7 +42,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { registerScopeCleanup, type ScopeState } from './userScope';
+import { isScopeIsolationEnabled, registerScopeCleanup, type ScopeState } from './userScope';
 
 const WHOOP_TOKEN_KEY = 'aforce.whoop.tokens.v1';
 const SCHEDULED_TAG_PREFIXES = ['aforce.moment.', 'aforce.cadence.day'];
@@ -140,13 +140,42 @@ export async function runUserScopeCleanup(
   return performed;
 }
 
+/**
+ * Beta Sprint 001 — the pipeline while the isolation flag is OFF.
+ *
+ * With the flag off a transition now reaches phase 2 when the legacy-namespace
+ * owner binding changes hands (`userScope.resolveLegacyNamespace`). This path
+ * must destroy nothing stored: no WHOOP wipe, no calendar purge. The one thing
+ * it does is stop a DEPARTING member's reminders from firing — with their
+ * Moment content — in the next person's session. Schedules are derived from
+ * the saved Moments and are rebuilt when that member signs back in.
+ *
+ * A cold start (nobody → the member) departs nobody, so it cancels nothing.
+ */
+export async function runLegacyOwnerCleanup(
+  prev: ScopeState,
+  next: ScopeState,
+): Promise<CleanupAction[]> {
+  if (prev.status !== 'AUTHENTICATED') return [];
+  const departed =
+    next.status === 'ANONYMOUS' ||
+    (next.status === 'AUTHENTICATED' && next.userId !== prev.userId);
+  if (!departed) return [];
+  await cancelScopedNotifications();
+  return ['notifications-cancel'];
+}
+
 let wired = false;
 
 /** Idempotent — call once from ClerkAuthBridge when isolation is enabled. */
 export function wireUserScopeCleanup(): void {
   if (wired) return;
   wired = true;
-  registerScopeCleanup(runUserScopeCleanup);
+  registerScopeCleanup((prev, next) =>
+    isScopeIsolationEnabled()
+      ? runUserScopeCleanup(prev, next)
+      : runLegacyOwnerCleanup(prev, next),
+  );
 }
 
 /** TEST-ONLY. */

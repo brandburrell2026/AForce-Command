@@ -51,7 +51,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SecureKV } from '@/utils/secureKV';
 import {
   resolveNamespace,
-  scopeResolved,
+  namespaceSettled,
   migrationSettled,
   ScopeUnavailableError,
   ScopeChangedError,
@@ -72,8 +72,9 @@ type ResolvedKey = string | null;
 async function resolveKey(base: string, separator: ':' | '.'): Promise<ResolvedKey> {
   let ns = resolveNamespace();
   if (ns.kind === 'pending') {
-    // Bounded: the watchdog guarantees this settles.
-    await scopeResolved();
+    // Bounded: the legacy-owner marker is one storage read, and the watchdog
+    // guarantees identity settles.
+    await namespaceSettled();
     ns = resolveNamespace();
     // `pending` cannot repeat — the machine never returns to UNRESOLVED.
   }
