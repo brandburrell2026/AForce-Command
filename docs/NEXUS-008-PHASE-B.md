@@ -1,6 +1,6 @@
 # NEXUS 008 Phase B: offline preparation (non-executable)
 
-**Specification and offline tests only. Nothing here can issue an attestation.** This adds this document and `scripts/nexus/phase-b.test.mjs`. It adds no workflow file, permission, dependency, key, secret or fixture, and changes no existing code or test. Running a pilot still needs separate approval from Julius and Brandon.
+**Specification and offline tests only. Nothing here can issue an attestation.** This adds this document and `scripts/nexus/phase-b.test.mjs`. It adds no workflow file, permission, dependency, key, secret or fixture, and changes no existing code or test. Running a pilot still needs separate approval before activation.
 
 It builds on [Phase A](NEXUS-008-PHASE-A.md), its manual compatibility addendum and `scripts/nexus/manual-evidence.mjs`. Every Phase A rule and every hold from NEXUS-003 to 007 still applies.
 
@@ -20,8 +20,8 @@ node --test "scripts/nexus/*.test.mjs"
 <!-- pins:end -->
 
 - **Evidence.** Codex reports reading each upstream `action.yml` and source at these commits through GitHub. They are source snapshots, not approved releases.
-- **Not evidenced in this repository.** No file here names either SHA; the existing workflows pin by tag (`v7` for checkout). This document was prepared offline and did not read upstream, so the SHAs, the input names and the action's transitive dependencies are unverified by its author.
-- **Blocked until:** a second person confirms each SHA exists upstream on the action's own repository (not a fork), reads `action.yml` and the bundled code at that commit, confirms the two `actions/attest` inputs exist and default as assumed, and the founders approve. Phase A rule 7 names GitHub's "official build-provenance action"; whether `actions/attest` is that action is part of this confirmation.
+- **Not evidenced in this repository.** No active workflow names either SHA. The existing workflows pin by tag (`v7` for checkout). This document was prepared offline and did not read upstream, so the SHAs, the input names and the action's transitive dependencies are unverified by its author.
+- **Blocked until:** a second person confirms each SHA exists upstream on the action's own repository (not a fork), reads `action.yml` and the bundled code at that commit, confirms the two `actions/attest` inputs exist and default as assumed, and the project owner approves. Phase A rule 7 names GitHub's "official build-provenance action"; whether `actions/attest` is that action is part of this confirmation.
 - A tag or branch reference is never acceptable. Any change of SHA restarts the review.
 
 ## 2. Controls required before any grant
@@ -37,9 +37,9 @@ node --test "scripts/nexus/*.test.mjs"
 | C-4 | **Protected environment.** The job runs in an environment limited to `main` with a required reviewer who is neither operator nor author, so GitHub itself refuses an off-main run or an unreviewed rerun before the job starts. | repository settings | assumed available, not confirmed |
 | C-5 | **Cloud trust is empty.** No cloud or deployment provider trusts this repository's Actions identity. Checked by the operator on each provider account. | provider accounts | not read |
 | C-6 | **Billing confirmed nil.** Section 6. | GitHub account | not read |
-| C-7 | **Disclosure accepted in writing.** Section 5. | founders | not given |
+| C-7 | **Disclosure accepted in writing.** Section 5. | project owner | not given |
 | C-8 | **External trust root and policy pinned.** Section 4. | reviewer's machine | not done |
-| C-9 | **Pins approved.** Section 1. | founders | blocked |
+| C-9 | **Pins approved.** Section 1. | project owner | blocked |
 | C-10 | **Guard test for the pilot workflow** merged with it: exactly the permissions of Phase A 4.6, the two pinned actions, no other step, trigger, secret or cache. | `scripts/nexus` (future) | not built |
 <!-- controls:end -->
 
@@ -76,7 +76,7 @@ Open gaps are recorded by tests that assert today's behaviour, so closing one la
 
 ## 5. Disclosure
 
-Assumed, as in Phase A 4.8, and to be confirmed from current documentation before approval: one permanent public log entry naming the repository, workflow file and ref, commit, run ID and attempt, time and fixture digest. The certificate is also assumed to carry the operator's identity as triggering actor. No file contents, secrets or member data. `push-to-registry: false` and `create-storage-record: false` are intended to prevent any further record. Julius and Brandon accept this in writing first, or the pilot is not run.
+Assumed, as in Phase A 4.8, and to be confirmed from current documentation before approval: one permanent public log entry naming the repository, workflow file and ref, commit, run ID and attempt, time and fixture digest. Confirm whether operator identity appears. Check the complete metadata for sensitive content before approval. `push-to-registry: false` and `create-storage-record: false` disable registry publication and storage-record creation only. The public log and GitHub attestation remain. The project owner accepts this in writing first, or the pilot is not run.
 
 ## 6. Cloud trust and billing
 

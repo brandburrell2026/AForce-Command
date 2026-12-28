@@ -221,7 +221,7 @@ test('pins are full commit SHAs, marked as unapproved candidates, and appear in 
   }
 });
 
-test('reruns and off-main dispatch are blocked before any grant, and every control is still open', () => {
+test('spec requires blocking reruns and off-main dispatch before grants, all controls open', () => {
   const controls = table('controls');
   assert.deepEqual(controls.map(r => r[0]), Array.from({ length: 10 }, (_, i) => `C-${i + 1}`));
   assert.match(controls[0][1], /^\*\*Reruns blocked\.\*\*/);
@@ -239,7 +239,7 @@ test('every gap has a row, and the unobservable ones are manual controls', () =>
   assert.deepEqual(gaps.map(r => r[0]), Array.from({ length: 8 }, (_, i) => `G-${i + 1}`));
   assert.deepEqual(gaps.map(r => r[3]), ['replay', 'reruns', 'off-main', 'operator', 'trust root', 'one fixture', 'document', 'none possible']);
   assert.match(gaps[6][1], /Disclosure, cloud trust, billing/);
-  assert.match(doc, /Julius and Brandon accept this in writing first, or the pilot is not run\./);
+  assert.match(doc, /The project owner accepts this in writing first, or the pilot is not run\./);
   assert.match(doc, /Any trust found stops the pilot\./);
   assert.match(doc, /Anything billable stops the pilot\./);
   assert.equal(doc.match(/^- \[ \] /gm).length, 11);
@@ -253,7 +253,7 @@ test('Phase B preparation is a specification, not something that can be run', ()
   assert.doesNotMatch(doc, /^\s*(on|jobs|steps|runs-on|uses|with|run|permissions)\s*:/m);
   assert.doesNotMatch(doc, /actions\/[a-z-]+@|gh attestation|gh workflow|cosign |npx /);
   assert.match(doc, /Nothing here can issue an attestation\./);
-  assert.match(doc, /Running a pilot still needs separate approval from Julius and Brandon\./);
+  assert.match(doc, /Running a pilot still needs separate approval before activation\./);
   const self = readFileSync(join(here, 'phase-b.test.mjs'), 'utf8');
   for (const banned of ['@sigstore/' + 'sign', '@sigstore/' + 'mock', 'child_' + 'process', 'generate' + 'KeyPair',
     'create' + 'Sign', 'fetch' + '(', 'node:' + 'https', 'node:' + 'net']) {
