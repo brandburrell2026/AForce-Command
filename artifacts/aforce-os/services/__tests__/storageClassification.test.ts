@@ -157,6 +157,17 @@ const DEVICE_GLOBAL_ALLOWLIST: ReadonlyArray<{
       'legacy shared keys while isolation is off).',
   },
   {
+    file: 'services/deviceArtifactOwner.ts',
+    keys: ['aforce.deviceArtifacts.sweptFor.v1'],
+    why:
+      'Beta Sprint 004: records for whom this PHONE was last swept of reminders and ' +
+      'the Live Activity, which live in the operating system and belong to the ' +
+      'device, not to a namespace. It must be readable before identity is known and ' +
+      'across members, so it cannot be scoped. It never names the owner of stored ' +
+      'data and is never used to read, assign or move a record. It reads and writes ' +
+      'nothing while isolation is off.',
+  },
+  {
     file: 'services/localMemberData.ts',
     keys: [],
     why:
