@@ -52,9 +52,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   UNKNOWN_ARTIFACT_OWNER,
-  readDeviceArtifactOwner,
-  recordDeviceArtifactOwner,
+  readDeviceSweepRecord,
+  recordDeviceSweep,
   type DeviceArtifactOwner,
+  type OwedSweepStep,
 } from './deviceArtifactOwner';
 import {
   getUserScopeGeneration,
@@ -118,7 +119,11 @@ const DEFAULT_DEPS: DeviceCleanupDeps = {
   secureStore: () => import('expo-secure-store'),
   endLiveActivity: async () => {
     const { momentLiveActivityNative } = await import('@/modules/moment-live-activity');
-    return momentLiveActivityNative.end();
+    const ended = await momentLiveActivityNative.end();
+    // `end()` answers 0 both for "none running" and for a native failure, so
+    // ask again: a card still up means the step did not happen (C1).
+    if (momentLiveActivityNative.runningCount() > 0) throw new Error('a Live Activity is still running');
+    return ended;
   },
   clearHealthDiagnostics: async () => {
     const { clearAppleHealthDiagnostics } = await import('./appleHealthDiagnostics');
@@ -137,18 +142,58 @@ let deps: DeviceCleanupDeps = DEFAULT_DEPS;
 // are removed for shared-device hygiene.
 export const CALENDAR_SCOPED_KEYS = ['@aforce/calendarPrefs', '@aforce/momentPrepared'] as const;
 
-/** Exported for account deletion (`services/localAccountWipe.ts`). */
-export async function wipeWhoopTokens(): Promise<void> {
+/**
+ * ── A STEP THAT FAILED DID NOT HAPPEN (Sprint 004, C1) ─────────────────────
+ *
+ * Each step below used to swallow its own error, and the pipeline then wrote
+ * "this phone was swept for <incoming>". A sweep in which the notification
+ * module did not load, or the OS refused a cancel, was recorded as complete,
+ * and the same-member shortcut at the next launch trusted that record: the
+ * last member's reminders stayed for good.
+ *
+ * Every step now answers true or false, and only a sweep in which every step
+ * answered true is recorded as one. A step that does not answer within
+ * `stepDeadlineMs` counts as failed, so one stuck OS call cannot hold every
+ * later transition's sweep behind it.
+ */
+export const SWEEP_STEP_DEADLINE_MS = 10_000;
+let stepDeadlineMs = SWEEP_STEP_DEADLINE_MS;
+
+async function settled(work: () => Promise<void>): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    await Promise.race([
+      work(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('sweep step timed out')), stepDeadlineMs);
+      }),
+    ]);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+function tryWipeWhoopTokens(): Promise<boolean> {
+  return settled(async () => {
     const mod = await deps.secureStore();
     const SecureStore = (mod as { default?: unknown }).default ?? mod;
     const api = SecureStore as { deleteItemAsync?(key: string): Promise<void> };
+    // A store with no delete (Expo Go, web) can hold no token either.
     if (typeof api.deleteItemAsync === 'function') {
       await api.deleteItemAsync(WHOOP_TOKEN_KEY);
     }
-  } catch {
-    // Best-effort: Expo Go / web has no SecureStore; nothing to wipe there.
-  }
+  });
+}
+
+/**
+ * Exported for account deletion (`services/localAccountWipe.ts`). Never
+ * throws; the sweep uses the form that reports failure.
+ */
+export async function wipeWhoopTokens(): Promise<void> {
+  await tryWipeWhoopTokens();
 }
 
 const isMemberTag = (id: unknown): id is string =>
@@ -166,60 +211,82 @@ const isMemberAlert = (n: { request?: { content?: { data?: unknown } } }): boole
   return typeof kind === 'string' && REMOTE_MEMBER_ALERT_KINDS.includes(kind);
 };
 
+interface NotificationsApi {
+  getAllScheduledNotificationsAsync?(): Promise<Array<{ identifier?: string }>>;
+  cancelScheduledNotificationAsync?(id: string): Promise<void>;
+  getPresentedNotificationsAsync?(): Promise<
+    Array<{ request?: { identifier?: string; content?: { data?: unknown } } }>
+  >;
+  dismissNotificationAsync?(id: string): Promise<void>;
+}
+
+/**
+ * Both halves are always attempted: a failed cancel must not leave delivered
+ * reminders in the notification centre as well. True only when the module
+ * loaded and every cancel and dismiss it attempted went through.
+ */
+async function tryCancelScopedNotifications(): Promise<boolean> {
+  let Notif: NotificationsApi | undefined;
+  const loaded = await settled(async () => {
+    Notif = (await deps.notifications()) as NotificationsApi;
+  });
+  if (!loaded || !Notif) return false;
+  const api = Notif;
+  const scheduledOk = await settled(async () => {
+    if (
+      typeof api.getAllScheduledNotificationsAsync !== 'function' ||
+      typeof api.cancelScheduledNotificationAsync !== 'function'
+    ) {
+      return; // no scheduler on this platform: nothing can be pending
+    }
+    const scheduled = await api.getAllScheduledNotificationsAsync();
+    const results = await Promise.allSettled(
+      scheduled
+        .filter((n) => isMemberTag(n.identifier))
+        .map((n) => api.cancelScheduledNotificationAsync!(n.identifier!)),
+    );
+    if (results.some((r) => r.status === 'rejected')) throw new Error('a reminder was not cancelled');
+  });
+  const deliveredOk = await settled(async () => {
+    if (
+      typeof api.getPresentedNotificationsAsync !== 'function' ||
+      typeof api.dismissNotificationAsync !== 'function'
+    ) {
+      return;
+    }
+    const presented = await api.getPresentedNotificationsAsync();
+    const results = await Promise.allSettled(
+      presented
+        .filter(
+          (n) =>
+            isMemberTag(n.request?.identifier) ||
+            (typeof n.request?.identifier === 'string' && isMemberAlert(n)),
+        )
+        .map((n) => api.dismissNotificationAsync!(n.request!.identifier!)),
+    );
+    if (results.some((r) => r.status === 'rejected')) throw new Error('a reminder was not dismissed');
+  });
+  return scheduledOk && deliveredOk;
+}
+
 /**
  * Cancels every reminder this app scheduled for a member, and takes the ones
  * already delivered out of the notification centre.
  *
- * Exported for account deletion (`services/localAccountWipe.ts`).
+ * Exported for account deletion (`services/localAccountWipe.ts`). Never
+ * throws; the sweep uses the form that reports failure.
  */
 export async function cancelScopedNotifications(): Promise<void> {
-  let Notif: {
-    getAllScheduledNotificationsAsync?(): Promise<Array<{ identifier?: string }>>;
-    cancelScheduledNotificationAsync?(id: string): Promise<void>;
-    getPresentedNotificationsAsync?(): Promise<
-      Array<{ request?: { identifier?: string; content?: { data?: unknown } } }>
-    >;
-    dismissNotificationAsync?(id: string): Promise<void>;
-  };
-  try {
-    Notif = (await deps.notifications()) as typeof Notif;
-  } catch {
-    return; // notifications module unavailable (web/tests)
-  }
-  try {
-    if (
-      typeof Notif.getAllScheduledNotificationsAsync === 'function' &&
-      typeof Notif.cancelScheduledNotificationAsync === 'function'
-    ) {
-      const scheduled = await Notif.getAllScheduledNotificationsAsync();
-      await Promise.all(
-        scheduled
-          .filter((n) => isMemberTag(n.identifier))
-          .map((n) => Notif.cancelScheduledNotificationAsync!(n.identifier!).catch(() => {})),
-      );
-    }
-  } catch {
-    // Best-effort. The delivered sweep below still runs.
-  }
-  try {
-    if (
-      typeof Notif.getPresentedNotificationsAsync === 'function' &&
-      typeof Notif.dismissNotificationAsync === 'function'
-    ) {
-      const presented = await Notif.getPresentedNotificationsAsync();
-      await Promise.all(
-        presented
-          .filter(
-            (n) =>
-              isMemberTag(n.request?.identifier) ||
-              (typeof n.request?.identifier === 'string' && isMemberAlert(n)),
-          )
-          .map((n) => Notif.dismissNotificationAsync!(n.request!.identifier!).catch(() => {})),
-      );
-    }
-  } catch {
-    // best-effort
-  }
+  await tryCancelScopedNotifications();
+}
+
+/** Both are always attempted. True only when both went through. */
+async function tryEndMemberLiveState(): Promise<boolean> {
+  const ended = await settled(async () => {
+    await deps.endLiveActivity();
+  });
+  const cleared = await settled(() => deps.clearHealthDiagnostics());
+  return ended && cleared;
 }
 
 /**
@@ -230,46 +297,45 @@ export async function cancelScopedNotifications(): Promise<void> {
  * process adopts it as its own.
  */
 export async function endMemberLiveState(): Promise<void> {
-  try {
-    await deps.endLiveActivity();
-  } catch {
-    // No native module in this build (Android, older iOS, tests).
-  }
-  try {
-    await deps.clearHealthDiagnostics();
-  } catch {
-    // best-effort
-  }
+  await tryEndMemberLiveState();
 }
 
 /**
  * G5: stop the departing member's Travel flight-change alerts reaching this
  * phone. Destroys nothing of the member's: their trips, their documents and
  * their account are untouched. They turn alerts on again when they return.
+ *
+ * ── NOT ONE OF THE RETRIED STEPS (C1 on top of G5) ─────────────────────────
+ *
+ * This runs once, when a member leaves, and is never in `owed`. A sweep
+ * retry runs for the person the record already names, who may by then have
+ * turned alerts on for themselves; the release marks EVERY registration on
+ * the phone, so repeating it there would switch off the wrong member's
+ * alerts. A release that could not be delivered is retried by its own queue
+ * (`travel/alertBinding.ts`), which the server honours only for the member
+ * the registration was made for.
+ *
+ * It is held to the same deadline as the other steps so a stuck call cannot
+ * hold later sweeps; the work it started is not cancelled. Never throws.
  */
 export async function releaseMemberTravelAlerts(): Promise<void> {
-  try {
-    await deps.releaseTravelAlerts();
-  } catch {
-    // No travel module in this build, or no secure storage. Nothing was
-    // registered from here, so there is nothing to release.
-  }
+  // A failure means no travel module in this build, or no secure storage:
+  // nothing was registered from here, so there is nothing to release.
+  await settled(() => deps.releaseTravelAlerts());
 }
 
 /**
  * O-2: delete the SIGNING-OUT user's scoped calendar keys. `prev` is supplied
  * by the coordinator, so this addresses the departing member's keys directly
  * (`${base}:${prevUserId}`) rather than the incoming scope. Another user's
- * keys are untouched.
+ * keys are untouched. Both keys are attempted; true only when both went.
  */
-async function purgeScopedCalendarData(prevUserId: string): Promise<void> {
-  try {
-    for (const base of CALENDAR_SCOPED_KEYS) {
-      await AsyncStorage.removeItem(`${base}:${prevUserId}`);
-    }
-  } catch {
-    // best-effort
+async function tryPurgeScopedCalendarData(prevUserId: string): Promise<boolean> {
+  let ok = true;
+  for (const base of CALENDAR_SCOPED_KEYS) {
+    if (!(await settled(() => AsyncStorage.removeItem(`${base}:${prevUserId}`)))) ok = false;
   }
+  return ok;
 }
 
 /**
@@ -288,6 +354,23 @@ export type CleanupAction =
   | 'travel-alerts-release'
   | 'calendar-purge';
 
+const ALL_OS_STEPS: readonly OwedSweepStep[] = ['whoop-wipe', 'notifications-cancel', 'live-state-end'];
+const OS_STEP: Record<OwedSweepStep, () => Promise<boolean>> = {
+  'whoop-wipe': tryWipeWhoopTokens,
+  'notifications-cancel': tryCancelScopedNotifications,
+  'live-state-end': tryEndMemberLiveState,
+};
+
+/** What a sweep did, and what it could not do. */
+export interface SweepOutcome {
+  /** Every step that was attempted, in order, whether or not it went through. */
+  readonly attempted: CleanupAction[];
+  /** OS-level steps that failed and are still owed. */
+  readonly owed: OwedSweepStep[];
+  /** Members whose sign-out calendar purge failed and is still owed. */
+  readonly calendarOwed: string[];
+}
+
 /** What the pipeline was told about who the OS-level leftovers belong to. */
 export interface CleanupEvidence {
   /**
@@ -295,6 +378,10 @@ export interface CleanupEvidence {
    * for. Defaults to "not known", which always cleans.
    */
   readonly owner?: DeviceArtifactOwner;
+  /** Steps the last sweep for `owner` left unfinished. */
+  readonly owed?: readonly OwedSweepStep[];
+  /** Earlier sign-outs whose calendar purge is still owed. */
+  readonly calendarOwed?: readonly string[];
 }
 
 /**
@@ -320,34 +407,76 @@ function leftoversBelongToIncoming(
   return false;
 }
 
-/** The phase-2 pipeline. Exported for direct testing. */
+/**
+ * The sweep, with its failures. Never throws.
+ *
+ * When the record already names the incoming person, only the steps their
+ * last sweep left unfinished are run again. That is what makes a retry safe:
+ * a member whose WHOOP wipe went through, and who has since linked WHOOP
+ * themselves, does not lose that link because a reminder cancel is still
+ * owed. For anyone else, or with no usable record, every step runs.
+ *
+ * A calendar purge owed from an earlier sign-out is retried here too, except
+ * while that same member is the one signing in: their keys are in use again,
+ * and their next sign-out removes them. It stays owed until then.
+ */
+export async function sweepForTransition(
+  prev: ScopeState,
+  next: ScopeState,
+  evidence: CleanupEvidence = {},
+): Promise<SweepOutcome> {
+  const attempted: CleanupAction[] = [];
+  const owed: OwedSweepStep[] = [];
+  const calendarOwed: string[] = [];
+  // Only a real answer may destroy anything. An UNVERIFIABLE hop must not.
+  if (next.status !== 'AUTHENTICATED' && next.status !== 'ANONYMOUS') {
+    return { attempted, owed: [...(evidence.owed ?? [])], calendarOwed: [...(evidence.calendarOwed ?? [])] };
+  }
+  // Beta Sprint 004: the same member relaunching the app keeps their own
+  // WHOOP link, reminders and Live Activity. Before this, every launch of an
+  // isolated build swept all three.
+  const retryOnly = leftoversBelongToIncoming(prev, next, evidence.owner ?? UNKNOWN_ARTIFACT_OWNER);
+  const steps = retryOnly ? ALL_OS_STEPS.filter((s) => (evidence.owed ?? []).includes(s)) : ALL_OS_STEPS;
+  for (const step of steps) {
+    attempted.push(step);
+    if (!(await OS_STEP[step]())) owed.push(step);
+  }
+  // G5: only when somebody has left. Never on a retry for the person the
+  // record already names: any alert registration on the phone is then theirs.
+  if (!retryOnly) {
+    await releaseMemberTravelAlerts();
+    attempted.push('travel-alerts-release');
+  }
+  const incoming = next.status === 'AUTHENTICATED' ? next.userId : null;
+  const purge = new Set<string>(evidence.calendarOwed ?? []);
+  // Sign-out only: a real prior member, affirmatively leaving.
+  if (prev.status === 'AUTHENTICATED' && next.status === 'ANONYMOUS') purge.add(prev.userId);
+  for (const memberId of purge) {
+    if (memberId === incoming) {
+      calendarOwed.push(memberId);
+      continue;
+    }
+    if (!attempted.includes('calendar-purge')) attempted.push('calendar-purge');
+    if (!(await tryPurgeScopedCalendarData(memberId))) calendarOwed.push(memberId);
+  }
+  return { attempted, owed, calendarOwed };
+}
+
+/**
+ * The phase-2 pipeline. Exported for direct testing. Returns the steps it
+ * attempted; `sweepForTransition` also says which of them failed.
+ */
 export async function runUserScopeCleanup(
   prev: ScopeState,
   next: ScopeState,
   evidence: CleanupEvidence = {},
 ): Promise<CleanupAction[]> {
-  // Only a real answer may destroy anything. An UNVERIFIABLE hop must not.
-  if (next.status !== 'AUTHENTICATED' && next.status !== 'ANONYMOUS') return [];
-  // Beta Sprint 004: the same member relaunching the app keeps their own
-  // WHOOP link, reminders and Live Activity. Before this, every launch of an
-  // isolated build swept all three.
-  if (leftoversBelongToIncoming(prev, next, evidence.owner ?? UNKNOWN_ARTIFACT_OWNER)) return [];
-  const performed: CleanupAction[] = [];
-  await wipeWhoopTokens();
-  performed.push('whoop-wipe');
-  await cancelScopedNotifications();
-  performed.push('notifications-cancel');
-  await endMemberLiveState();
-  performed.push('live-state-end');
-  await releaseMemberTravelAlerts();
-  performed.push('travel-alerts-release');
-  // Sign-out only: a real prior member, affirmatively leaving.
-  if (prev.status === 'AUTHENTICATED' && next.status === 'ANONYMOUS') {
-    await purgeScopedCalendarData(prev.userId);
-    performed.push('calendar-purge');
-  }
-  return performed;
+  return (await sweepForTransition(prev, next, evidence)).attempted;
 }
+
+const DEPARTURE_STEPS: readonly OwedSweepStep[] = ['notifications-cancel', 'live-state-end'];
+/** Flag-off departure steps that failed in this launch. Never stored. */
+const departureOwed = new Set<OwedSweepStep>();
 
 /**
  * Beta Sprint 001 — the pipeline while the isolation flag is OFF.
@@ -363,6 +492,11 @@ export async function runUserScopeCleanup(
  * the flag off no owner is recorded either (the flag-off laws forbid any owner
  * marker and any storage I/O on this path), so a member who was replaced
  * while the app was closed is not detected here.
+ *
+ * C1: a step that fails here is remembered IN MEMORY ONLY (`departureOwed`)
+ * and run again at the next signed-in or signed-out answer in this launch.
+ * Nothing is stored, so closing the app forgets it; that is the same pinned
+ * limit as the paragraph above.
  */
 export async function runMemberDepartureCleanup(
   prev: ScopeState,
@@ -373,29 +507,52 @@ export async function runMemberDepartureCleanup(
     next.status === 'ANONYMOUS' ||
     (next.status === 'AUTHENTICATED' && next.userId !== prev.userId);
   if (!departed) return [];
-  await cancelScopedNotifications();
-  await endMemberLiveState();
+  const performed = await runDepartureSteps(DEPARTURE_STEPS);
   // The record this reads names no member and is not stored data of theirs;
-  // nothing of the member's is removed (see `travel/alertBinding.ts`).
+  // nothing of the member's is removed (see `travel/alertBinding.ts`). It is
+  // run for this departure only and is never retried from here.
   await releaseMemberTravelAlerts();
-  return ['notifications-cancel', 'live-state-end', 'travel-alerts-release'];
+  return [...performed, 'travel-alerts-release'];
+}
+
+async function runDepartureSteps(steps: readonly OwedSweepStep[]): Promise<CleanupAction[]> {
+  for (const step of steps) {
+    if (await OS_STEP[step]()) departureOwed.delete(step);
+    else departureOwed.add(step);
+  }
+  return [...steps];
+}
+
+/**
+ * Flag off: run again whatever an earlier departure in this launch could not
+ * finish. Only on a real answer; an UNVERIFIABLE hop retries nothing. The
+ * Travel alert release is not among them (see `releaseMemberTravelAlerts`).
+ */
+export async function retryOwedDepartureCleanup(next: ScopeState): Promise<CleanupAction[]> {
+  if (next.status !== 'AUTHENTICATED' && next.status !== 'ANONYMOUS') return [];
+  return runDepartureSteps(DEPARTURE_STEPS.filter((s) => departureOwed.has(s)));
 }
 
 /**
  * The isolated-build pipeline with its bookkeeping: read who the leftovers
  * belong to, clean if that is not the incoming person, then record the
- * incoming person. The record is written only AFTER the sweep, so a sweep cut
- * short by the app being closed is repeated at the next launch.
+ * outcome. The record is written only AFTER the sweep, so a sweep cut short
+ * by the app being closed is repeated at the next launch, and it names the
+ * incoming person as swept-for only when every step went through.
  */
 export async function runIsolatedTransition(
   prev: ScopeState,
   next: ScopeState,
 ): Promise<CleanupAction[]> {
   if (next.status !== 'AUTHENTICATED' && next.status !== 'ANONYMOUS') return [];
-  const owner = await readDeviceArtifactOwner();
-  const performed = await runUserScopeCleanup(prev, next, { owner });
-  await recordDeviceArtifactOwner(next.status === 'AUTHENTICATED' ? next.userId : null);
-  return performed;
+  const record = await readDeviceSweepRecord();
+  const outcome = await sweepForTransition(prev, next, record);
+  await recordDeviceSweep(
+    next.status === 'AUTHENTICATED' ? next.userId : null,
+    outcome.owed,
+    outcome.calendarOwed,
+  );
+  return outcome.attempted;
 }
 
 let wired = false;
@@ -426,12 +583,22 @@ export function wireUserScopeCleanup(): void {
   // reminders and Live Activity until somebody signed in. In an isolated build
   // that answer is swept here. A transition the coordinator does handle moves
   // the generation, and is left to it.
+  //
+  // C1: with the flag off, the same listener retries a departure step that
+  // failed earlier in this launch. It reads and writes nothing.
   let seenGeneration = getUserScopeGeneration();
   subscribeScopeState((next) => {
     const generation = getUserScopeGeneration();
     const handledByCoordinator = generation !== seenGeneration;
     seenGeneration = generation;
-    if (handledByCoordinator || next.status !== 'ANONYMOUS' || !isScopeIsolationEnabled()) return;
+    if (handledByCoordinator) return;
+    if (next.status !== 'AUTHENTICATED' && next.status !== 'ANONYMOUS') return;
+    if (!isScopeIsolationEnabled()) {
+      if (departureOwed.size === 0) return;
+      void inOrder(() => retryOwedDepartureCleanup(next)).catch(() => undefined);
+      return;
+    }
+    if (next.status !== 'ANONYMOUS') return;
     void inOrder(() => runIsolatedTransition({ status: 'UNRESOLVED' }, next)).catch(() => undefined);
   });
 }
@@ -446,6 +613,13 @@ export function __resetUserScopeCleanupForTests(): void {
   wired = false;
   chain = Promise.resolve();
   deps = DEFAULT_DEPS;
+  departureOwed.clear();
+  stepDeadlineMs = SWEEP_STEP_DEADLINE_MS;
+}
+
+/** TEST-ONLY: how long a sweep step may take before it counts as failed. */
+export function __setSweepStepDeadlineMsForTests(ms: number): void {
+  stepDeadlineMs = ms;
 }
 
 /** TEST-ONLY: stand in for the OS so a test can see each step. */
