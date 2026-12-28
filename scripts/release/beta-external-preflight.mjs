@@ -79,6 +79,36 @@ export const DEFAULT_POLICY = Object.freeze({
     EXPO_PUBLIC_CLERK_PROXY_URL: 'UNTRUSTED_AUTH_ROUTE',
     EXPO_PUBLIC_DOMAIN: 'UNTRUSTED_API',
   }),
+  /**
+   * The only properties a resolved external profile may carry at the top
+   * level. Anything else (credentials source, prebuild command, legacy
+   * release channel, a custom build config, ...) is blocked until reviewed.
+   */
+  allowedProfileKeys: Object.freeze([
+    'channel',
+    'env',
+    'ios',
+    'android',
+    'distribution',
+    'autoIncrement',
+    'node',
+    'environment',
+    'developmentClient',
+  ]),
+  /**
+   * The only properties allowed inside `ios` / `android`. EAS lets a platform
+   * object repeat common properties (`env`, `channel`, `environment`,
+   * `developmentClient`, ...) and the platform value WINS for that platform,
+   * so a platform object could silently replace anything checked above. None
+   * are allowed: every security-relevant value must sit at the top level of
+   * the profile, where it is checked once for both platforms.
+   */
+  allowedPlatformKeys: Object.freeze({
+    ios: Object.freeze(['resourceClass', 'simulator']),
+    android: Object.freeze(['buildType']),
+  }),
+  allowedAndroidBuildTypes: Object.freeze(['apk', 'app-bundle']),
+  allowedDistributions: Object.freeze(['store', 'internal']),
   /** A profile whose name starts with one of these may not be an ancestor. */
   forbiddenAncestorPrefixes: Object.freeze([
     'internal',
@@ -90,6 +120,28 @@ export const DEFAULT_POLICY = Object.freeze({
   /** The profile every external profile must descend from. */
   requiredAncestor: 'production',
 });
+
+/**
+ * Common build-profile properties EAS also accepts inside a platform object.
+ * Used only to name the finding; anything not allow-listed is blocked anyway.
+ */
+const COMMON_PROFILE_KEYS = Object.freeze([
+  'extends',
+  'credentialsSource',
+  'withoutCredentials',
+  'releaseChannel',
+  'prebuildCommand',
+  'buildArtifactPaths',
+  'cache',
+  'config',
+  'image',
+  'resourceClass',
+  'corepack',
+  'pnpm',
+  'yarn',
+  'bun',
+  'expoCli',
+]);
 
 const MAX_DEPTH = 16;
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -196,6 +248,32 @@ function checkProfile(build, name, policy) {
 
   const { merged, malformed } = mergeChain(build, chain);
   for (const key of malformed) block('SECTION_MALFORMED', key, 'is not an object somewhere in the chain');
+
+  // --- profile and platform shape ------------------------------------------
+  for (const key of Object.keys(merged)) {
+    if (!policy.allowedProfileKeys.includes(key)) {
+      block('UNKNOWN_PROFILE_KEY', safeName(key), 'is not an approved build-profile property');
+    }
+  }
+  for (const platform of ['ios', 'android']) {
+    for (const key of Object.keys(merged[platform])) {
+      if (policy.allowedPlatformKeys[platform].includes(key)) continue;
+      const common = policy.allowedProfileKeys.includes(key) || COMMON_PROFILE_KEYS.includes(key);
+      block(
+        common ? 'PLATFORM_OVERRIDE' : 'UNKNOWN_PLATFORM_KEY',
+        `${platform}.${safeName(key)}`,
+        common
+          ? `would replace the checked value on ${platform} builds`
+          : `is not an approved ${platform} property`,
+      );
+    }
+  }
+  if (own(merged.android, 'buildType') && !policy.allowedAndroidBuildTypes.includes(merged.android.buildType)) {
+    block('ANDROID_BUILD_TYPE', 'android.buildType', 'is not an approved Android build type');
+  }
+  if (own(merged, 'distribution') && !policy.allowedDistributions.includes(merged.distribution)) {
+    block('DISTRIBUTION_MALFORMED', 'distribution', 'is not an approved distribution');
+  }
 
   // --- update channel ------------------------------------------------------
   if (!own(merged, 'channel')) block('CHANNEL_MISSING', 'channel', 'no update channel resolves');

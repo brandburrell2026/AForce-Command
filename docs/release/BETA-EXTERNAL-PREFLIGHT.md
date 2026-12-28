@@ -38,7 +38,19 @@ from `beta-external`) or set directly on the profile.
 | Update channel | missing, malformed, or anything other than `beta-external` | `CHANNEL_MISSING` `CHANNEL_MALFORMED` `WRONG_CHANNEL` |
 | Internal surfaces | internal switch, demo, Social v0.4, staging, capture, Clerk proxy or legacy domain variable **present at any value** | `INTERNAL_OVERLAY` `DEMO_MODE` `INTERNAL_CAPABILITY` `STAGING_BUILD` `UNTRUSTED_AUTH_ROUTE` `UNTRUSTED_API` |
 | Capabilities | the five approved `EXPO_PUBLIC_CAP_*` variables are not exactly present and `'true'`; any other capability | `CAPABILITY_MISSING` `CAPABILITY_VALUE` `UNAPPROVED_CAPABILITY` |
+| Platform overrides | `ios` or `android` carries anything except `ios.resourceClass`, `ios.simulator: false`, `android.buildType` (`apk` / `app-bundle`) — set directly or inherited | `PLATFORM_OVERRIDE` `UNKNOWN_PLATFORM_KEY` `ANDROID_BUILD_TYPE` |
+| Profile properties | a top-level property outside the approved list (e.g. `credentialsSource`, `withoutCredentials`, `releaseChannel`, `prebuildCommand`, `config`); an unknown `distribution` | `UNKNOWN_PROFILE_KEY` `DISTRIBUTION_MALFORMED` |
 | Everything else | any variable not on the allow-list; a non-string value; a secret-shaped value; a development client; a simulator build; a non-production EAS `environment` | `UNKNOWN_ENV` `ENV_VALUE_MALFORMED` `SECRET_IN_CONFIG` `DEV_CLIENT` `SIMULATOR_BUILD` `UNTRUSTED_EAS_ENVIRONMENT` |
+
+**Platform objects.** EAS accepts common properties (`env`, `channel`,
+`environment`, `developmentClient`, `distribution`, ...) inside `ios` and
+`android`, and the platform value wins on that platform. A platform object
+could therefore replace a checked value for one platform only. The preflight
+does not try to resolve those: it blocks them outright, even when the value
+restates an approved one. Every security-relevant value must sit at the top
+level of the profile, where it is checked once for both platforms. To add a
+platform or profile property, add it to `allowedPlatformKeys` /
+`allowedProfileKeys` after review.
 
 The approved values live in `DEFAULT_POLICY` at the top of the script. Changing
 that list is a release decision, not a refactor.

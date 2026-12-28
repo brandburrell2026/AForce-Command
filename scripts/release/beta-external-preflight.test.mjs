@@ -239,6 +239,107 @@ for (const profile of PROFILES) {
   });
 }
 
+// ------------------------------------------------ platform-level overrides --
+// EAS lets `ios` / `android` repeat common properties, and the platform value
+// wins on that platform. Each of these would otherwise slip past the checks.
+const PLATFORM_OVERRIDES = [
+  ['internal overlay in env', { env: { EXPO_PUBLIC_INTERNAL_TESTFLIGHT: 'true' } }],
+  ['test sign-in key in env', { env: { [CLERK]: TEST } }],
+  ['untrusted API in env', { env: { [BASE]: 'https://elsewhere.test/api' } }],
+  ['empty env', { env: {} }],
+  ['env not an object', { env: 'x' }],
+  ['channel', { channel: 'internal' }],
+  ['the approved channel, restated', { channel: 'beta-external' }],
+  ['environment', { environment: 'preview' }],
+  ['environment production', { environment: 'production' }],
+  ['developmentClient', { developmentClient: true }],
+  ['developmentClient false', { developmentClient: false }],
+  ['distribution', { distribution: 'internal' }],
+  ['autoIncrement', { autoIncrement: false }],
+  ['node', { node: '18.0.0' }],
+  ['legacy releaseChannel', { releaseChannel: 'internal' }],
+  ['credentialsSource', { credentialsSource: 'local' }],
+  ['withoutCredentials', { withoutCredentials: true }],
+  ['prebuildCommand', { prebuildCommand: 'prebuild --clean' }],
+  ['custom build config', { config: 'internal.yml' }],
+  ['image', { image: 'latest' }],
+  ['extends', { extends: 'internal' }],
+];
+const PLATFORM_SOURCES = [
+  ['set on the profile', (b, profile) => b[profile]],
+  ['inherited from production', (b) => b.production],
+];
+for (const profile of PROFILES) {
+  for (const platform of ['ios', 'android']) {
+    for (const [where, target] of PLATFORM_SOURCES) {
+      for (const [label, patch] of PLATFORM_OVERRIDES) {
+        blocks(`${platform} ${label}, ${where}`, profile, 'PLATFORM_OVERRIDE', (b) => {
+          const p = target(b, profile);
+          p[platform] = { ...(p[platform] ?? {}), ...patch };
+        });
+      }
+      blocks(`${platform} unknown property, ${where}`, profile, 'UNKNOWN_PLATFORM_KEY', (b) => {
+        const p = target(b, profile);
+        p[platform] = { ...(p[platform] ?? {}), somethingNew: true };
+      });
+      blocks(`${platform} section not an object, ${where}`, profile, 'SECTION_MALFORMED', (b) => {
+        target(b, profile)[platform] = 'apk';
+      });
+    }
+  }
+  blocks('ios property on android', profile, 'UNKNOWN_PLATFORM_KEY', (b) => {
+    b[profile].android = { simulator: false };
+  });
+  blocks('android property on ios', profile, 'UNKNOWN_PLATFORM_KEY', (b) => {
+    b[profile].ios = { buildType: 'apk' };
+  });
+  blocks('unapproved Android build type', profile, 'ANDROID_BUILD_TYPE', (b) => {
+    b[profile].android = { buildType: 'development-build' };
+  });
+  for (const [label, patch] of [
+    ['legacy releaseChannel', { releaseChannel: 'internal' }],
+    ['credentialsSource', { credentialsSource: 'local' }],
+    ['withoutCredentials', { withoutCredentials: true }],
+    ['prebuildCommand', { prebuildCommand: 'prebuild --clean' }],
+    ['custom build config', { config: 'internal.yml' }],
+    ['unknown property', { somethingNew: 1 }],
+  ]) {
+    blocks(`top-level ${label}`, profile, 'UNKNOWN_PROFILE_KEY', (b) => Object.assign(b[profile], patch));
+    blocks(`top-level ${label} inherited`, profile, 'UNKNOWN_PROFILE_KEY', (b) =>
+      Object.assign(b.production, patch),
+    );
+  }
+  blocks('unknown distribution', profile, 'DISTRIBUTION_MALFORMED', (b) => {
+    b[profile].distribution = 'simulator';
+  });
+}
+
+test('the two reported bypasses are blocked', () => {
+  const overlay = run((b) => {
+    b.production.ios.env = { EXPO_PUBLIC_INTERNAL_TESTFLIGHT: 'true' };
+  });
+  for (const profile of PROFILES) assert.deepEqual(codes(overlay, profile), ['PLATFORM_OVERRIDE']);
+  const key = run((b) => {
+    b['beta-external-apk'].android.env = { [CLERK]: TEST };
+  });
+  assert.deepEqual(codes(key, 'beta-external'), []);
+  assert.deepEqual(codes(key, 'beta-external-apk'), ['PLATFORM_OVERRIDE']);
+});
+
+test('positive: the platform settings in use today stay allowed', () => {
+  const result = run((b) => {
+    b.production.ios = { resourceClass: 'm-medium', simulator: false };
+    b.production.android = { buildType: 'app-bundle' };
+    b['beta-external-apk'].android = { buildType: 'apk' };
+    b['beta-external-apk'].distribution = 'internal';
+    b.production.node = '22.13.0';
+    b.production.autoIncrement = true;
+    b['beta-external'].environment = 'production';
+    b['beta-external'].developmentClient = false;
+  });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+});
+
 for (const prefix of DEFAULT_POLICY.forbiddenAncestorPrefixes) {
   blocks(`ancestor named ${prefix}-x between it and production`, 'beta-external', 'UNSAFE_ANCESTOR', (b) => {
     b[`${prefix}-x`] = { extends: 'production' };
