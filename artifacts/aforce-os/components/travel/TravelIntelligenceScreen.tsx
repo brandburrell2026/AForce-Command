@@ -906,10 +906,16 @@ export function TravelIntelligenceScreen() {
                         throw new Error(
                           "Flight-change alerts have not been activated for this pilot.",
                         );
-                      await travel.request(
-                        "/device",
-                        "POST",
-                        await travelPushRegistration(),
+                      // Checks the member is still the one signed in after
+                      // the push token arrives, and records the registration
+                      // before it is sent so it can always be released.
+                      const { enableTravelAlerts } =
+                        await import("@/services/travel/alertBindingRuntime");
+                      await enableTravelAlerts(
+                        travel.owner!,
+                        travelPushRegistration,
+                        (registration) =>
+                          travel.request("/device", "POST", registration),
                       );
                     }, "Flight-change monitoring enabled. Alerts appear only when a later provider check detects a change."),
                 )}
@@ -953,9 +959,11 @@ export function TravelIntelligenceScreen() {
                   "Turn off flight-change alerts on this device",
                   () =>
                     void act(async () => {
-                      await travel.request("/device", "DELETE", {
-                        deviceId: await travelDeviceId(),
-                      });
+                      const deviceId = await travelDeviceId();
+                      await travel.request("/device", "DELETE", { deviceId });
+                      const { travelAlerts } =
+                        await import("@/services/travel/alertBindingRuntime");
+                      await travelAlerts.disabled(deviceId);
                     }, "Flight-change alerts disabled on this device."),
                 )}
               </View>

@@ -14,6 +14,11 @@
  *  4. Beta Sprint 004: Concierge and Travel reminders, reminders already
  *     delivered, the AFORCE Live Activity and the in-memory Apple Health
  *     diagnostics capture. See docs/release/SPRINT004-READINESS.md.
+ *  5. Beta Sprint 004 follow-up (G5): Travel flight-change alerts. They are
+ *     sent by the server to the phone's push token, so they kept arriving
+ *     after the member who enabled them had left. The phone is taken off
+ *     remote notifications and the server is told to stop; see
+ *     `travel/alertBinding.ts` and docs/release/SPRINT004-TRAVEL-ALERT-PRIVACY.md.
  *
  * ── WHY THIS FILE NO LONGER TRACKS THE SCOPE ───────────────────────────────
  *
@@ -101,6 +106,11 @@ export interface DeviceCleanupDeps {
   endLiveActivity(): Promise<number>;
   /** Drops the in-memory Apple Health diagnostics capture. */
   clearHealthDiagnostics(): Promise<void>;
+  /**
+   * Stops Travel flight-change alerts reaching this phone: takes it off
+   * remote notifications and queues the server release (G5).
+   */
+  releaseTravelAlerts(): Promise<void>;
 }
 
 const DEFAULT_DEPS: DeviceCleanupDeps = {
@@ -113,6 +123,10 @@ const DEFAULT_DEPS: DeviceCleanupDeps = {
   clearHealthDiagnostics: async () => {
     const { clearAppleHealthDiagnostics } = await import('./appleHealthDiagnostics');
     clearAppleHealthDiagnostics();
+  },
+  releaseTravelAlerts: async () => {
+    const { releaseTravelAlertsForDeparture } = await import('./travel/alertBindingRuntime');
+    await releaseTravelAlertsForDeparture();
   },
 };
 
@@ -141,6 +155,18 @@ const isMemberTag = (id: unknown): id is string =>
   typeof id === 'string' && SCHEDULED_TAG_PREFIXES.some((p) => id.startsWith(p));
 
 /**
+ * A Travel flight-change alert is sent by the server, so the operating system
+ * names it and no prefix above can match it. It is recognised by its kind.
+ * One already on the Lock Screen when a member leaves is taken down with
+ * their reminders.
+ */
+export const REMOTE_MEMBER_ALERT_KINDS: readonly string[] = ['travel.status.v2'];
+const isMemberAlert = (n: { request?: { content?: { data?: unknown } } }): boolean => {
+  const kind = (n.request?.content?.data as { kind?: unknown } | null | undefined)?.kind;
+  return typeof kind === 'string' && REMOTE_MEMBER_ALERT_KINDS.includes(kind);
+};
+
+/**
  * Cancels every reminder this app scheduled for a member, and takes the ones
  * already delivered out of the notification centre.
  *
@@ -150,7 +176,9 @@ export async function cancelScopedNotifications(): Promise<void> {
   let Notif: {
     getAllScheduledNotificationsAsync?(): Promise<Array<{ identifier?: string }>>;
     cancelScheduledNotificationAsync?(id: string): Promise<void>;
-    getPresentedNotificationsAsync?(): Promise<Array<{ request?: { identifier?: string } }>>;
+    getPresentedNotificationsAsync?(): Promise<
+      Array<{ request?: { identifier?: string; content?: { data?: unknown } } }>
+    >;
     dismissNotificationAsync?(id: string): Promise<void>;
   };
   try {
@@ -181,7 +209,11 @@ export async function cancelScopedNotifications(): Promise<void> {
       const presented = await Notif.getPresentedNotificationsAsync();
       await Promise.all(
         presented
-          .filter((n) => isMemberTag(n.request?.identifier))
+          .filter(
+            (n) =>
+              isMemberTag(n.request?.identifier) ||
+              (typeof n.request?.identifier === 'string' && isMemberAlert(n)),
+          )
           .map((n) => Notif.dismissNotificationAsync!(n.request!.identifier!).catch(() => {})),
       );
     }
@@ -207,6 +239,20 @@ export async function endMemberLiveState(): Promise<void> {
     await deps.clearHealthDiagnostics();
   } catch {
     // best-effort
+  }
+}
+
+/**
+ * G5: stop the departing member's Travel flight-change alerts reaching this
+ * phone. Destroys nothing of the member's: their trips, their documents and
+ * their account are untouched. They turn alerts on again when they return.
+ */
+export async function releaseMemberTravelAlerts(): Promise<void> {
+  try {
+    await deps.releaseTravelAlerts();
+  } catch {
+    // No travel module in this build, or no secure storage. Nothing was
+    // registered from here, so there is nothing to release.
   }
 }
 
@@ -239,6 +285,7 @@ export type CleanupAction =
   | 'whoop-wipe'
   | 'notifications-cancel'
   | 'live-state-end'
+  | 'travel-alerts-release'
   | 'calendar-purge';
 
 /** What the pipeline was told about who the OS-level leftovers belong to. */
@@ -292,6 +339,8 @@ export async function runUserScopeCleanup(
   performed.push('notifications-cancel');
   await endMemberLiveState();
   performed.push('live-state-end');
+  await releaseMemberTravelAlerts();
+  performed.push('travel-alerts-release');
   // Sign-out only: a real prior member, affirmatively leaving.
   if (prev.status === 'AUTHENTICATED' && next.status === 'ANONYMOUS') {
     await purgeScopedCalendarData(prev.userId);
@@ -306,8 +355,8 @@ export async function runUserScopeCleanup(
  * With the flag off a transition reaches phase 2 only when a signed-in member
  * LEAVES (`userScope.resolveScope`, "a departure is a boundary"). This path
  * must destroy nothing stored: no WHOOP wipe, no calendar purge. What it does
- * is stop the departing member's reminders and Live Activity from carrying
- * into the next person's session. Moment and Travel reminders are rebuilt by
+ * is stop the departing member's reminders, Live Activity and Travel
+ * flight-change alerts from carrying into the next person's session. Moment and Travel reminders are rebuilt by
  * their own sync; a Concierge reminder is not (see the Sprint 004 gaps).
  *
  * A cold start or a first sign-in departs nobody, so it cancels nothing. With
@@ -326,7 +375,10 @@ export async function runMemberDepartureCleanup(
   if (!departed) return [];
   await cancelScopedNotifications();
   await endMemberLiveState();
-  return ['notifications-cancel', 'live-state-end'];
+  // The record this reads names no member and is not stored data of theirs;
+  // nothing of the member's is removed (see `travel/alertBinding.ts`).
+  await releaseMemberTravelAlerts();
+  return ['notifications-cancel', 'live-state-end', 'travel-alerts-release'];
 }
 
 /**
