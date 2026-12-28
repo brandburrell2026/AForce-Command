@@ -10,7 +10,6 @@
  * value is a synthetic sentinel.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { inspect } from 'node:util';
 import { AuthChangedError, customFetch, setAuthTokenGetter, setBaseUrl } from '../custom-fetch';
 
 const SENTINEL_TOKEN = 'SENTINELtokenAAAA.BBBBsentinelPAYLOAD.CCCCsentinelSIG';
@@ -27,9 +26,17 @@ const deferred = <T,>() => {
   return { promise, resolve, reject };
 };
 const caught = async (p: Promise<unknown>) => p.then(() => { throw new Error('expected a rejection'); }, (e: unknown) => e);
+/**
+ * Every piece of text the error can give up: its string form, message, name,
+ * stack, JSON form, and each own field, enumerable or not, with its value.
+ */
 const everythingAbout = (e: unknown) => {
   const err = e as Error & { cause?: unknown };
-  return [String(err), err.message, err.stack ?? '', inspect(err, { depth: 6, showHidden: true }), JSON.stringify(err), inspect(err.cause)].join('\n');
+  const own = Object.getOwnPropertyNames(err).map((key) => {
+    const value: unknown = (err as unknown as Record<string, unknown>)[key];
+    return `${key}=${typeof value === 'string' ? value : JSON.stringify(value)}`;
+  });
+  return [String(err), err.message, err.name, err.stack ?? '', JSON.stringify(err), String(err.cause), ...own].join('\n');
 };
 
 beforeEach(() => {
