@@ -185,7 +185,7 @@ Runbook: `docs/runbooks/circle-safety.md`. Nothing was applied or switched in th
 | Apple Health | Approved capability (`EXPO_PUBLIC_CAP_APPLE_HEALTH`) | No representative-device verification logged. Part 10 above. |
 | Samsung Health / Health Connect | No external Android build is authorized | Not verified on a device. Android scope is an open founder decision. |
 | WHOOP | `health_whoop_enabled` is `false` | Keep off. SS-03 step 2 (clearing stored plaintext) is off in production, and `whoopAuth.ts` loads the secure store with the same form as F1, so on a device its token may not persist at all (gap G3). |
-| Travel | Approved capability | Travel push registration is tied to the device, not cleared at sign-out (gap G5). `TRAVEL-2-DEVICE-QA.md` not run. |
+| Travel | Approved capability | Travel push registration is tied to the device (gap G5; follow-up in `SPRINT004-TRAVEL-ALERT-PRIVACY.md`, not run on a device). `TRAVEL-2-DEVICE-QA.md` not run. |
 | Stripe / Shopify | Server | Commerce chain proof open: Stripe test purchase, Shopify webhook registration (checklist §3). |
 | ElevenLabs voice | Server | Kill switch `kill.voice_overlay` exists. Not exercised. |
 | Model calls (Concierge, Smart Capture) | Server | Kill switches `kill.ai_router`, `kill.scan_recognition`. SS-10 consent and retention open. |
@@ -302,7 +302,7 @@ Social sets (no One Breath code was touched); the server denial matrix.
 | G2 | **Builds without per-member storage do not detect a member replaced while the app was closed.** The flag-off laws forbid recording an owner there. Pinned as a test. The external beta is not such a build. |
 | G3 | `whoopAuth.ts`, `healthConnection.ts` and `samsungHealth.ts` still load the secure store with the form that Hermes rejects, so on a device they probably fall back to memory. Left alone: making WHOOP tokens persist is a behaviour change for an integration that is off. Fix before WHOOP is enabled. |
 | G4 | **A Concierge reminder is not restored when its member signs back in.** Its saved record still says it is scheduled. Travel and Moment reminders are rebuilt by their own sync. |
-| G5 | **Travel push registration.** The server keeps the phone's push token against the member who enabled alerts. Nothing clears it at sign-out, so a server-sent Travel alert for A can reach the phone in B's session. Needs a server route and was not changed. |
+| G5 | **Travel push registration.** The server keeps the phone's push token against the member who enabled alerts, so a server-sent Travel alert for A could reach the phone in B's session. Addressed in the follow-up, with what remains open: `SPRINT004-TRAVEL-ALERT-PRIVACY.md`. Not run on a device. |
 | G6 | **Apple Health belongs to the phone.** iOS grants access per app, not per account. If B signs in on A's phone and connects, the data read is A's and would be sent under B's account. No code can tell them apart; it is a tester-instruction and consent matter. |
 | G7 | On a cold start as a different member, the sweep runs just after sign-in. If that member has a Moment locked in and the old Live Activity is still up at that instant, theirs is adopted and then ended, and returns the next time the app comes forward. |
 | G8 | The first launch of this build has no record, so it sweeps once: reminders and WHOOP link cleared, Moment reminders rebuilt. |
