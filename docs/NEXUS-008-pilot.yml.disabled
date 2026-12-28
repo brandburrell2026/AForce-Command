@@ -1,0 +1,72 @@
+# REVIEW ONLY. Keep outside .github/workflows. Activation requires a new review.
+name: NEXUS fixture pilot
+'on':
+  workflow_dispatch: {}
+permissions: {}
+jobs:
+  fixture:
+    name: NEXUS fixture evidence
+    if: >-
+      ${{ false &&
+          github.event_name == 'workflow_dispatch' &&
+          github.repository_id == '1250747668' &&
+          github.repository == 'brandburrell2026/AForce-Command' &&
+          github.ref == 'refs/heads/main' &&
+          github.workflow_ref == 'brandburrell2026/AForce-Command/.github/workflows/nexus-fixture.yml@refs/heads/main' &&
+          github.workflow_sha == github.sha &&
+          github.run_attempt == '1' &&
+          github.actor_id == vars.NEXUS_OPERATOR_ID &&
+          github.sha == vars.NEXUS_REVIEWED_SHA }}
+    environment:
+      name: nexus-fixture-review
+      deployment: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check independent approval before checkout
+        shell: bash
+        env:
+          APPROVED_RUN: ${{ vars.NEXUS_APPROVED_RUN_ID }}
+          APPROVED_SHA: ${{ vars.NEXUS_REVIEWED_SHA }}
+          OPERATOR: ${{ vars.NEXUS_OPERATOR_ID }}
+          SOURCE_WORKFLOW: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+          [[ "$GITHUB_REPOSITORY_ID" == 1250747668 ]]
+          [[ "$GITHUB_REPOSITORY" == brandburrell2026/AForce-Command ]]
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          [[ "$APPROVED_RUN" =~ ^[1-9][0-9]*$ && "$GITHUB_RUN_ID" == "$APPROVED_RUN" ]]
+          [[ "$OPERATOR" =~ ^[1-9][0-9]*$ && "$GITHUB_ACTOR_ID" == "$OPERATOR" ]]
+          [[ "$GITHUB_ACTOR" == "$GITHUB_TRIGGERING_ACTOR" ]]
+          [[ "$APPROVED_SHA" =~ ^[0-9a-f]{40}$ && "$GITHUB_SHA" == "$APPROVED_SHA" ]]
+          [[ "$SOURCE_WORKFLOW" == "$APPROVED_SHA" ]]
+      - name: Read the approved fixture
+        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/nexus/evidence/artifact.fixture.txt
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - name: Verify the one allowed digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          file=scripts/nexus/evidence/artifact.fixture.txt
+          [[ -f "$file" && ! -L "$file" && "$(realpath "$file")" == "$GITHUB_WORKSPACE/$file" ]]
+          [[ "$(sha256sum "$file" | cut -d ' ' -f1)" == 186ab6c158ec112e8269404332d520bf6e92565ff61e7e88f94e29d93e8f3ef7 ]]
+      - name: Attest the fixed digest
+        uses: actions/attest@8328c6e79c9e5a3aad215ba0398509307198c365
+        with:
+          subject-name: artifact.fixture.txt
+          subject-digest: sha256:186ab6c158ec112e8269404332d520bf6e92565ff61e7e88f94e29d93e8f3ef7
+          push-to-registry: false
+          create-storage-record: false
+          show-summary: false
