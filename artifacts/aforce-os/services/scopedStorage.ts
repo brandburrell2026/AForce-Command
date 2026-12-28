@@ -36,6 +36,13 @@
  * the departing member's bytes after a switch. A stale read throws
  * `ScopeChangedError` rather than returning the value.
  *
+ * The capture is taken in the SAME SYNCHRONOUS STEP that binds the key
+ * (`bindKey`), never after a further await. Beta Sprint 002 found that it used
+ * to be taken one microtask later, after `await resolveKey(...)`: an account
+ * change in the same synchronous block that issued the read left the key bound
+ * to A and the capture taken under B, so the check compared B with B and
+ * returned A's value. Key and capture must describe the same scope.
+ *
  * W1 (capture at write-enqueue) and W4 (publish only if still current) live in
  * `services/scopedWriteQueue.ts`, which documents all four windows together.
  *
@@ -51,12 +58,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SecureKV } from '@/utils/secureKV';
 import {
   resolveNamespace,
+  type Namespace,
   scopeResolved,
   migrationSettled,
   ScopeUnavailableError,
   ScopeChangedError,
 } from './userScope';
-import { captureScope, isScopeCurrent } from './scopedWriteQueue';
+import { captureScope, isScopeCurrent, type ScopeToken } from './scopedWriteQueue';
 
 /** `null` means "no durable home" — read as empty, drop the write. */
 type ResolvedKey = string | null;
@@ -70,13 +78,38 @@ type ResolvedKey = string | null;
  * authority never answers.
  */
 async function resolveKey(base: string, separator: ':' | '.'): Promise<ResolvedKey> {
+  return (await bindKey(base, separator)).key;
+}
+
+/** A key together with the scope it was computed under. */
+interface BoundKey {
+  readonly key: ResolvedKey;
+  /** Captured in the same synchronous step as `key`. Reads re-check it (W3). */
+  readonly token: ScopeToken;
+}
+
+/**
+ * Resolve the key AND capture the scope it belongs to, with no await between
+ * the two. For a caller that is not `pending` both happen synchronously inside
+ * the caller's own call, before control returns to it — so nothing the caller
+ * does next, including an account change in the same tick, can separate them.
+ */
+async function bindKey(base: string, separator: ':' | '.'): Promise<BoundKey> {
   let ns = resolveNamespace();
+  let token = captureScope();
   if (ns.kind === 'pending') {
     // Bounded: the watchdog guarantees this settles.
     await scopeResolved();
     ns = resolveNamespace();
+    // Identity became definite during the wait, which moves the generation.
+    // Re-capture here, in the same step as the definite namespace.
+    token = captureScope();
     // `pending` cannot repeat — the machine never returns to UNRESOLVED.
   }
+  return { key: keyFor(ns, base, separator), token };
+}
+
+function keyFor(ns: Namespace, base: string, separator: ':' | '.'): ResolvedKey {
   switch (ns.kind) {
     case 'member':
       return `${base}${separator}${ns.suffix}`;
@@ -104,13 +137,12 @@ function kv(): Promise<SecureKV> {
 
 export const scopedStorage = {
   async getItem(base: string): Promise<string | null> {
-    const key = await resolveKey(base, ':');
+    // W3 — the scope is captured WITH the key, before any await, and
+    // re-checked AFTER the native call. A check placed before the call cannot
+    // fire for a read whose native call is already in flight, which is exactly
+    // the read that returns the departing member's bytes after the switch.
+    const { key, token } = await bindKey(base, ':');
     if (key === null) return null; // signed out: definitely empty
-    // W3 — capture BEFORE the native call, re-check AFTER it. A check placed
-    // before the call cannot fire for a read whose native call is already in
-    // flight, which is exactly the read that returns the departing member's
-    // bytes after the switch.
-    const token = captureScope();
     await migrationSettled();
     const value = await AsyncStorage.getItem(key);
     if (!isScopeCurrent(token)) throw new ScopeChangedError();
@@ -132,9 +164,8 @@ export const scopedStorage = {
 
 export const scopedSecureKV = {
   async getItem(base: string): Promise<string | null> {
-    const key = await resolveKey(base, '.');
+    const { key, token } = await bindKey(base, '.'); // W3 — see the AsyncStorage read above
     if (key === null) return null;
-    const token = captureScope(); // W3 — see the AsyncStorage read above
     await migrationSettled();
     const secure = await kv();
     // Unscoped (flag off): the legacy bare key, exactly as before.
