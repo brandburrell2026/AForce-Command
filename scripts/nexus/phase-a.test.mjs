@@ -54,11 +54,14 @@ function filledPolicy() {
 }
 
 /**
- * The pilot as designed, replayed offline: one pull request, one workflow
- * that runs on GitHub's test merge, attested for that merge commit.
+ * NOT the pilot. The designed pilot is a manual run, which the verifier
+ * refuses (see the tests below). This is a shape the verifier does support,
+ * a pull request run on GitHub's test merge, replayed offline to show the
+ * existing checks still fail closed. Nothing may sign on pull_request.
  */
 function pilot(change = () => {}) {
   const policy = filledPolicy();
+  policy.workflows[0].ranOn = 'test_merge';
   const target = policy.providers[0];
   const job = (id, name) => ({ id, name, status: 'completed', conclusion: 'success', run_attempt: 2, head_sha: HEAD });
   const jobs = [job(9101, 'typecheck'), job(9102, 'tests')];
@@ -175,7 +178,7 @@ test('changing one expectation yields exactly the reason the map names', async (
 test('the policy template is refused until every placeholder is filled', async () => {
   const raw = JSON.parse(template);
   assert.deepEqual(raw.repo, { id: 1250747668, fullName: 'brandburrell2026/AForce-Command' });
-  assert.deepEqual([raw.attestation.issuer, raw.workflows.length, raw.workflows[0].ranOn], [ISSUER, 1, 'test_merge']);
+  assert.deepEqual([raw.attestation.issuer, raw.workflows.length, raw.workflows[0].ranOn], [ISSUER, 1, 'workflow_dispatch']);
   assert.equal(raw.attestation.buildWorkflow, raw.workflows[0].path);
   assert.equal(raw.observers.length, 2);
   const placeholders = template.match(/<[A-Z0-9_]+>/g);
@@ -183,8 +186,8 @@ test('the policy template is refused until every placeholder is filled', async (
   // As written, with the real repository and unfilled values: refused.
   const asWritten = await collectEvidence({ ...pilot(), policy: raw });
   assert.deepEqual(asWritten.reasons, ['bad_policy', 'not_live_evidence']);
-  // Leaving any single placeholder in place is enough to be refused or to block.
-  const filled = JSON.stringify(filledPolicy());
+  // Leaving any single placeholder in place is enough to be refused, even with a supported run kind.
+  const filled = JSON.stringify(pilot().policy);
   for (const [value, placeholder] of [['501', '"<PILOT_WORKFLOW_NUMERIC_ID>"'], ['"reviewer-two"', '"<INDEPENDENT_REVIEWER_LOGIN>"'],
     ['"typecheck"', '"<PILOT_JOB_NAME>"'], ['"op-b"', '"<OBSERVER_TWO>"'], ['"rev-41"', '"<SETTINGS_REVISION>"'],
     [`"${digestOf(trustedRoot)}"`, '"<SHA256_OF_INDEPENDENTLY_OBTAINED_TRUST_ROOT>"']]) {
@@ -194,7 +197,50 @@ test('the policy template is refused until every placeholder is filled', async (
   }
 });
 
-test('the filled template is accepted, pins the trust root, and then blocks on evidence only', async () => {
+test('the template stays refused with every placeholder filled, because it names a manual run', async () => {
+  const filled = filledPolicy();
+  assert.doesNotMatch(JSON.stringify(filled), /<[A-Z0-9_]+>/);
+  assert.equal(filled.workflows[0].ranOn, 'workflow_dispatch');
+  const refused = await collectEvidence({ ...pilot(), policy: filled });
+  assert.deepEqual(refused.reasons, ['bad_policy', 'not_live_evidence']);
+  assert.equal(refused.eligibleForReview, false);
+  assert.notEqual(refused.buildProof?.state, 'verified');
+  // The manual run is the only thing refusing it: the same policy with a supported run kind is read.
+  const supported = await collectEvidence(pilot());
+  assert.equal(supported.reasons.includes('bad_policy'), false);
+  // No spelling of a manual or privileged pull request run gets through.
+  for (const ranOn of ['workflow_dispatch', 'manual', 'pull_request_target', 'pull_request', 'push', 'main', '', null, undefined]) {
+    const policy = filledPolicy();
+    policy.workflows[0].ranOn = ranOn;
+    assert.deepEqual((await collectEvidence({ ...pilot(), policy })).reasons, ['bad_policy', 'not_live_evidence'], String(ranOn));
+  }
+});
+
+test('a manual run is rejected by the verifier and by the collector', async () => {
+  const check = await createAttestationVerifier({ trustedRootBytes: trustedRoot, pin: digestOf(trustedRoot) });
+  const base = { issuer: ISSUER, repoId: 9001, fullName: SYNTHETIC, workflowPath: CI, runId: 8001, attempt: 2,
+    subjectDigest: digestOf(artifact) };
+  // No synthetic bundle satisfies an expectation of a manual or pull_request_target run.
+  for (const event of ['workflow_dispatch', 'pull_request_target']) {
+    for (const [name, bundle] of Object.entries(FX)) {
+      for (const sha of [HEAD, MERGE]) {
+        const r = check(bundle, { ...base, sha, event });
+        assert.equal(r.trusted && r.failures.length === 0, false, `${event} ${name}`);
+        if (r.trusted) assert.ok(r.failures.includes('attestation_wrong_event'), `${event} ${name}`);
+      }
+    }
+  }
+  // GitHub reporting the run as manual does not make the collector count it.
+  for (const event of ['workflow_dispatch', 'pull_request_target']) {
+    const report = await collect(w => { w.run.event = event; });
+    assert.equal(report.eligibleForReview, false);
+    assert.notDeepEqual(blocking(report), [], event);
+    assert.notEqual(report.buildProof.state, 'verified', event);
+    assert.notEqual(report.testProof.state, 'verified', event);
+  }
+});
+
+test('with a supported run kind the policy pins the trust root and blocks on evidence only', async () => {
   const clean = await collect();
   assert.deepEqual(blocking(clean), []);
   assert.deepEqual([clean.mode, clean.eligibleForReview], ['replay', false]);
@@ -257,7 +303,7 @@ const BLOCKED = [
   ['pull request from a fork', w => { w.pr.head.repo.id = 9002; }, 'foreign_repository'],
 ];
 for (const [label, change, reason] of BLOCKED) {
-  test(`pilot blocked: ${label}`, async () => {
+  test(`supported shape blocked: ${label}`, async () => {
     const report = await collect(change);
     assert.equal(report.eligibleForReview, false);
     assert.ok(report.reasons.includes(reason), `${label}: ${report.reasons.join(',')}`);
@@ -284,7 +330,7 @@ test('inaccessible evidence is never reported as missing, and missing never as i
   }
 });
 
-test('build proof and test proof stay separate in the pilot', async () => {
+test('build proof and test proof stay separate', async () => {
   const builtNotTested = await collect(w => { w.r['/actions/runs/8001/attempts/2/jobs?per_page=100'].jobs[0].conclusion = 'failure'; });
   assert.deepEqual([builtNotTested.buildProof.state, builtNotTested.testProof.state], ['verified', 'unverified']);
   assert.ok(builtNotTested.reasons.includes('check_failed'));
@@ -322,20 +368,20 @@ test('known incompatibilities are blocked, not accommodated', async () => {
   const linked = await collect(w => { w.r[ATTESTED] = { attestations: [{ bundle: null, bundle_url: 'https://example.invalid/bundle' }] }; });
   assert.deepEqual([linked.inventory[0].state, linked.buildProof.state], ['present', 'rejected']);
   assert.ok(linked.reasons.includes('attestation_rejected'));
-  // I-7: the policy can name two kinds of run and nothing else.
-  for (const ranOn of ['workflow_dispatch', 'merge_group', 'release', 'tag']) {
+  // I-7 and I-13: the policy can name two kinds of run and nothing else.
+  for (const ranOn of ['workflow_dispatch', 'merge_group', 'release', 'tag', 'schedule']) {
     assert.deepEqual(blocking(await collect(w => { w.policy.workflows[0].ranOn = ranOn; })), ['bad_policy'], ranOn);
   }
   // I-12: only the first twenty listed bundles are checked.
   const crowded = await collect(w => attested(w, ...Array(20).fill('sbom'), 'mergeCi'));
   assert.deepEqual([crowded.inventory[0].listed, crowded.buildProof.state], [21, 'rejected']);
   // Each item is written down in the design, with what it does today.
-  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) assert.match(doc, new RegExp(`\\| I-${n} \\| \\*\\*`));
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) assert.match(doc, new RegExp(`\\| I-${n} \\| \\*\\*`));
 });
 
 // ── 5. no authority, no mutation, nothing executable ─────────────────
 
-test('collection in the pilot scenario mutates nothing and asks only for allowlisted GET paths', async () => {
+test('collection mutates nothing and asks only for allowlisted GET paths', async () => {
   const tree = dir => fs.readdirSync(dir, { recursive: true }).filter(n => !n.includes('node_modules')).sort().map(n => {
     const p = path.join(dir, n);
     return fs.statSync(p).isFile() ? `${n}:${digestOf(fs.readFileSync(p))}` : n;
@@ -390,6 +436,72 @@ test('Phase A adds no workflow, permission, dependency, key or executable pilot'
   }
 });
 
+// ── 6. signing rules and the basis of each statement ─────────────────
+
+/** The trigger block of a workflow file, comments removed. */
+const triggers = file => {
+  const code = read(repoRoot, '.github/workflows', file).split('\n').filter(l => !l.trim().startsWith('#')).join('\n');
+  return /^on:\n((?: .*\n)+)/m.exec(code)[1];
+};
+
+test('the design prohibits signing on pull requests and from candidate workflows', () => {
+  const rules = /### 4\.1 Signing rules\n([\s\S]*?)\n### 4\.2/.exec(doc)[1];
+  assert.match(rules, /These are prohibitions, not preferences\./);
+  assert.match(rules, /\*\*Manual only\.\*\* .*Nothing starts it automatically\./);
+  assert.match(rules, /\*\*Never on `pull_request`\.\*\* No workflow that can sign may run on the `pull_request` event\./);
+  assert.match(rules, /\*\*Never on `pull_request_target`\.\*\* .*prohibited outright/);
+  assert.match(rules, /\*\*Never from a candidate workflow\.\*\* .*already on `main`, reviewed and merged.*must never sign\./);
+  assert.match(rules, /\*\*Trusted, reviewed revision only\.\*\* .*isolated from pull request code.*never checks out, builds, or reads anything from a pull request ref or a fork\./);
+  assert.equal(rules.match(/^\d+\. \*\*/gm).length, 8);
+  // The earlier pull-request-triggered proposal is gone.
+  assert.doesNotMatch(doc, /pilot runs on one pull request|issued for GitHub's test merge of that head|Never on forks, never on main/);
+  // The manual-run block is stated as a block, with no loosening.
+  const block = /### 4\.2 [^\n]*\n([\s\S]*?)\n### 4\.3/.exec(doc)[1];
+  assert.match(block, /This is a block/);
+  assert.match(block, /\*\*No check will be loosened to make it pass\.\*\*/);
+  assert.match(block, /separate future work\. It needs its own proposal, review and approval before any pilot is run\./);
+  assert.match(doc, /\| I-7 \| \*\*Manual runs \(`workflow_dispatch`\)\.\*\* .*\| \*\*Blocked\.\*\* .*`bad_policy`.*`attestation_wrong_event`.*its own approval\./);
+  assert.match(doc, /Since no workflow may sign on `pull_request`, test-merge runs stay unlinked and keep blocking\./);
+});
+
+test('existing workflows run on pull requests and main pushes only, as I-1 says, and none is manual or can sign', () => {
+  for (const file of ['ci.yml', 'integration.yml', 'nexus.yml']) {
+    assert.equal(triggers(file).replace(/\n+$/, ''), '  pull_request:\n  push:\n    branches: [main]', file);
+    const code = read(repoRoot, '.github/workflows', file).split('\n').filter(l => !l.trim().startsWith('#')).join('\n');
+    assert.doesNotMatch(code, /workflow_dispatch|pull_request_target|workflow_call|schedule:|merge_group|id-token|attestations/, file);
+  }
+  const i1 = /^\| I-1 \|.*$/m.exec(doc)[0];
+  assert.match(i1, /`ci\.yml`, `integration\.yml`, `nexus\.yml`\) each run on `pull_request` and on pushes to `main`/);
+  assert.match(i1, /`main` push runs are never matched to a pull request/);
+  assert.doesNotMatch(doc, /workflows run on `pull_request`, so a pilot/);
+});
+
+test('every statement is marked confirmed or assumed, and cost, forks and disclosure are assumptions', () => {
+  const rows = /<!-- basis:start -->\n([\s\S]*?)\n<!-- basis:end -->/.exec(doc)[1].split('\n').slice(2)
+    .map(line => line.split('|').slice(1, -1).map(c => c.trim()));
+  assert.equal(rows.length, 16);
+  for (const [statement, basis, standing] of rows) {
+    assert.ok(['confirmed', 'confirmed then, not re-read', 'assumed'].includes(standing), statement);
+    // Anything from memory is an assumption; anything confirmed names what was read or tested.
+    assert.equal(basis === 'documentation memory', standing === 'assumed', statement);
+    if (standing === 'confirmed') assert.match(basis, /checked by test/, statement);
+  }
+  const standingOf = text => rows.find(r => r[0].includes(text))[2];
+  assert.equal(standingOf('cost nothing'), 'assumed');
+  assert.equal(standingOf('forks get no identity'), 'assumed');
+  assert.equal(standingOf('permanent public log entry'), 'assumed');
+  assert.equal(standingOf('field names and shapes'), 'assumed');
+  assert.equal(standingOf('`workflow_dispatch` is refused'), 'confirmed');
+  assert.equal(rows.filter(r => r[2] === 'assumed').length, 8);
+  // The prose does not state these as fact.
+  const costs = /### 4\.8 Costs and disclosure\n([\s\S]*?)\n### 4\.9/.exec(doc)[1];
+  assert.match(costs, /Nothing in this section was checked against a live account or a real log entry\./);
+  assert.match(costs, /\*\*Money: assumed nil, not confirmed\.\*\*/);
+  assert.match(costs, /\*\*Disclosure: assumed permanent and public\.\*\*/);
+  assert.match(/^\| I-6 \|.*$/m.exec(doc)[0], /it is assumed that GitHub gives fork runs no identity/);
+  assert.doesNotMatch(doc, /expected to be free of charge|\| GitHub gives fork runs no identity/);
+});
+
 test('the pilot design is prose, not something that can be run', () => {
   // Only the two test commands and one JSON template are fenced.
   assert.deepEqual(doc.match(/^```[a-z]*$/gm).filter(f => f !== '```'), ['```bash', '```bash', '```json']);
@@ -405,9 +517,11 @@ test('the pilot design is prose, not something that can be run', () => {
   assert.match(doc, /\| `attestations` \| none \| `write` \|/);
   assert.match(doc, /\| `contents` \| `read` \| `read` \|/);
   // The required sections are all present.
-  for (const heading of ['Independent policy and trust root', 'Verification', 'Build proof and test proof stay separate',
-    'Permission comparison', 'Risk register', 'Costs and disclosure', 'Stop procedure', 'Limitations']) {
+  for (const heading of ['Signing rules', 'The current verifier cannot check a manual pilot',
+    'Independent policy and trust root', 'What verification would check, once supported',
+    'Build proof and test proof stay separate', 'Permission comparison', 'Risk register', 'Costs and disclosure',
+    'Stop procedure', 'Confirmed facts and assumptions', 'Limitations']) {
     assert.match(doc, new RegExp(`^#{2,3} [0-9. ]*${heading}`, 'm'), heading);
   }
-  assert.equal(doc.match(/^\| R-\d+ \|/gm).length, 10);
+  assert.equal(doc.match(/^\| R-\d+ \|/gm).length, 11);
 });
