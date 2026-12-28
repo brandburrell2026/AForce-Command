@@ -1,7 +1,7 @@
 /**
  * Block and report wording (SS-08) exists, complete and non-empty, in all six
  * languages; the screens hold no English sentence of their own; and the
- * wording makes no promise the app does not keep yet.
+ * wording makes no promise the app does not keep.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -10,7 +10,10 @@ import { join } from 'node:path';
 const ROOT = join(__dirname, '..', '..');
 const LOCALES = ['en', 'de', 'fr', 'es', 'it', 'pt'] as const;
 const ALL = [...LOCALES, 'ar', 'hi', 'ja', 'ko', 'zh'] as const;
-type Community = { community: { safety?: Record<string, string>; members: Record<string, string> } };
+type Community = {
+  tabs: Record<string, string>;
+  community: { safety?: Record<string, string>; blocked?: Record<string, string>; members: Record<string, string> };
+};
 const file = (l: string) => JSON.parse(readFileSync(join(ROOT, 'locales', `${l}.json`), 'utf8')) as Community;
 const copy = (l: string) => file(l).community.safety!;
 const EN = copy('en');
@@ -82,10 +85,20 @@ describe('Block and report wording', () => {
       const all = Object.values(copy(l)).join(' ');
       // No Undo exists (founder decision 2026-12-27).
       expect(all, l).not.toMatch(/\bundo\b|deshacer|annuler le blocage|rückgängig|desfazer|annulla il blocco/i);
-      // The list where a block is lifted is not built yet, so nothing points to it.
-      expect(all, l).not.toMatch(/unblock|desbloque|débloqu|entsperr|freigeb|sblocc/i);
       // No time is promised for a review.
       expect(all, l).not.toMatch(/\b(24|48|72)\b|\bhours?\b|\bhoras?\b|\bheures?\b|\bStunden\b|\bore\b/i);
+    }
+  });
+
+  it('after a block, says where to unblock, by the names the app shows', () => {
+    for (const l of LOCALES) {
+      const line = copy(l)['blocked_body']!;
+      // Profile is the tab; "Blocked people" is the row. Both as this language shows them.
+      expect(line, l).toContain(file(l).tabs['profile']!);
+      expect(line, l).toContain(file(l).community.blocked!['row_label']!);
+      // Nowhere else in block and report is unblocking mentioned.
+      const others = Object.entries(copy(l)).filter(([k]) => k !== 'blocked_body').map(([, v]) => v).join(' ');
+      expect(others, l).not.toMatch(/unblock|desbloque|débloqu|blockierung.*aufheb|freigeb|sblocc/i);
     }
   });
 
@@ -96,6 +109,11 @@ describe('Block and report wording', () => {
 
   it('the line for a blocked person\'s code exists in every language file', () => {
     for (const l of ALL) expect(file(l).community.members['blocked_invite']?.trim().length, l).toBeGreaterThan(10);
+    // It says where to unblock, by the names that language shows.
+    for (const l of LOCALES) {
+      expect(file(l).community.members['blocked_invite'], l).toContain(file(l).tabs['profile']!);
+      expect(file(l).community.members['blocked_invite'], l).toContain(file(l).community.blocked!['row_label']!);
+    }
     for (const l of LOCALES.filter((x) => x !== 'en'))
       expect(file(l).community.members['blocked_invite'], l).not.toBe(file('en').community.members['blocked_invite']);
   });
