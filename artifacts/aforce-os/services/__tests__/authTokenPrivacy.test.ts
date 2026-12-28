@@ -105,9 +105,9 @@ describe('what a request sends is unchanged', () => {
 
   it.each([
     ['no getter registered', null],
-    ['the getter answers null', async () => null],
-    ['the getter answers an empty string', async () => ''],
-    ['the getter throws', async () => { throw new Error(SENTINEL_ERROR); }],
+    ['the getter answers null', async (): Promise<null> => null],
+    ['the getter answers an empty string', async (): Promise<string> => ''],
+    ['the getter throws', async (): Promise<never> => { throw new Error(SENTINEL_ERROR); }],
   ] as const)('%s: no Authorization header, the other headers still go', async (_name, getter) => {
     setTokenGetter(getter as never);
     const h = await getAuthHeaders();
