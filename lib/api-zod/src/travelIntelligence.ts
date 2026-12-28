@@ -136,6 +136,53 @@ export const travelDeviceSchema = z
     consent: z.literal(true),
   })
   .strict();
+/**
+ * Beta Sprint 004 (G5): what the phone sends, with nobody signed in, to stop
+ * alerts for a registration it made earlier. `proof` is the SHA-256 of the
+ * push token, and `binding` is the digest described below for the member the
+ * phone registered. Only the phone that registered can produce them, and
+ * neither names a member. `binding` is what stops a release that arrives late
+ * from switching off a different member who has since enabled alerts on the
+ * same phone.
+ */
+export const travelDeviceReleaseSchema = z
+  .object({
+    deviceId: id,
+    proof: z.string().regex(/^[a-f0-9]{64}$/),
+    binding: z.string().regex(/^[a-f0-9]{64}$/),
+  })
+  .strict();
+/**
+ * What a flight-change alert carries through the push services. It holds no
+ * member id, no digest of one, and no trip or leg id.
+ *
+ *   binding  SHA-256 of `travelAlertBindingInput(member, deviceId)`
+ *   ref      SHA-256 of `travelAlertRefInput(deviceId, tripId, legId)`
+ *
+ * `deviceId` is a random value known only to the phone and this server, so
+ * neither digest can be tied to a member or a trip by anyone else. The phone
+ * recomputes both for whoever is signed in and ignores an alert that does not
+ * match.
+ */
+export const TRAVEL_ALERT_KIND = "travel.status.v2";
+export const TRAVEL_ALERT_VERSION = 3;
+export const travelAlertBindingInput = (member: string, deviceId: string) =>
+  `aforce-travel-alert-v3:${deviceId}:${member}`;
+export const travelAlertRefInput = (
+  deviceId: string,
+  tripId: string,
+  legId: string,
+) => `aforce-travel-alert-ref-v3:${deviceId}:${tripId}:${legId}`;
+export const travelAlertDataSchema = z
+  .object({
+    kind: z.literal(TRAVEL_ALERT_KIND),
+    v: z.literal(TRAVEL_ALERT_VERSION),
+    binding: z.string().regex(/^[a-f0-9]{64}$/),
+    ref: z.string().regex(/^[a-f0-9]{64}$/),
+    eventId: z.string().max(80),
+  })
+  .strict();
+export type TravelAlertData = z.infer<typeof travelAlertDataSchema>;
 export type TravelLeg = z.infer<typeof travelLegSchema>;
 export type TravelTrip = z.infer<typeof travelTripSchema>;
 export type TravelSnapshot = z.infer<typeof travelSnapshotSchema>;
