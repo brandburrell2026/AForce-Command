@@ -13,7 +13,7 @@
  *     userB's read
  *   - optional `scope` round-trip and null preserved
  */
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq, inArray, sql } from "drizzle-orm";
 import {
   db,
@@ -275,11 +275,17 @@ describe.runIf(DB)("createDrizzleWhoopTokenStoreForUser", () => {
     expect(await keyless.read()).toBeNull();
   });
 
-  it("REGRESSION GUARD — mixed writer modes: keyless write after keyed write leaves enc stale, so keyed read returns the STALE enc value (documents the Phase A invariant that all writers must agree on the key)", async () => {
-    // Deliberately exercise the sharp edge called out in the
-    // DrizzleWhoopTokenStoreOptions docblock: this test exists so a
-    // future change that silently breaks the "same key everywhere"
-    // invariant will trip a red test and force a conscious decision.
+  it("REGRESSION GUARD — mixed writer modes: a keyless write over a keyed row clears BOTH ciphertext columns, so every reader gets the latest token pair and never a stale one", async () => {
+    // Before SS-03 a keyless write updated the plaintext columns and left
+    // the older ciphertext in place; a keyed read preferred that
+    // ciphertext and returned the OLD pair. This case used to pin that
+    // stale read as "the documented sharp edge". The store now nulls both
+    // enc columns on a keyless write, so the guard is the opposite: a
+    // stale pair coming back here is the regression.
+    //
+    // A keyless write is only possible in an explicit local run (this
+    // lane runs under NODE_ENV=test). Production refuses it; see the
+    // next case.
     const keyed = createDrizzleWhoopTokenStoreForUser(db, user("enc_mixed"), {
       encryptionKey: KEY_A,
     });
@@ -289,21 +295,113 @@ describe.runIf(DB)("createDrizzleWhoopTokenStoreForUser", () => {
       expiresAt: Date.UTC(2031, 0, 1),
       scope: null,
     });
+    const seeded = (
+      await db
+        .select()
+        .from(aforceWhoopTokens)
+        .where(eq(aforceWhoopTokens.userId, user("enc_mixed")))
+    )[0]!;
+    // Precondition: the keyed row really holds ciphertext on both sides,
+    // so the nulls asserted below are the keyless write's doing.
+    expect(seeded.accessTokenEnc).not.toBeNull();
+    expect(seeded.refreshTokenEnc).not.toBeNull();
+
     // Misconfigured callsite: keyless writer mutates the same row.
     const keyless = createDrizzleWhoopTokenStoreForUser(db, user("enc_mixed"));
+    const newExpiresAt = Date.UTC(2031, 6, 1);
     await keyless.write({
       accessToken: "NEW_AT",
       refreshToken: "NEW_RT",
-      expiresAt: Date.UTC(2031, 6, 1),
+      expiresAt: newExpiresAt,
       scope: null,
     });
-    // Plaintext column has the new value; enc column was not
-    // touched. The keyed read prefers enc → returns the OLD token.
-    const got = await keyed.read();
-    expect(got?.accessToken).toBe("OLD_AT");
-    expect(got?.refreshToken).toBe("OLD_RT");
-    // Sanity: keyless read of the same row returns the NEW value.
-    expect((await keyless.read())?.accessToken).toBe("NEW_AT");
+
+    const rows = await db
+      .select()
+      .from(aforceWhoopTokens)
+      .where(eq(aforceWhoopTokens.userId, user("enc_mixed")));
+    expect(rows).toHaveLength(1);
+    // BOTH encrypted columns are cleared, not just one of them.
+    expect(rows[0]!.accessTokenEnc).toBeNull();
+    expect(rows[0]!.refreshTokenEnc).toBeNull();
+    expect(rows[0]!.accessToken).toBe("NEW_AT");
+    expect(rows[0]!.refreshToken).toBe("NEW_RT");
+
+    // The keyed reader gets the latest pair as a pair: neither side stale,
+    // and the expiry belongs to the same write.
+    const latest = {
+      accessToken: "NEW_AT",
+      refreshToken: "NEW_RT",
+      expiresAt: newExpiresAt,
+      scope: null,
+    };
+    expect(await keyed.read()).toEqual(latest);
+    expect(await keyless.read()).toEqual(latest);
+  });
+
+  it("REGRESSION GUARD — mixed writer modes: production refuses the keyless write and the existing keyed row is preserved byte for byte", async () => {
+    const keyed = createDrizzleWhoopTokenStoreForUser(db, user("enc_mixed"), {
+      encryptionKey: KEY_A,
+    });
+    const kept = {
+      accessToken: "KEPT_AT",
+      refreshToken: "KEPT_RT",
+      expiresAt: Date.UTC(2031, 0, 1),
+      scope: "offline",
+    };
+    await keyed.write(kept);
+    const select = () =>
+      db
+        .select()
+        .from(aforceWhoopTokens)
+        .where(eq(aforceWhoopTokens.userId, user("enc_mixed")));
+    const before = (await select())[0]!;
+
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      const keyless = createDrizzleWhoopTokenStoreForUser(db, user("enc_mixed"));
+      await expect(
+        keyless.write({
+          accessToken: "REFUSED_AT",
+          refreshToken: "REFUSED_RT",
+          expiresAt: Date.UTC(2031, 6, 1),
+          scope: null,
+        }),
+      ).rejects.toMatchObject({ code: "provider_token_encryption_required" });
+      // A whitespace-only key is no key.
+      await expect(
+        createDrizzleWhoopTokenStoreForUser(db, user("enc_mixed"), {
+          encryptionKey: "   ",
+        }).write({
+          accessToken: "REFUSED_AT",
+          refreshToken: "REFUSED_RT",
+          expiresAt: Date.UTC(2031, 6, 1),
+          scope: null,
+        }),
+      ).rejects.toMatchObject({ code: "provider_token_encryption_required" });
+
+      const rows = await select();
+      expect(rows).toHaveLength(1);
+      const after = rows[0]!;
+      // Both ciphertext columns are the same bytes: not cleared, and not
+      // re-encrypted (pgp_sym_encrypt would produce new bytes).
+      expect(
+        Buffer.from(after.accessTokenEnc!).equals(Buffer.from(before.accessTokenEnc!)),
+      ).toBe(true);
+      expect(
+        Buffer.from(after.refreshTokenEnc!).equals(Buffer.from(before.refreshTokenEnc!)),
+      ).toBe(true);
+      // No plaintext was written beside them, and nothing else moved.
+      expect(after.accessToken).toBe("");
+      expect(after.refreshToken).toBe("");
+      expect(after.expiresAt.getTime()).toBe(before.expiresAt.getTime());
+      expect(after.scope).toBe(before.scope);
+      expect(after.updatedAt.getTime()).toBe(before.updatedAt.getTime());
+      // Still readable with the key, in production too.
+      expect(await keyed.read()).toEqual(kept);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   // ──────────────────────────────────────────────────────────────────
