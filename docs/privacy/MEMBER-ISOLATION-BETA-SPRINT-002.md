@@ -157,7 +157,7 @@ data in the other's session is a fail and blocks the external beta.
 
 | # | Gap |
 |---|---|
-| 1 | **Not verified on a device.** Whether the marker is inlined into the binary is by the repo's existing convention for `process.env['EXPO_PUBLIC_…']`; part 1 of the QA plan is the proof. If it is not inlined the build silently behaves as a shared-key build. |
+| 1 | **Not verified on a device.** The marker uses Expo's required dot notation `process.env.EXPO_PUBLIC_…`; part 1 of the QA plan is the proof. If it is not inlined the build silently behaves as a shared-key build. |
 | 2 | **The external beta is still blocked from release** by the preflight (`CLERK_TEST_KEY`, inherited from `production`). Unchanged by this sprint. |
 | 3 | **No recovery for quarantined data.** A member upgrading from a shared-key build cannot get their old device-local data back, and nothing tells them why it is gone. |
 | 4 | **Keys that do not go through the scoped facade stay shared**: `aforce.hasCompletedOnboarding` (B can skip onboarding because A finished it), the cart (W2-N4), `@aforce/devMode`, pre-auth activation keys. Unchanged from Sprint 001. |

@@ -137,6 +137,11 @@ describe('the marker is on the external beta profiles and nowhere else', () => {
     expect(profileEnv(name)[MARKER]).toBe('1');
   });
 
+  it('uses a static Expo public environment read for bundle substitution', () => {
+    const source = readFileSync(resolve(__dirname, '../userScope.ts'), 'utf8');
+    expect(source).toMatch(/return\s+process\.env\.EXPO_PUBLIC_BETA_EXTERNAL\s*===\s*['"]1['"]/);
+  });
+
   it('every other profile resolves no marker', () => {
     const others = Object.keys(eas.build).filter(
       (n) => !(EXTERNAL_BETA_PROFILES as readonly string[]).includes(n),

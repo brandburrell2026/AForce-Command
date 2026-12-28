@@ -206,11 +206,11 @@ export const EXTERNAL_BETA_MARKER_ENV = 'EXPO_PUBLIC_BETA_EXTERNAL';
  * flag. True only for the exact marker value '1'; anything else — unset,
  * 'true', '0', '' — is not the marker and leaves the flag in charge.
  *
- * The read is a literal `process.env['EXPO_PUBLIC_…']` so the Expo build
+ * The read is a literal `process.env.EXPO_PUBLIC_…` so the Expo build
  * inlines it. Do not replace it with a computed key.
  */
 export function memberIsolationEnforcedByBuild(): boolean {
-  return process.env['EXPO_PUBLIC_BETA_EXTERNAL'] === '1';
+  return process.env.EXPO_PUBLIC_BETA_EXTERNAL === '1';
 }
 
 // ─── The state machine ────────────────────────────────────────────────
