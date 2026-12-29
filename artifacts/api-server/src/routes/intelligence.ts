@@ -1,3 +1,4 @@
+import { loadFirstRelease } from "../lib/firstRelease";
 import { Router, type IRouter } from "express";
 import { getAuth } from "@clerk/express";
 import { pool } from "@workspace/db";
@@ -8,6 +9,15 @@ import { decode, promptFor, research, shopify, shopReady, channels } from "../li
 
 const env=process.env;
 const router:IRouter=Router();
+let pending: ReturnType<typeof loadFirstRelease> | undefined;
+router.get("/admin/command-center/first-release",requireFounder,async (_req,res)=>{
+  res.set("Cache-Control","private, no-store");
+  if(!shopReady()){ res.status(503).json({error:"Shopify configuration required"}); return; }
+  try{
+    pending ??= loadFirstRelease().finally(()=>{pending=undefined});
+    res.json(await pending);
+  }catch{res.status(503).json({error:"Shopify data incomplete. Check access, pagination and refunds."});}
+});
 const path="/admin/command-center/intelligence";
 const digest=(s:string)=>createHash("sha256").update(s).digest("hex");
 const zone=()=>env.INTELLIGENCE_TIMEZONE||"America/New_York";
