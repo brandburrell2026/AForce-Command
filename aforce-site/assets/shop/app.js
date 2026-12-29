@@ -1,3 +1,16 @@
+(async function hydrationShop(){
+const until = Date.parse('2026-12-31T05:00:00Z');
+let review = null;
+const ticket = location.hash.match(/^#review=([a-f0-9]{64})$/);
+if (ticket && location.hostname === 'www.joinaforce.com' && Date.now() < until && window.AFORCE.presale.state === 'notify') {
+  history.replaceState(null,'',location.pathname + location.search);
+  try {
+    const bytes = Uint8Array.from(atob('At03b5xCwl5EjVLC4EuBhQwSnzxcaNCBypJrBpurpzidDluVZkdea0BjdngGamgz2tlTJszPXDiJKNwawqRCh0F8B5RgnLhiX4xO2tKCTBU0jeBL46/gkxBpmT7AMcq21RqomRmL6HWW4l8Qb0eDnzyzuzFfh0G9VPm222zY3xKh3RKdNMieq4xE+DlB1MDQTh4l+glVxmQz73eKR//aO0rkjoH0O35eRp3hvgKbA+cwrHV1c03TzW3BmjKvekEY/9mXMyI2PgLBkorFV1ZfM0h6JMgVaYsi0nzucO44S63XIGZV5y7yOCtGL81cBKUNceifsM3L25XTXANsBU2Ehx4DBVW3D9trz0858l1unaWispVprgEcMvFVjqqqHenTJflEzTa2yADVzBAV9QKQnvmBHcgDnvn1V1vcNOEkXAS3XCFdZWkEe3ZmMqJeAO2kdlHAiR6OneNGeVAfDWldo814BlEs6Um4F4zpAL7dj9aN1eHqY1x9Ksw9oi3ckSLfo7GV5bKC9a/j0MOrog0o9VWffHG9TGpZOiZHWLY0V0qZ8WJmljkFMJ5YfBvWUCfcQocFHRwJramBWu+U3s4Yjs9tY7lKYCiQfGW0NrbNTvP4BksMe9hwtzykieEYBsElvXUoVSke5giOXWBlXC3cBnJjnknxbKH8K3mG/Hl4xOYMbUph8M7/jwrgP+c8XGTcuKWy43iT1AwdJ1DuJ0lD0TFa7L6R+KVQPcSdMUzuMFCtxCAeZRaJcGTS0xeabr+O7hoP8CsovkuWT0BSVpRdOIAC8bCCUgCKK654QKsv6LzI8gKALwIVojwPTRWvJ0l7F3V31sv7KA=='), c=>c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw',Uint8Array.from(ticket[1].match(/../g), h=>parseInt(h,16)), 'AES-GCM',false,['decrypt']);
+    const data = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+    review = JSON.parse(new TextDecoder().decode(data));
+  } catch { review = null; }
+}
 {
 const D = window.AFORCE, F = D.flavors, $ = id => document.getElementById(id);
 const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0 });
@@ -8,23 +21,28 @@ const s = { fmt: 'sticks', flavor: 'red', set: false, pack: 6, rival: 'gt' };
 { const q = new URLSearchParams(location.search), f = q.get('flavor'), m = q.get('format');
   if (Object.keys(F).includes(f)) s.flavor = f;
   if (m === 'cans') { s.fmt = 'cans'; document.querySelector('[name=fmt][value=cans]').checked = true; } else if (m === 'set') s.set = true; }
-const PRE = D.presale, closed = PRE.state === 'closed', notify = PRE.state === 'notify', live = PRE.state === 'open' && Object.values(PRE.approved).every(v => v === true) && Object.values(PRE.variants).every(Boolean);
-const SHIP = `${live ? 'Ships' : 'Planned to ship'} by ${PRE.shipBy}`; /* a commitment only once pre-orders are opened */
+const PRE = D.presale, closed = PRE.state === 'closed', notify = !review && PRE.state === 'notify', live = !!review || PRE.state === 'open' && Object.values(PRE.approved).every(v => v === true) && Object.values(PRE.variants).every(Boolean);
+const SHIP = review ? 'Ships no earlier than February 28, 2027' : `${live ? 'Ships' : 'Planned to ship'} by ${PRE.shipBy}`; /* a commitment only once pre-orders are opened */
 const CTA = 'Notify me when ordering opens';
 let bag = {}, wantsOS = false, share = false;
 /* ONE BAG. Stick keys are flavors ('red'); can keys are flavor-pack ('red-6').
    Both are part of the same pre-sale, total and checkout link. */
-const FL = Object.keys(F), isCan = k => k.includes('-'), sticksIn = () => FL.filter(k => bag[k] > 0), canOn = f => D.canFlavors.includes(f), cansIn = () => D.packs.flatMap(p => D.canFlavors.map(k => `${k}-${p.id}`)).filter(k => bag[k] > 0);
+const FL = Object.keys(F), isCan = k => k.includes('-'), sticksIn = () => FL.filter(k => bag[k] > 0), canOn = f => !review && D.canFlavors.includes(f), cansIn = () => D.packs.flatMap(p => D.canFlavors.map(k => `${k}-${p.id}`)).filter(k => bag[k] > 0);
 const count = ks => ks.reduce((t, k) => t + bag[k], 0), picks = () => [...sticksIn(), ...cansIn()], subtotal = () => picks().reduce((t, k) => t + bag[k] * sku(k).price, 0);
 const many = (n, w) => `${n} ${w}${n === 1 ? '' : w === 'box' ? 'es' : 's'}`;
 function checkoutURL() {
+  if (review) {
+    const key = ['blue','red','green'].map(k => bag[k] || 0).join(',');
+    const token = review[key];
+    return !cansIn().length && token && Date.now() < until ? 'https://shop.joinaforce.com/76698452186/invoices/' + token : null;
+  }
   const items = picks().map(k => `${PRE.variants[k]}:${bag[k]}`);
   if (!items.length) return null;
   const at = { 'Order type': 'Pre-order', 'Ships by': PRE.shipBy };
   if (wantsOS) at['AFORCE OS updates'] = 'Yes';
   return `${PRE.store}/cart/${items.join(',')}?` + Object.entries(at).map(([k, v]) => `attributes[${encodeURIComponent(k)}]=${encodeURIComponent(v)}`).join('&');
 }
-try { bag = JSON.parse(localStorage.getItem('aforce-bag') || '{}') || {}; } catch (e) {}
+if (!review) try { bag = JSON.parse(localStorage.getItem('aforce-bag') || '{}') || {}; } catch (e) {}
 const full = f => `${F[f].name} & ${F[f].algae}`;
 const isSet = () => s.fmt === 'sticks' && s.set;
 const packOf = k => D.packs.find(p => p.id === +k.split('-')[1]);
@@ -121,7 +139,7 @@ function product() {
     $('factN').textContent = set ? 'Chlorella, dulse and sea moss, one in each flavor. Nutrition differs by flavor. Tap a flavor to see its own values.' : `Per stick of ${name}. Formulated with coconut water powder and organic agave inulin. Supplier values, pending final label verification.`;
   }
   $('wait').textContent = notify ? CTA : 'Join the waitlist';
-  $('terms').textContent = later ? `${D.canFlavors.map(k => F[k].name).join(' and ')} cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. Shipping and tax are shown at checkout, before you pay.`;
+  $('terms').textContent = review ? (cans ? 'Cans are unavailable for this test.' : 'Private test · $4.90 U.S. shipping per order · ' + SHIP + '. Test card only.') : later ? `${D.canFlavors.map(k => F[k].name).join(' and ')} cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. Shipping and tax are shown at checkout, before you pay.`;
   const open = [...$('info').querySelectorAll('details')].map(d => d.open);
   $('info').innerHTML = cans
     ? fold('Nutrition', D.rtd.approved && D.rtd.panel ? nutrition(D.rtd.panel) : '<p class="small">The nutrition panel will be published once the final can label is approved.</p>') + fold('How to enjoy', '<p class="small">Open and enjoy when the collection becomes available.</p>')
@@ -199,12 +217,13 @@ const tally = (n, c) => [n && many(n, 'box'), c && many(c, 'can pack')].filter(B
 function drawBag() {
   const S = sticksIn(), C = cansIn(), n = count(S), c = count(C), all = n + c;
   $('bagN').textContent = all; $('bagOpen').setAttribute('aria-label', `Bag${all}, open bag, ${tally(n, c) || '0 boxes'}`);
-  try { localStorage.setItem('aforce-bag', JSON.stringify(bag)); } catch (e) {}
+  if (!review) try { localStorage.setItem('aforce-bag', JSON.stringify(bag)); } catch (e) {}
   $('lines').innerHTML = (n ? `<section aria-label="Hydration sticks, your ${notify ? 'selection' : 'order'}">${c ? '<p class="grp">Hydration sticks</p>' : ''}${S.map(line).join('')}</section>` : '')
     + (c ? `<section aria-label="Cans, your ${notify ? 'selection' : 'order'}">${n ? '<p class="grp">Ready to drink</p>' : ''}${C.map(line).join('')}</section>` : '')
     || '<p class="lead" style="border-top:1px solid var(--c14);padding-top:20px">Nothing here yet. Choose a flavor to begin.</p>';
   /* before ordering opens: a selection and a total, never an order */
-  $('sum').innerHTML = notify && all ? `<div class="tot"><span>Proposed total</span><span>${usd(subtotal())}</span></div><div class="small"><span>${tally(n, c)}</span><span>Before shipping and tax</span></div><div class="small"><span>Due today</span><span>$0</span></div>
+  $('sum').innerHTML = review && all ? `<div class="tot"><span>Subtotal</span><span>${usd(subtotal())}</span></div><div class="small"><span>U.S. shipping</span><span>$4.90</span></div><div class="tot"><span>Before tax</span><span>${usd(subtotal()+490)}</span></div><p class="small">${SHIP}. Private test only. Check out as guest with a test card.</p>
+${checkoutURL() ? '<button class="btn" id="go">Pre-order now · Test checkout</button>' : '<p role="status">Choose 1–3 boxes of one flavor, one of each selected flavor, or two of all three flavors.</p>'}` : notify && all ? `<div class="tot"><span>Proposed total</span><span>${usd(subtotal())}</span></div><div class="small"><span>${tally(n, c)}</span><span>Before shipping and tax</span></div><div class="small"><span>Due today</span><span>$0</span></div>
 ${D.waitlistTakesChoices ? `<label class="os"><input type="checkbox" id="share" autocomplete="off"${share ? ' checked' : ''}><span><b>Include my choices with my sign-up</b><br>Flavors, formats and quantities only. Optional.</span></label>` : ''}<a class="btn" id="list" href="${listURL()}" data-close>${CTA}</a><p class="small">This is not an order. Your bag stays saved on this device.${D.waitlistTakesChoices ? '' : ` The launch list takes your email only. <a class="link" id="mail" href="${mailURL()}">Email us your choices</a> if you would like us to have them too.`}</p>`
     : all ? `<div class="tot"><span>Subtotal</span><span>${usd(subtotal())}</span></div><div class="small"><span>${tally(n, c)}</span><span>${SHIP}</span></div><div class="small"><span>Shipping and tax</span><span>Shown at checkout</span></div>
 <label class="os"><input type="checkbox" id="os" autocomplete="off"${wantsOS ? ' checked' : ''}><span><b>Tell me when AFORCE OS opens</b><br>Our preparation app, in development. Optional.</span></label>
@@ -234,7 +253,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-close]')) 
 $('bagOpen').onclick = () => { say(''); $('bag').showModal(); }; $('menuOpen').onclick = () => $('menu').showModal();
 $('panel').onsubmit = e => { e.preventDefault(); order(); };
 $('sB').onclick = () => { if (notify) $('wait').click(); else if (closed) $('wait').click(); else order(); };
-$('wait').href = $('wait2').href = D.waitlistUrl; $('strip').hidden = !D.preview;
+$('wait').href = $('wait2').href = D.waitlistUrl; $('strip').hidden = !D.preview; if (review) { $('strip').textContent='Private test only'; const note=document.createElement('div'); note.textContent='PRIVATE TEST · Hydration sticks only · Use a test card'; note.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;pointer-events:none;background:#111;color:white;text-align:center;font:600 12px/20px Arial'; document.body.append(note); }
 const view = v => { s.set = v === 'set'; if (F[v]) s.flavor = v; marks(); product(); elements(); story(); compare(); lineup(); };
 for (const id of ['rows', 'guide']) $(id).addEventListener('click', e => {
   const v = e.target.closest('[data-v]'), b = e.target.closest('[data-k]');
@@ -252,7 +271,7 @@ document.addEventListener('change', e => {
   if (name === 'pack') { s.pack = +v; say(''); rows(); product(); }
   if (name === 'fle') { view(v); document.querySelector(`[name=fle][value=${v}]`).focus({ preventScroll: true }); }
 });
-D.checkoutURL = checkoutURL; D.waitlist = () => Object.fromEntries(cansIn().map(k => [k, bag[k]])); /* lets the team inspect the exact handoffs */
+if (!review) D.checkoutURL = checkoutURL; D.waitlist = () => Object.fromEntries(cansIn().map(k => [k, bag[k]])); /* lets the team inspect the exact handoffs */
 /* THE LINE-UP. Optional: photography is the default, and nothing here loads or moves until it is opened.
    Approved cutouts only. The product on view stands forward; its neighbors stay sharp. */
 const LU = $('lu'), LT = $('luT'), items = [];
@@ -304,3 +323,5 @@ $('luB').addEventListener('click', () => zoom(false));
 const near = e => { const hit = e && e.pointerType === 'mouse' && !last ? items.filter(x => x.fmt === s.fmt).sort((p, q) => q.el.style.zIndex - p.el.style.zIndex).find(x => { const r = x.el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }) : null; items.forEach(x => x.el.classList.toggle('near', x === hit)); };
 LT.addEventListener('pointermove', near); LT.addEventListener('pointerleave', () => near(null));
 }
+
+})();
