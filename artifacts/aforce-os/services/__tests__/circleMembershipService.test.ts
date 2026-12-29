@@ -10,6 +10,8 @@ import { createCircleMembershipClient } from '../circleMembershipService';
 import type { ScopeState } from '../userScope';
 const fetchMock = vi.fn();
 beforeEach(() => {
+  // Circle requests leave only an internal or local build (Sprint 006).
+  vi.stubEnv('EXPO_PUBLIC_INTERNAL_TESTFLIGHT', 'true');
   vi.clearAllMocks();
   mocks.scope = { status: 'AUTHENTICATED', userId: 'A' };
   mocks.headers.mockResolvedValue({
@@ -17,7 +19,10 @@ beforeEach(() => {
   });
   vi.stubGlobal('fetch', fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 const client = () => createCircleMembershipClient(mocks.scope as ScopeState);
 describe('Circle membership transport', () => {
   it('does not send requests without a bearer', async () => {

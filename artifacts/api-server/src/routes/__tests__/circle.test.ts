@@ -122,7 +122,10 @@ function statusRow(memberUserId: string, ownerUserId: string) {
 }
 
 const ORIGINAL_CLERK_KEY = process.env["CLERK_SECRET_KEY"];
+const ORIGINAL_PILOT_LIST = process.env["CIRCLE_PILOT_MEMBER_IDS"];
 afterAll(() => {
+  if (ORIGINAL_PILOT_LIST === undefined) delete process.env["CIRCLE_PILOT_MEMBER_IDS"];
+  else process.env["CIRCLE_PILOT_MEMBER_IDS"] = ORIGINAL_PILOT_LIST;
   if (ORIGINAL_CLERK_KEY === undefined) delete process.env["CLERK_SECRET_KEY"];
   else process.env["CLERK_SECRET_KEY"] = ORIGINAL_CLERK_KEY;
 });
@@ -132,6 +135,9 @@ let harness: Harness;
 
 beforeEach(async () => {
   process.env["CLERK_SECRET_KEY"] = "sk_test_configured";
+  // These tests are about what a Circle read returns, so the callers are
+  // pilot members. Who may call at all is circlePilotContainment.test.ts.
+  process.env["CIRCLE_PILOT_MEMBER_IDS"] = `${USER_A},${USER_B}`;
   authHolder.value = { userId: USER_A, sessionClaims: null };
   harness = await serveRouter("/api/circle", circleRouter);
 });
