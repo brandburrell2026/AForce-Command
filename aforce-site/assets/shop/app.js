@@ -8,19 +8,25 @@ const s = { fmt: 'sticks', flavor: 'red', set: false, pack: 6, rival: 'gt' };
 { const q = new URLSearchParams(location.search), f = q.get('flavor'), m = q.get('format');
   if (Object.keys(F).includes(f)) s.flavor = f;
   if (m === 'cans') { s.fmt = 'cans'; document.querySelector('[name=fmt][value=cans]').checked = true; } else if (m === 'set') s.set = true; }
-const PRE = D.presale, closed = PRE.state === 'closed', notify = PRE.state === 'notify', live = PRE.state === 'open' && Object.values(PRE.approved).every(v => v === true) && Object.values(PRE.variants).every(Boolean);
-const SHIP = `${live ? 'Ships' : 'Planned to ship'} by ${PRE.shipBy}`; /* a commitment only once pre-orders are opened */
+const PRE = D.presale, closed = PRE.state === 'closed', notify = PRE.state === 'notify';
+const live = PRE.state === 'open' && !D.preview && PRE.approved.checkout === true &&
+  Object.values(PRE.approved).every(v => v === true) &&
+  PRE.store === 'https://shop.joinaforce.com' &&
+  Object.keys(F).every(k => /^[1-9][0-9]+$/.test(PRE.variants[k]));
+const SHIP = 'Ships no earlier than ' + PRE.earliestShip;
 const CTA = 'Notify me when ordering opens';
 let bag = {}, wantsOS = false, share = false;
-/* ONE BAG. Stick keys are flavors ('red'); can keys are flavor-pack ('red-6').
-   Both are part of the same pre-sale, total and checkout link. */
+/* First Release sells stick boxes only. */
+
 const FL = Object.keys(F), isCan = k => k.includes('-'), sticksIn = () => FL.filter(k => bag[k] > 0), canOn = f => D.canFlavors.includes(f), cansIn = () => D.packs.flatMap(p => D.canFlavors.map(k => `${k}-${p.id}`)).filter(k => bag[k] > 0);
 const count = ks => ks.reduce((t, k) => t + bag[k], 0), picks = () => [...sticksIn(), ...cansIn()], subtotal = () => picks().reduce((t, k) => t + bag[k] * sku(k).price, 0);
 const many = (n, w) => `${n} ${w}${n === 1 ? '' : w === 'box' ? 'es' : 's'}`;
 function checkoutURL() {
-  const items = picks().map(k => `${PRE.variants[k]}:${bag[k]}`);
+  if (!live || !sticksIn().length || count(sticksIn()) > PRE.max ||
+      Object.keys(bag).some(k => !FL.includes(k) || !Number.isSafeInteger(bag[k]) || bag[k] < 1)) return null;
+  const items = sticksIn().map(k => `${PRE.variants[k]}:${bag[k]}`);
   if (!items.length) return null;
-  const at = { 'Order type': 'Pre-order', 'Ships by': PRE.shipBy };
+  const at = { 'Order type': 'Pre-order', 'Ships no earlier than': PRE.earliestShip };
   if (wantsOS) at['AFORCE OS updates'] = 'Yes';
   return `${PRE.store}/cart/${items.join(',')}?` + Object.entries(at).map(([k, v]) => `attributes[${encodeURIComponent(k)}]=${encodeURIComponent(v)}`).join('&');
 }
@@ -31,10 +37,10 @@ const packOf = k => D.packs.find(p => p.id === +k.split('-')[1]);
 const sku = k => isCan(k)
   ? canOn(k.split('-')[0]) && packOf(k) && { name: full(k.split('-')[0]), detail: `${packOf(k).name}, ${packOf(k).cans} cans`, price: packOf(k).price, img: `/assets/shop/img/c${packOf(k).id}-${k.split('-')[0]}.webp` }
   : F[k] && { name: full(k), detail: `Box of ${D.sticks.perBox} sticks`, price: D.sticks.price, img: `/assets/shop/img/s-${k}.webp` };
-const cap = k => isCan(k) ? D.canMax : PRE.max;
 /* a bag saved before this version held the collection as one item: open it out into its three boxes */
 if (bag.set > 0) for (const k of FL) bag[k] = (bag[k] || 0) + bag.set;
-for (const k in bag) { if (!sku(k) || !(bag[k] > 0) || closed) delete bag[k]; else bag[k] = Math.min(cap(k), Math.floor(bag[k])); }
+bag = Object.fromEntries(FL.filter(k => !closed && Number.isSafeInteger(bag[k]) && bag[k] > 0).map(k => [k, bag[k]]));
+if (count(sticksIn()) > PRE.max) bag = {};
 
 /* product photography: one set, crossfaded */
 const shots = {};
@@ -66,7 +72,7 @@ const fold = (t, h) => `<details><summary>${t}</summary><div>${h}</div></details
 const stepper = (k, name, what) => `<div class="qty add" role="group" aria-label="${name}, ${what}" data-g="${k}"><button type="button" data-k="${k}" data-d="-1">&minus;</button><output aria-live="off"></output><button type="button" data-k="${k}" data-d="1">+</button></div>`;
 function rows() {
   const cans = s.fmt === 'cans', th = cans ? 'can' : 'stick';
-  $('rows').innerHTML = FL.map(k => `<div class="rw"><button type="button" class="vw" data-v="${k}"><img src="/assets/shop/img/${th}-${k}.webp" alt=""><span><b>${F[k].name}</b><small>& ${F[k].algae}</small></span></button>${closed ? '' : cans && !canOn(k) ? '<span class="soon">Coming later</span>' : cans ? stepper(`${k}-${s.pack}`, full(k), `packs of ${s.pack} cans`) : stepper(k, full(k), 'boxes')}</div>`).join('')
+  $('rows').innerHTML = FL.map(k => `<div class="rw"><button type="button" class="vw" data-v="${k}"><img src="/assets/shop/img/${th}-${k}.webp" alt=""><span><b>${F[k].name}</b><small>& ${F[k].algae}</small></span></button>${closed ? '' : cans && !canOn(k) ? '<span class="soon">Coming soon</span>' : cans ? stepper(`${k}-${s.pack}`, full(k), `packs of ${s.pack} cans`) : stepper(k, full(k), 'boxes')}</div>`).join('')
     + (cans ? '' : `<div class="rw sig"><button type="button" class="vw" data-v="set"><span class="trio">${FL.map(k => `<img src="/assets/shop/img/stick-${k}.webp" alt="">`).join('')}</span><span><b>${D.set.name}</b><em>${D.set.idea}</em><small>${D.set.line}, 60 sticks, ${usd(D.set.price)}</small></span></button>${closed ? '' : `<div class="qty add"><button type="button" data-all aria-label="Add ${D.set.name}, one box of each flavor">+</button></div>`}</div>`);
   marks();
 }
@@ -78,7 +84,7 @@ function marks() {
     g.classList.toggle('on', n > 0); g.querySelector('output').textContent = n || ''; less.disabled = !n;
     less.setAttribute('aria-label', n === 1 ? `Remove ${what}` : `One fewer, ${what}`);
     more.setAttribute('aria-label', n ? `One more, ${what}` : `Add ${what}`);
-    more.setAttribute('aria-disabled', n >= cap(k));
+    more.setAttribute('aria-disabled', count(sticksIn()) >= PRE.max);
   });
   const c = (id, n) => { $(id).innerHTML = n ? `${n}<span class="vh"> selected</span>` : ''; };
   c('ctS', count(sticksIn())); c('ctC', count(cansIn())); D.packs.forEach(p => c(`ctP${p.id}`, count(cansIn().filter(k => packOf(k) === p))));
@@ -94,7 +100,7 @@ function guide() {
     gKey = key;
     $('gP').innerHTML = `<h3 data-c="${s.flavor}">${f.algae}</h3><p>${f.learn}</p><dl><div><dt>Flavor</dt><dd>${f.taste}</dd></div><div><dt>Choose it if</dt><dd>${f.pick}</dd></div>`
       + (cans ? '' : `<div><dt>Per stick</dt><dd>${f.algaeAmount ? `${f.algaeAmount} mg ${f.algae.toLowerCase()}, ` : ''}${n.K}&nbsp;mg potassium, ${n.Mg}&nbsp;mg magnesium, ${n.Ca}&nbsp;mg calcium, ${n.fiber}&nbsp;g dietary fiber<span class="small">Supplier values, pending final label verification.</span></dd></div>`)
-      + `</dl><div class="gq"><p><b>${f.name}</b><br><span class="small">${cans ? canOn(s.flavor) ? `${s.pack} cans, ${usd(packOf(key).price)}` : 'Coming later' : `Box of ${D.sticks.perBox}, ${usd(D.sticks.price)}`}</span></p>${closed || (cans && !canOn(s.flavor)) ? '' : stepper(key, full(s.flavor), cans ? `packs of ${s.pack} cans` : 'boxes')}</div>`;
+      + `</dl><div class="gq"><p><b>${f.name}</b><br><span class="small">${cans ? canOn(s.flavor) ? `${s.pack} cans, ${usd(packOf(key).price)}` : 'Coming soon' : `Box of ${D.sticks.perBox}, ${usd(D.sticks.price)}`}</span></p>${closed || (cans && !canOn(s.flavor)) ? '' : stepper(key, full(s.flavor), cans ? `packs of ${s.pack} cans` : 'boxes')}</div>`;
   }
   $('gC').innerHTML = cans ? '' : $('gC').innerHTML || `<p class="lg">Curious about all three?</p><h3>${D.set.name}</h3><p>${D.set.idea}</p><div class="gq"><p><b>${usd(D.set.price)}</b><br><span class="small">Three boxes, 60 sticks. The same price per stick.</span></p>${closed ? '' : `<button type="button" class="ga" data-all>Add one of each</button>`}</div>`;
   marks();
@@ -111,8 +117,8 @@ function product() {
   const nB = count(sticksIn()), nC = count(cansIn()), chosen = [nB && many(nB, 'box'), nC && many(nC, 'can pack')].filter(Boolean).join(', '), perStick = `${usd(D.sticks.price / D.sticks.perBox)} per stick`;
   /* always the format on view, so a stick total never stands in for the price of a can pack. The bag holds the full total */
   const later = cans && !canOn(s.flavor), nV = later ? 0 : cans ? nC : nB, mine = `${notify ? 'Your selection' : 'Subtotal'}, ${many(nV, cans ? 'can pack' : 'box')}`;
-  $('price').textContent = usd(nV ? nV * (cans ? p.price : D.sticks.price) : unit);
-  $('per').innerHTML = cans ? `${nV ? mine : `${p.name}, ${p.cans} cans`}<br>${later ? 'Coming later' : nV ? `${usd(p.price)} per ${p.cans}-pack` : `${usd(p.price / p.cans)} per can`}` : nV ? `${mine}<br>${nV * D.sticks.perBox} sticks, ${perStick}` : `${set ? `${D.set.boxes} boxes, ` : 'Box of '}${sticks} sticks<br>${perStick}`;
+  $('price').textContent = later ? 'Coming soon' : usd(nV ? nV * (cans ? p.price : D.sticks.price) : unit);
+  $('per').innerHTML = cans ? `${nV ? mine : `${p.name}, ${p.cans} cans`}<br>${later ? 'Coming soon' : nV ? `${usd(p.price)} per ${p.cans}-pack` : `${usd(p.price / p.cans)} per can`}` : nV ? `${mine}<br>${nV * D.sticks.perBox} sticks, ${perStick}` : `${set ? `${D.set.boxes} boxes, ` : 'Box of '}${sticks} sticks<br>${perStick}`;
   /* the formulation, beside the decision */
   $('facts').hidden = cans; if (!cans) {
     /* always one flavor's own numbers. The collection has no single panel, so it shows none */
@@ -121,7 +127,7 @@ function product() {
     $('factN').textContent = set ? 'Chlorella, dulse and sea moss, one in each flavor. Nutrition differs by flavor. Tap a flavor to see its own values.' : `Per stick of ${name}. Formulated with coconut water powder and organic agave inulin. Supplier values, pending final label verification.`;
   }
   $('wait').textContent = notify ? CTA : 'Join the waitlist';
-  $('terms').textContent = later ? `${D.canFlavors.map(k => F[k].name).join(' and ')} cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. Shipping and tax are shown at checkout, before you pay.`;
+  $('terms').textContent = later ? 'Cans are coming soon.' : `${SHIP}. U.S. shipping is ${usd(PRE.shippingCents)} per order plus applicable tax. ${live ? 'Payment is due in full at checkout.' : 'Checkout is closed. Join the waitlist for updates.'}`;
   const open = [...$('info').querySelectorAll('details')].map(d => d.open);
   $('info').innerHTML = cans
     ? fold('Nutrition', D.rtd.approved && D.rtd.panel ? nutrition(D.rtd.panel) : '<p class="small">The nutrition panel will be published once the final can label is approved.</p>') + fold('How to enjoy', '<p class="small">Open and enjoy when the collection becomes available.</p>')
@@ -131,7 +137,7 @@ function product() {
   const inS = sticksIn(), inC = cansIn();
   $('sN').textContent = nB ? (inS.length === 1 ? full(inS[0]) : inS.map(k => `${bag[k]} ${F[k].name.split(' ')[0]}`).join(', ')) + (nC ? ', plus cans' : '') : nC ? (inC.length === 1 ? sku(inC[0]).name : `${nC} can packs`) : cans ? `${name}, ${p.cans} cans` : name;
   $('sP').textContent = nB + nC ? `${usd(subtotal())}, ${chosen}` : cans ? `${usd(unit)}, ${p.cans} cans` : `${usd(unit)}, ${sticks} sticks`;
-  $('sB').textContent = notify ? 'Notify me' : closed ? 'Join the waitlist' : 'Pre-order';
+  $('sB').textContent = later || notify ? 'Notify me' : closed ? 'Join the waitlist' : 'Pre-order';
 }
 
 /* ingredient story: plain rows, so the wordmark above them is never taken apart */
@@ -184,13 +190,13 @@ function compare() {
 /* the proposed pre-order terms, in one place */
 const TERMS = [
   ['Payment', 'You pay in full when you place a pre-order. Shipping and tax are shown at checkout before you pay.'],
-  [`Your first ${PRE.cancelHours} hours`, `Change your mind for any reason. Email ${PRE.cancelEmail} within ${PRE.cancelHours} hours of placing your order and we will refund everything you paid, including shipping and tax.`],
-  [`After ${PRE.cancelHours} hours`, 'Your order is final, except where applicable law or our own obligations require otherwise.'],
-  ['If we are late', `We plan to ship by ${PRE.shipBy}. If we cannot, we will email you before that date with a new one, and you can wait or cancel for a full refund. If the new date is more than 30 days later, or we cannot give one, we will cancel and refund your order unless you tell us you want to wait.`],
+  ['Before shipment', `Email ${PRE.cancelEmail} before shipment for a full refund including shipping and tax.`],
+
+  ['If we are late', `${SHIP}. If production is delayed, we will email you before that date with a new one, and you can wait or cancel for a full refund. If the new date is more than 30 days later, or we cannot give one, we will cancel and refund your order unless you tell us you want to wait.`],
   ['Damaged or incorrect items', 'Email us and we will replace or refund them.']
 ].map(([t, p]) => `<p><b>${t}</b><br>${p}</p>`).join('') + (PRE.approved.terms ? `<p><a class="link" href="${PRE.termsUrl}">Read the full policy</a></p>` : '');
 let termsOpen = false; $('sum').addEventListener('toggle', e => { if (e.target.id === 'pt') termsOpen = e.target.open; }, true);
-const line = k => { const p = sku(k); return `<div class="li"><img src="${p.img}" alt=""><div><h3>${p.name}</h3><p class="small">${p.detail}</p><div class="r"><div class="qty" role="group" aria-label="Quantity, ${p.name}, ${p.detail}"><button data-k="${k}" data-d="-1" aria-label="${bag[k] === 1 ? 'Remove' : 'One fewer'}">&minus;</button><output aria-live="off">${bag[k]}</output><button data-k="${k}" data-d="1" aria-label="One more" aria-disabled="${bag[k] >= cap(k)}">+</button></div><b>${usd(p.price * bag[k])}</b></div></div></div>`; };
+const line = k => { const p = sku(k); return `<div class="li"><img src="${p.img}" alt=""><div><h3>${p.name}</h3><p class="small">${p.detail}</p><div class="r"><div class="qty" role="group" aria-label="Quantity, ${p.name}, ${p.detail}"><button data-k="${k}" data-d="-1" aria-label="${bag[k] === 1 ? 'Remove' : 'One fewer'}">&minus;</button><output aria-live="off">${bag[k]}</output><button data-k="${k}" data-d="1" aria-label="One more" aria-disabled="${count(sticksIn()) >= PRE.max}">+</button></div><b>${usd(p.price * bag[k])}</b></div></div></div>`; };
 /* the customer's own choices, for the launch list: only ever sent by their own action */
 const choices = () => picks().map(k => `${k}:${bag[k]}`).join(',');
 const listURL = () => { if (!D.waitlistTakesChoices || !share || !picks().length) return D.waitlistUrl; const u = new URL(D.waitlistUrl, location.href); u.searchParams.set('choices', choices()); return u.href; };
@@ -206,25 +212,26 @@ function drawBag() {
   /* before ordering opens: a selection and a total, never an order */
   $('sum').innerHTML = notify && all ? `<div class="tot"><span>Proposed total</span><span>${usd(subtotal())}</span></div><div class="small"><span>${tally(n, c)}</span><span>Before shipping and tax</span></div><div class="small"><span>Due today</span><span>$0</span></div>
 ${D.waitlistTakesChoices ? `<label class="os"><input type="checkbox" id="share" autocomplete="off"${share ? ' checked' : ''}><span><b>Include my choices with my sign-up</b><br>Flavors, formats and quantities only. Optional.</span></label>` : ''}<a class="btn" id="list" href="${listURL()}" data-close>${CTA}</a><p class="small">This is not an order. Your bag stays saved on this device.${D.waitlistTakesChoices ? '' : ` The launch list takes your email only. <a class="link" id="mail" href="${mailURL()}">Email us your choices</a> if you would like us to have them too.`}</p>`
-    : all ? `<div class="tot"><span>Subtotal</span><span>${usd(subtotal())}</span></div><div class="small"><span>${tally(n, c)}</span><span>${SHIP}</span></div><div class="small"><span>Shipping and tax</span><span>Shown at checkout</span></div>
+    : all ? `<div class="tot"><span>Subtotal</span><span>${usd(subtotal())}</span></div><div class="small"><span>${tally(n, c)}</span><span>${SHIP}</span></div><div class="small"><span>U.S. shipping</span><span>${usd(PRE.shippingCents)}</span></div><div class="tot"><span>Before tax</span><span>${usd(subtotal()+PRE.shippingCents)}</span></div>
 <label class="os"><input type="checkbox" id="os" autocomplete="off"${wantsOS ? ' checked' : ''}><span><b>Tell me when AFORCE OS opens</b><br>Our preparation app, in development. Optional.</span></label>
-<div class="rv48"><h3>Reserve your ritual</h3><p class="small">Payment is collected in full when you pre-order. You can cancel within ${PRE.cancelHours} hours of ordering for a full refund. After that, your order is final, except where the law or our own obligations require otherwise. If we can\u2019t ship by ${PRE.shipBy}, you can cancel for a full refund.${PRE.approved.terms ? '' : ' Proposed terms, pending legal approval.'}</p>
+<div class="rv48"><h3>Review your pre-order</h3><p class="small">Payment is due in full at checkout. Applicable tax is added at checkout. You can cancel before shipment for a full refund. ${SHIP}. ${PRE.approved.terms ? "" : "Terms pending review."}</p>
 <details id="pt"${termsOpen ? ' open' : ''}><summary>Pre-order terms</summary><div class="small">${TERMS}</div></details></div>
 <button class="btn" id="go"${live ? '' : ' disabled'}>${live ? 'Pre-order now' : 'Preview, checkout off'}</button>`
     : '<button class="btn" data-close>Explore the collection</button>';
 }
-const limit = k => isCan(k) ? `You can choose up to ${D.canMax} of each can pack.` : notify ? `You can choose up to ${PRE.max} boxes of each flavor.` : `Pre-orders are limited to ${PRE.max} boxes of each flavor.`;
+const limit = () => `Choose up to ${PRE.max} boxes in total.`;
 /* one line for the eye when a limit is met, one line for screen readers on every change */
 const say = (seen, heard = seen) => { const o = $('bag').open; $('note').textContent = o ? seen : ''; $('lim').textContent = o ? '' : seen; $('lim').hidden = o || !seen; $(o ? 'saidB' : 'said').textContent = heard; };
 const redraw = () => { marks(); product(); drawBag(); };
 function change(k, d) {
-  const n = (bag[k] || 0) + d; if (n > cap(k)) { say(limit(k)); return; }
+  if (!FL.includes(k) || closed) return;
+  const n = (bag[k] || 0) + d; if (count(sticksIn()) + d > PRE.max) { say(limit(k)); return; }
   if (n > 0) bag[k] = n; else delete bag[k];
   redraw();
   const p = sku(k); say('', `${p.name}, ${`${n > 0 ? many(n, isCan(k) ? 'can pack' : 'box') : 'removed'}. ${notify ? 'Proposed total' : 'Subtotal'} ${usd(subtotal())}.`}`);
 }
 function addAll() {
-  if (FL.some(k => (bag[k] || 0) + 1 > PRE.max)) { say(limit(FL[0])); return; }
+  if (closed || count(sticksIn()) + FL.length > PRE.max) { say(limit()); return; }
   FL.forEach(k => { bag[k] = (bag[k] || 0) + 1; }); redraw(); say('', `${D.set.name} added, one box of each flavor. ${notify ? 'Proposed total' : 'Subtotal'} ${usd(subtotal())}.`);
 }
 /* Pre-order: with nothing chosen yet, it takes the product on view, then opens the bag */
@@ -233,7 +240,7 @@ $('bag').addEventListener('click', e => { const b = e.target.closest('[data-k]')
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) e.target.closest('dialog').close(); });
 $('bagOpen').onclick = () => { say(''); $('bag').showModal(); }; $('menuOpen').onclick = () => $('menu').showModal();
 $('panel').onsubmit = e => { e.preventDefault(); order(); };
-$('sB').onclick = () => { if (notify) $('wait').click(); else if (closed) $('wait').click(); else order(); };
+$('sB').onclick = () => { if (notify || s.fmt === 'cans') $('wait').click(); else if (closed) $('wait').click(); else order(); };
 $('wait').href = $('wait2').href = D.waitlistUrl; $('strip').hidden = !D.preview;
 const view = v => { s.set = v === 'set'; if (F[v]) s.flavor = v; marks(); product(); elements(); story(); compare(); lineup(); };
 for (const id of ['rows', 'guide']) $(id).addEventListener('click', e => {
@@ -244,7 +251,7 @@ for (const id of ['rows', 'guide']) $(id).addEventListener('click', e => {
   /* the panel is redrawn when the flavor changes: keep the keyboard where it was */
 });
 /* the can pack link opens the selector on the first can */
-document.querySelectorAll('[data-pack]').forEach(a => a.addEventListener('click', () => { s.fmt = 'cans'; s.set = false; s.flavor = D.canFlavors[0]; s.pack = +a.dataset.pack; document.querySelector('[name=fmt][value=cans]').checked = true; document.querySelector(`[name=pack][value="${s.pack}"]`).checked = true; rows(); product(); lineup(); }));
+document.querySelectorAll('[data-pack]').forEach(a => a.addEventListener('click', () => { s.fmt = 'cans'; s.set = false; s.flavor = FL[0]; s.pack = +a.dataset.pack; document.querySelector('[name=fmt][value=cans]').checked = true; document.querySelector(`[name=pack][value="${s.pack}"]`).checked = true; rows(); product(); lineup(); }));
 document.addEventListener('change', e => {
   const { name, value: v } = e.target;
   if (name === 'riv') { s.rival = v; compare(); }
