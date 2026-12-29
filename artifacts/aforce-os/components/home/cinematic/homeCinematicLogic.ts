@@ -40,6 +40,81 @@ export function homeClock(d: Date): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${m < 10 ? `0${m}` : m} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
+/** Device-versus-server clock skew allowed before a stamp counts as the future. */
+export const STAMP_FUTURE_TOLERANCE_MS = 2 * 60 * 1000;
+
+/**
+ * When something happened, said so it cannot be mistaken for today:
+ * "6:12 PM" today, "yesterday, 10:27 PM", "Dec 26" before that (with the year
+ * once it differs). Days are the member's own calendar days on this device,
+ * never UTC days. Null (say nothing) when the time is absent, unreadable or
+ * ahead of the clock: a time that has not happened yet is never shown.
+ */
+export function homeStamp(at: Date | null | undefined, now: Date): string | null {
+  const days = stampDaysAgo(at, now);
+  if (days == null || !at) return null;
+  if (days === 0) return homeClock(at);
+  if (days === 1) return `yesterday, ${homeClock(at)}`;
+  const monthDay = `${MONTH_SHORT[at.getMonth()]} ${at.getDate()}`;
+  return at.getFullYear() === now.getFullYear() ? monthDay : `${monthDay}, ${at.getFullYear()}`;
+}
+
+/**
+ * Whole calendar days, on this device, between `at` and today: 0 is today.
+ * Null when `at` is absent, unreadable or further ahead of the clock than
+ * skew allows. A time inside the skew allowance has just happened, so it
+ * counts as today and keeps its own reading.
+ */
+function stampDaysAgo(at: Date | null | undefined, now: Date): number | null {
+  if (!(at instanceof Date)) return null;
+  const t = at.getTime();
+  const n = now.getTime();
+  if (!Number.isFinite(t) || t <= 0 || !Number.isFinite(n)) return null;
+  if (t - n > STAMP_FUTURE_TOLERANCE_MS) return null;
+  const days = Math.round(
+    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
+      new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime()) /
+      86400000,
+  );
+  return Math.max(0, days);
+}
+
+/** True when `at` is a real time on the member's current calendar day. */
+export function isStampToday(at: Date | null | undefined, now: Date): boolean {
+  return stampDaysAgo(at, now) === 0;
+}
+
+/**
+ * "updated 6:12 PM" only when the last log is from today. An older one reads
+ * "last logged yesterday, 10:27 PM" / "last logged Dec 26", so yesterday's
+ * time never sits beside today's total as if it were today's. Null when there
+ * is no honest time to give.
+ */
+export function lastLoggedPhrase(lastLoggedAt: Date | null | undefined, now: Date): string | null {
+  const stamp = homeStamp(lastLoggedAt, now);
+  if (stamp == null) return null;
+  return isStampToday(lastLoggedAt, now) ? `updated ${stamp}` : `last logged ${stamp}`;
+}
+
+/**
+ * The newest confirmed log's own time: the source for every "updated" line.
+ * Read from the events themselves, not `lastIntakeTime`, which is filled with
+ * the current time when the server has none. Unreadable times are skipped.
+ * Null when nothing is logged.
+ */
+export function latestLoggedAt(
+  events: ReadonlyArray<{ loggedAt: Date | string | number | null | undefined }> | null | undefined,
+): Date | null {
+  let newest: number | null = null;
+  for (const e of events ?? []) {
+    if (e?.loggedAt == null) continue;
+    const t = new Date(e.loggedAt).getTime();
+    if (!Number.isFinite(t) || t <= 0) continue;
+    if (newest == null || t > newest) newest = t;
+  }
+  return newest == null ? null : new Date(newest);
+}
+
 function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
@@ -140,11 +215,16 @@ export function homeStatusLine(
   return { left: `${toPlan || 1} ${(toPlan || 1) === 1 ? 'Moment' : 'Moments'} to plan`, right: 'Not sealed' };
 }
 
-/** "42 of 96 oz · updated 6:12 PM". The time is dropped when nothing is logged. */
-export function homeIntakeNote(consumedOz: number, targetOz: number, lastLoggedAt: Date | null): string {
+/**
+ * "42 of 96 oz · updated 6:12 PM", or "0 of 96 oz · last logged yesterday,
+ * 10:27 PM" when the last log is not from today. The time is dropped when
+ * nothing is logged or the time cannot be trusted.
+ */
+export function homeIntakeNote(consumedOz: number, targetOz: number, lastLoggedAt: Date | null, now: Date): string {
   const consumed = Number.isFinite(consumedOz) ? Math.max(0, Math.round(consumedOz)) : 0;
   const base = `${consumed} of ${targetOz} oz`;
-  return lastLoggedAt && !Number.isNaN(lastLoggedAt.getTime()) ? `${base} · updated ${homeClock(lastLoggedAt)}` : base;
+  const phrase = lastLoggedPhrase(lastLoggedAt, now);
+  return phrase ? `${base} · ${phrase}` : base;
 }
 
 export type HomeEvidence = 'pending' | 'building' | 'ready';
@@ -347,10 +427,18 @@ export function homeBodyRows(input: HomeBodyInput): HomeBodyRow[] {
   return rows;
 }
 
-/** "Apple Health · synced 6:42 AM", or just the source, or nothing. */
-export function homeBodySource(label: string | undefined, fetchedAtMs: number | null | undefined): string {
+/** "Apple Health · synced 6:42 AM" (or "synced yesterday, 6:42 AM" / "synced Dec 9"), or just the source, or nothing. */
+export function homeBodySource(label: string | undefined, fetchedAtMs: number | null | undefined, now: Date): string {
   if (!label) return '';
-  return fetchedAtMs ? `${label} · synced ${homeClock(new Date(fetchedAtMs))}` : label;
+  const stamp = fetchedAtMs ? homeStamp(new Date(fetchedAtMs), now) : null;
+  return stamp ? `${label} · synced ${stamp}` : label;
+}
+
+/** The next-move panel's source line: "Apple Health · 6:42 AM", dated when it is not from today. */
+export function homeSourceLine(label: string | undefined, fetchedAtMs: number | null | undefined, now: Date): string | undefined {
+  if (!label) return label;
+  const stamp = fetchedAtMs ? homeStamp(new Date(fetchedAtMs), now) : null;
+  return stamp ? `${label} · ${stamp}` : label;
 }
 
 export interface HomeScanTile {

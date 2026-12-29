@@ -60,6 +60,7 @@ import { HydrationV71, type HydrationTargetModel } from './HydrationV71';
 import { HydrationHistory } from './cinematic/HydrationHistory';
 import { HYDRATION_NO_DATA, hydrationHero, hydrationMeter } from './cinematic/hydrationCinematicLogic';
 import { dayKey } from './cinematic/hydrationHistoryLogic';
+import { latestLoggedAt } from '@/components/home/cinematic/homeCinematicLogic';
 import { LogDrinkSheet } from './LogDrinkSheet';
 import { drinkTile, hydroStateCard, justSavedLine, sheetRoute, todayRows, type DrinkTileKey } from './hydrationV71Logic';
 
@@ -227,11 +228,16 @@ export function HydrationScreenV2() {
     intakeEventCount: intakeEvents.length,
     loggedDayCount: isHydrated ? countRealHistoryEntries(history) : null,
   });
+  // One reading of the clock and one source for every time on this screen:
+  // the newest confirmed log's own time, dated when it is not from today.
+  const now = new Date();
+  const lastLoggedAt = latestLoggedAt(intakeEvents);
   const hydroState = hydroStateCard({
     evidence,
     level: engine.performanceState?.level,
-    lastLoggedAt: intakeEvents.length > 0 ? new Date(userState.lastIntakeTime) : null,
+    lastLoggedAt,
     hasConnectedSignals: userState.biometrics != null,
+    now,
   });
 
   // Today against the daily figure. Shown only while there is a figure, and
@@ -247,8 +253,9 @@ export function HydrationScreenV2() {
       const hero = hydrationHero(
         confirmedOz,
         userState.ozTarget,
-        intakeEvents.length > 0 ? new Date(userState.lastIntakeTime) : null,
+        lastLoggedAt,
         DAILY_TARGET_IS_PERSONAL,
+        now,
       );
       target = {
         amount: hero.amount,
@@ -290,7 +297,7 @@ export function HydrationScreenV2() {
       title: e.categoryId === 'aforce' ? drinkTile('aforce').label : t(`hydration.v2.${FLUID_KEY[e.fluidType] ?? 'fluid_default'}`),
     })),
     saved: recorded.drinks,
-    now: new Date(),
+    now,
   });
 
   return (

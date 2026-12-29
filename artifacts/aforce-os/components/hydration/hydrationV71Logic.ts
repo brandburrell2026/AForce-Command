@@ -20,7 +20,7 @@
  */
 import type { PerformanceLevel } from '@/types';
 import type { HomeEvidenceState } from '@/components/home/homeBaselineState';
-import { homeClock } from '@/components/home/cinematic/homeCinematicLogic';
+import { homeClock, lastLoggedPhrase } from '@/components/home/cinematic/homeCinematicLogic';
 import { drinkRoute } from '@/utils/hydration/drinkRoute';
 
 // ─── HydroState card ──────────────────────────────────────────────────────────
@@ -61,6 +61,7 @@ export function hydroStateCard(args: {
   level: PerformanceLevel | null | undefined;
   lastLoggedAt: Date | null;
   hasConnectedSignals: boolean;
+  now: Date;
 }): HydroStateCardModel {
   const notMedical = 'An estimate, not a medical measure.';
   if (args.evidence === 'pending') {
@@ -78,11 +79,12 @@ export function hydroStateCard(args: {
   const from = args.hasConnectedSignals
     ? "From your confirmed logs, connected signals and AFORCE's rules"
     : "From your confirmed logs and AFORCE's rules";
-  const logged = args.lastLoggedAt != null && !Number.isNaN(args.lastLoggedAt.getTime());
+  // "updated 6:12 PM" today; "last logged yesterday, 10:27 PM" otherwise; nothing when there is no honest time.
+  const phrase = lastLoggedPhrase(args.lastLoggedAt, args.now);
   return {
     title: HYDROSTATE_SEGMENTS.find((s) => s.key === level)!.label,
     line: STATE_LINE[level],
-    sourceLine: `${from}${logged ? ` · updated ${homeClock(args.lastLoggedAt!)}` : ''}. ${notMedical}`,
+    sourceLine: `${from}${phrase ? ` · ${phrase}` : ''}. ${notMedical}`,
     selected: level,
   };
 }
