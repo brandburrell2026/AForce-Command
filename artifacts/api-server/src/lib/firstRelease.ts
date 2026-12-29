@@ -1,5 +1,7 @@
 // Shopify shopMoney is USD. currentQuantity excludes removed/refunded units.
 const flavors = ["69635927769306","69635927834842","69635927802074"];
+// Shopify test checkouts #1006, #1007 and #1008, independent of tag changes.
+const reviewOrders = new Set(["19264470417626","19264470778074","19264471433434"]);
 const start = "2026-12-31T05:00:00Z"; // midnight New York
 type Money = {amount:string,currencyCode:string};
 type Line = {id:string,variant:{id:string}|null,currentQuantity:number,discountedTotalSet:{shopMoney:Money}};
@@ -13,7 +15,8 @@ export function aggregate(orders:Order[]) {
   const row=(label:string)=>({label,orders:0,boxes:0,byFlavor:[0,0,0],netCents:0});
   const rows=[row("All paid"),row("Confirmed investor"),row("Other paid")];
   for(const o of new Map(orders.map(o=>[o.id,o])).values()){
-    if(o.test || o.cancelledAt || Date.parse(o.createdAt)<Date.parse(start) ||
+    if(reviewOrders.has(o.id.split("/").pop() ?? "") || o.test !== false || o.cancelledAt ||
+      !(Date.parse(o.createdAt)>=Date.parse(start)) ||
       !["PAID","PARTIALLY_REFUNDED"].includes(o.displayFinancialStatus) ||
       o.tags.some(t=>/^(?:AFORCE-REVIEW-TEST|AFORCE-TEST|TEST|QA)$/i.test(t.trim())))continue;
     if(o.lineItems.pageInfo.hasNextPage)throw Error("Incomplete order");
