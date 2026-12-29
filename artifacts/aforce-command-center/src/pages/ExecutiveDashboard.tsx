@@ -1,3 +1,4 @@
+import FirstRelease from "@/components/FirstRelease";
 import { useAuth, useClerk } from "@clerk/react";
 import { useCommandCenterSummary, DAILY_FIVE_META, formatPercent, isForbidden } from "@/lib/commandCenter";
 import { MetricCard } from "@/components/MetricCard";
@@ -72,6 +73,7 @@ export default function ExecutiveDashboard() {
         </p>
       </div>
 
+      <FirstRelease />
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {/* Activations */}
         <MetricCard
