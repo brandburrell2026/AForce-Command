@@ -34,6 +34,11 @@ test("replay D4–D6 test flags and paid equivalents at launch",()=>{
  const fixtures=["19264470417626","19264470778074","19264471433434"].map((id,i)=>({...o,id,tags:["AFORCE-REVIEW-TEST"],test:true,lineItems:{pageInfo,nodes:lines.slice(0,i+1)}}));
  assert.equal(aggregate(fixtures).rows[0].orders,0);
  assert.equal(aggregate(fixtures.map(x=>({...x,test:false}))).rows[0].orders,0);
- const total=aggregate(fixtures.map(x=>({...x,test:false,tags:[]}))).rows[0];
+ for(const order of fixtures){
+   for(const id of [order.id, "gid://shopify/Order/"+order.id]){
+     assert.equal(aggregate([{...order,id,test:false,tags:[]}]).rows[0].orders,0);
+   }
+ }
+ const total=aggregate(fixtures.map(x=>({...x,id:"control-"+x.id,test:false,tags:[]}))).rows[0];
  assert.deepEqual(total.byFlavor,[3,2,1]);assert.equal(total.netCents,42000);
 });
