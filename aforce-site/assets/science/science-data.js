@@ -23,7 +23,8 @@ window.AFORCE_SCIENCE = {
       ing: 'Evaporated coconut water powder, organic agave inulin, magnesium citrate, allulose, calcium citrate, potassium carbonate, natural flavoring, citric acid, silicon dioxide, sea salt, organic stevia extract, Irish moss powder.' }
   },
   /* VERIFICATION. status: 'none' until a genuine report exists AND its publication is approved. Then:
-     { status:'done', result:'...', lab:'...', method:'...', date:'...', url:'...' } */
+     { status:'done', result:'...', format:'sticks', flavor:'red', batch:'...', lab:'...', method:'...', date:'...', url:'...' }
+     Every one of these is required. If any is missing, the line stays Planned. */
   tests: [
     ['Ingredient identity and sourcing', 'Species, origin and processing of each signature algae, confirmed by the supplier.'],
     ['Mineral composition', 'Potassium, magnesium, calcium and sodium measured in the finished product.'],

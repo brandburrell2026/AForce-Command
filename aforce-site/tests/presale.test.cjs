@@ -19,7 +19,11 @@ test("checkout can only be open when every approval is recorded, with home and p
   for (const p of ["index.html", "shop/index.html", "legal/shipping-returns/index.html"]) assert.equal(pageState(p), open ? "open" : "closed", p);
 });
 test("the app keeps its own payment lock", () => {
-  assert.match(app, /live = PRE\.state === 'open' && Object\.values\(PRE\.approved\)\.every\(v => v === true\)/);
+  /* open to the public only with every approval; the private founder test needs a decrypted ticket, the live host and an unexpired date */
+  assert.match(app, /live = !!review \|\| PRE\.state === 'open' && Object\.values\(PRE\.approved\)\.every\(v => v === true\)/);
+  assert.match(app, /let review = null;/);
+  assert.match(app, /if \(ticket && location\.hostname === 'www\.joinaforce\.com' && Date\.now\(\) < until && window\.AFORCE\.presale\.state === 'notify'\)/);
+  assert.equal((app.match(/review = (?!null)/g) || []).length, 1, 'only the ticket can turn the private test on');
   assert.match(app, /e\.target\.id === 'go' && live/);
 });
 test("prices are whole cents and the collection costs the same per box", () => {

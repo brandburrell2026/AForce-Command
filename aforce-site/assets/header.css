@@ -60,7 +60,7 @@
 .afx-right { display: flex; align-items: center; gap: clamp(14px, 1.8vw, 26px); min-width: 0; }
 
 .afx-links { display: flex; align-items: center; gap: clamp(14px, 1.8vw, 26px); flex-wrap: nowrap; min-width: 0; }
-.afx-links a { white-space: nowrap; text-decoration: none; color: inherit; }
+.afx-links a { padding-block: 8px; white-space: nowrap; text-decoration: none; color: inherit; }
 
 /* SHOP stays a distinct button (§4) — never reduced to a plain link. */
 .afx-shop {

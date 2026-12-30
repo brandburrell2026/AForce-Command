@@ -13,12 +13,19 @@
   /* ---------- FORMULA PASSPORT ---------- */
   var s = { fmt: 'sticks', f: 'red' }, box = $('passport');
   var q = new URLSearchParams(location.search), code = q.get('batch'), batch = code && Object.prototype.hasOwnProperty.call(D.batches, code) ? D.batches[code] : null;
+  /* open on the product in the link, or on the one last looked at in the shop */
+  if (!q.has('flavor') && !q.has('format')) try { q = new URLSearchParams(sessionStorage.getItem('aforce-view') || ''); } catch (e) {}
+  if (KEYS.indexOf(q.get('flavor')) > -1) s.f = q.get('flavor');
+  if (q.get('format') === 'cans') s.fmt = 'cans';
   if (batch) { s.f = batch.flavor; s.fmt = batch.format; }
+  function keep() { try { sessionStorage.setItem('aforce-view', 'format=' + s.fmt + '&flavor=' + s.f); } catch (e) {} }
+  /* a report counts as published only when it is approved and names its product, flavor, batch, lab, method and date */
+  function proven(t) { return t.status === 'done' && ['result', 'url', 'format', 'flavor', 'batch', 'lab', 'method', 'date'].every(function (k) { return !!t[k]; }); }
   /* one line on what each ingredient does in the formula: its job, never a health effect */
   var JOB = { 'Evaporated coconut water powder': 'The base. First on the list.', 'organic agave inulin': 'Where the dietary fiber comes from.', 'magnesium citrate': 'Magnesium.', 'calcium citrate': 'Calcium.', 'potassium carbonate': 'Potassium.', 'natural flavoring': 'The flavor.', 'allulose': 'Rounds out the sweetness.', 'organic stevia extract': 'Sweetness from the stevia leaf.', 'citric acid': 'A clean, tart finish.', 'silicon dioxide': 'Keeps the powder flowing.', 'sea salt': 'A small amount of sodium.', 'chlorella': 'The signature.', 'dulse powder': 'The signature.', 'Irish moss powder': 'The signature.' };
   var list = function (x) { return x.replace(/\.$/, '').split(', '); };
   var cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
-  function shopURL() { return D.shop + '?format=' + s.fmt + '&flavor=' + s.f; }
+  function shopURL() { return D.shop + '?format=' + s.fmt + '&flavor=' + s.f + '#collection'; }
   function facts() {
     var f = F[s.f], fm = D.formats[s.fmt], n = s.fmt === 'sticks' ? f.n : D.cans[s.f].panel, ing = s.fmt === 'sticks' ? f.ing : D.cans[s.f].ing;
     box.className = 'ps sp sp-' + s.f;
@@ -28,7 +35,7 @@
       ? '<dl class="big4">' + [['Potassium', n.K], ['Magnesium', n.Mg], ['Calcium', n.Ca], ['Sodium', n.Na]].map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + (has(r[1]) ? r[1] + '<small>mg</small>' : '<small>Not declared</small>') + '</dd></div>'; }).join('') + '<div class="fb"><dt>Dietary fiber<small>From organic agave inulin</small></dt><dd>' + (has(n.fiber) ? n.fiber + '<small>g</small>' : '<small>Not declared</small>') + '</dd></div></dl>'
       : '<div class="ps-soon"><b>Final nutrition panel coming.</b><span>The can is its own formula and gets its own panel. Stick values do not apply to it.</span></div>')
       + ln((n ? [['Added sugars', val(n.added, 'g')], ['Total sugars', val(n.sugars, 'g')]] : []).concat([
-        ['Formulation pH', '8.8+'], ['Signature algae', f.algae + (n && has(f.algaeMg) ? ', ' + f.algaeMg + ' mg' : '')], ['Ingredients', ing ? list(ing).length + ', each listed' : 'Coming with the label'], ['Serving', fm.serving], ['Pack', fm.pack]]));
+        ['Formulation pH', '8.8+ target. Lab report to come'], ['Signature algae', f.algae + (n ? has(f.algaeMg) ? ', ' + f.algaeMg + ' mg' : ', amount not yet confirmed' : '')], ['Ingredients', ing ? list(ing).length + ', each listed' : 'Coming with the label'], ['Serving', fm.serving], ['Pack', fm.pack]]));
     var open = [].map.call($('psD').querySelectorAll('details'), function (d) { return d.open && d.dataset.k; });
     var fold = function (k, t, h) { return '<details data-k="' + k + '"' + (open.indexOf(k) > -1 ? ' open' : '') + '><summary>' + t + '</summary><div>' + h + '</div></details>'; };
     $('psD').innerHTML =
@@ -43,15 +50,23 @@
     box.querySelector('.ps-s').innerHTML = KEYS.map(function (k) { return ['sticks', 'cans'].map(function (t) { return '<img class="off" data-f="' + k + '" data-t="' + t + '" src="' + IMG + 'p-' + (t === 'cans' ? 'can' : 'stick') + '-' + k + '.webp" alt="" width="1120" height="1400" loading="lazy">'; }).join(''); }).join('');
     box.querySelectorAll('input').forEach(function (i) {
       i.checked = i.value === (i.name === 'psf' ? s.fmt : s.f);
-      i.addEventListener('change', function () { s[i.name === 'psf' ? 'fmt' : 'f'] = i.value; facts(); count(); $('psL').textContent = F[s.f].name + ', ' + D.formats[s.fmt].one + '. ' + $('psS').textContent; });
+      i.addEventListener('change', function () { s[i.name === 'psf' ? 'fmt' : 'f'] = i.value; keep(); facts(); count(); $('psL').textContent = F[s.f].name + ', ' + D.formats[s.fmt].one + '. ' + $('psS').textContent; });
     });
     if (code) { var b = $('psK'); b.hidden = false; b.textContent = batch ? 'Batch ' + code + '. Made ' + batch.made + ', best by ' + batch.bestBy + '. ' : 'No published passport for that batch yet. The formulation below is the current planned formula.'; if (batch && batch.report) { var a = document.createElement('a'); a.className = 'tx'; a.href = batch.report; a.textContent = 'Open the report'; b.append(a); } }
     facts();
+    /* all three sticks in one table. Sticks only: the can has its own formula */
+    var all = function (t, g) { return '<tr><th scope="row">' + t + '</th>' + KEYS.map(function (k) { return '<td>' + g(F[k]) + '</td>'; }).join('') + '</tr>'; };
+    var amt = function (t, k, u) { return all(t, function (f) { return has(f.n[k]) ? f.n[k] + ' ' + u : 'Not declared'; }); };
+    $('psT').innerHTML = '<table><caption class="vh2">The three AFORCE hydration sticks, per stick</caption><thead><tr><td></td>' + KEYS.map(function (k) { return '<th scope="col" class="sp-' + k + '">' + F[k].name + '</th>'; }).join('') + '</tr></thead><tbody>'
+      + all('Signature algae', function (f) { return f.algae; }) + all('Algae amount', function (f) { return has(f.algaeMg) ? f.algaeMg + ' mg' : 'Not yet confirmed'; })
+      + amt('Potassium', 'K', 'mg') + amt('Magnesium', 'Mg', 'mg') + amt('Calcium', 'Ca', 'mg') + amt('Sodium', 'Na', 'mg') + amt('Dietary fiber', 'fiber', 'g') + amt('Added sugars', 'added', 'g') + amt('Total sugars', 'sugars', 'g')
+      + '<tr><th scope="row"><span class="vh2">Open in the shop</span></th>' + KEYS.map(function (k) { return '<td><a class="tx" href="' + D.shop + '?format=sticks&amp;flavor=' + k + '#collection" aria-label="Choose ' + F[k].name + ' sticks">Choose</a></td>'; }).join('') + '</tr></tbody></table>';
+    $('psTn').textContent = (D.labelApproved ? 'Values per stick, from the approved label.' : 'Supplier values per stick, pending final label.') + ' No finished-product lab results are published yet. More of a mineral does not mean better hydration.';
   }
   function choose(f, fmt) {
     s.f = f; if (fmt) s.fmt = fmt;
     box.querySelectorAll('input').forEach(function (i) { i.checked = i.value === (i.name === 'psf' ? s.fmt : s.f); });
-    facts(); count();
+    keep(); facts(); count();
   }
   /* figures settle into place when a passport opens */
   function count() {
@@ -72,7 +87,7 @@
     ca: { name: 'Calcium', sym: 'Ca', kind: 'Mineral', key: 'Ca', u: 'mg', what: 'The most abundant mineral in the body.', why: 'It completes the mineral profile, sourced as calcium citrate.', role: 'Supports normal muscle function, nerve transmission and bone structure.', dv: '1,300 mg a day', src: link(ODS + 'Calcium-HealthProfessional/', 'NIH, calcium') },
     na: { name: 'Sodium', sym: 'Na', kind: 'Mineral', key: 'Na', u: 'mg', what: 'An essential mineral found mostly in the fluid outside your cells.', why: 'Present in a small amount. Sea salt is one of the ingredients.', role: 'Helps maintain fluid balance and keeps muscles and nerves working.', dv: 'Less than 2,300 mg a day', src: link('https://www.fda.gov/food/nutrition-education-resources-materials/sodium-your-diet', 'FDA, sodium in your diet') },
     fiber: { name: 'Dietary fiber', kind: 'Carbohydrate', key: 'fiber', u: 'g', what: 'A carbohydrate the body does not digest the way it digests sugar or starch.', why: 'The formula includes organic agave inulin.', role: 'FDA defines which fibers count toward the label amount. It has said it intends to propose adding inulin-type fibers, and allows them to be declared for now.', dv: '28 g a day', no: 'Any digestive, prebiotic or microbiome benefit.', src: link('https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/questions-and-answers-dietary-fiber', 'FDA, dietary fiber') + ' &nbsp; ' + link('https://www.fda.gov/food/nutrition-facts-label/daily-value-nutrition-and-supplement-facts-labels', 'FDA, Daily Values') },
-    ph: { name: 'pH 8.8+', kind: 'Formulation standard', one: ['8.8+', 'Formulation standard. Finished-product report not yet published.'], what: 'A measure of how alkaline the drink itself is.', why: 'Part of the AFORCE product standard.', role: 'None claimed. The body regulates its own blood pH.', claim: 'AFORCE is formulated to pH 8.8+.', no: 'That drinking AFORCE changes blood pH or treats any condition.', src: 'AFORCE formulation specification' },
+    ph: { name: 'pH 8.8+', kind: 'Formulation standard', one: ['8.8+', 'Formulation standard. Finished-product report not yet published.'], what: 'A measure of how alkaline the drink itself is.', why: 'Part of the AFORCE product standard.', role: 'None claimed. The body regulates its own blood pH.', know: 'A 2022 systematic review, with two studies of alkaline water, found no significant difference from mineral water in healthy people. pH is part of how we formulate, not a promise.', claim: 'AFORCE is formulated to pH 8.8+.', no: 'That drinking AFORCE changes blood pH or treats any condition.', src: 'AFORCE formulation specification &nbsp; ' + link('https://pubmed.ncbi.nlm.nih.gov/36571558/', '2022 review, PubMed 36571558') },
     chlorella: { name: 'Chlorella', kind: 'Signature algae', alg: 'red', what: 'A freshwater green alga made of single microscopic cells.', why: 'The signature ingredient in Watermelon Surge.', role: 'None claimed.', no: 'Any detox, immunity, cure or disease-related benefit.', src: link('https://www.hfpappexternal.fda.gov/scripts/fdcc/index.cfm?set=GRASNotices&amp;id=986', 'FDA food safety notice 986, chlorella') },
     dulse: { name: 'Dulse', kind: 'Signature algae', alg: 'blue', what: 'An edible red seaweed of the North Atlantic.', why: 'The signature ingredient in Berry Blast.', role: 'None claimed.', no: 'Any specific health, detox or performance benefit.', src: link('https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-184/subpart-B/section-184.1121', 'U.S. food rules, 21 CFR 184.1121') },
     seamoss: { name: 'Sea Moss', kind: 'Signature algae', alg: 'green', what: 'A red seaweed. The supplier’s ingredient list names it as Irish moss.', why: 'The signature ingredient in Soursop Edge.', role: 'None claimed. High-quality human studies are lacking.', know: 'Seaweeds naturally contain iodine, and the amount varies. If you have a thyroid condition, ask your clinician first.', no: 'Any detox, immunity, cure or disease-related benefit.', src: link('https://ocean.si.edu/ocean-life/plants-algae/irish-moss', 'Smithsonian Ocean') + ' &nbsp; ' + link('https://ods.od.nih.gov/factsheets/Iodine-Consumer/', 'NIH, iodine') }
@@ -99,7 +114,7 @@
 
   /* ---------- PROOF LEDGER + VERIFICATION ---------- */
   if ($('plT')) { var ps = document.querySelectorAll('.pl [role=tabpanel]'); var show = function (t) { ps.forEach(function (p) { p.hidden = p.id !== t.getAttribute('aria-controls'); }); }; tabs($('plT'), show); show($('plT').querySelector('[aria-selected=true]')); }
-  if ($('vsL')) $('vsL').innerHTML = D.tests.map(function (t) { var ok = t.status === 'done' && t.result && t.url; return '<li' + (ok ? ' class="done"' : '') + '><b>' + t.name + '</b><span>' + (ok ? t.result + '. ' + t.lab + ', ' + t.method + ', ' + t.date + '. <a class="tx" href="' + t.url + '">Read the report</a>' : t.why) + '</span><em>' + (ok ? 'Published' : 'Planned. No report yet') + '</em></li>'; }).join('');
+  if ($('vsL')) $('vsL').innerHTML = D.tests.map(function (t) { var ok = proven(t); return '<li' + (ok ? ' class="done"' : '') + '><b>' + t.name + '</b><span>' + (ok ? t.result + '. ' + F[t.flavor].name + ' ' + D.formats[t.format].one + ', batch ' + t.batch + '. ' + t.lab + ', ' + t.method + ', ' + t.date + '. <a class="tx" href="' + t.url + '">Read the report</a>' : t.why) + '</span><em>' + (ok ? 'Published' : 'Planned. No report yet') + '</em></li>'; }).join('');
 
   /* ---------- SMALL THINGS ---------- */
   /* NAVIGATION. Does not rely on #hash links: some app viewers swallow them. Every jump
@@ -139,7 +154,7 @@
   var ACT = {
     ingredient: function () { var a = $(F[s.f].story); a.querySelector('details').open = true; go(a); },
     formula: function () { say('fxC', s.fmt === 'cans' ? 'You came from ' + label() + '. These are hydration stick amounts. The can is its own formula, and its panel is coming.' : ''); go($('explorer')); },
-    tests: function () { var done = D.tests.filter(function (t) { return t.status === 'done' && t.result && t.url; }).length; say('vsC', label() + ': ' + (done ? done + ' of ' + D.tests.length + ' reports published.' : D.tests.length + ' checks planned. No reports published yet.')); go($('verification')); }
+    tests: function () { var done = D.tests.filter(proven).length; say('vsC', label() + ': ' + (done ? done + ' of ' + D.tests.length + ' reports published.' : D.tests.length + ' checks planned. No reports published yet.')); go($('verification')); }
   };
   addEventListener('click', function (e) {
     if (!e.target.closest || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;

@@ -18,7 +18,10 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.documentElement.classList.add('js');
 const s = { fmt: 'sticks', flavor: 'red', set: false, pack: 6, rival: 'gt' };
 /* links from the Science page open on the right product: /shop?format=sticks|cans|set&flavor=red|blue|green */
-{ const q = new URLSearchParams(location.search), f = q.get('flavor'), m = q.get('format');
+{ let q = new URLSearchParams(location.search);
+  /* no product in the link: open on the one last looked at here or on the Science page */
+  if (!q.has('flavor') && !q.has('format')) try { q = new URLSearchParams(sessionStorage.getItem('aforce-view') || ''); } catch (e) {}
+  const f = q.get('flavor'), m = q.get('format');
   if (Object.keys(F).includes(f)) s.flavor = f;
   if (m === 'cans') { s.fmt = 'cans'; document.querySelector('[name=fmt][value=cans]').checked = true; } else if (m === 'set') s.set = true; }
 const PRE = D.presale, closed = PRE.state === 'closed', notify = !review && PRE.state === 'notify', live = !!review || PRE.state === 'open' && Object.values(PRE.approved).every(v => v === true) && Object.values(PRE.variants).every(Boolean);
@@ -119,6 +122,7 @@ function guide() {
 }
 
 function product() {
+  try { sessionStorage.setItem('aforce-view', `format=${isSet() ? 'set' : s.fmt}&flavor=${s.flavor}`); } catch (e) {}
   const cans = s.fmt === 'cans', off = closed || notify || (cans && !canOn(s.flavor)), set = isSet(), f = F[s.flavor], p = D.packs.find(x => x.id === s.pack);
   const name = set ? D.set.name : full(s.flavor), unit = cans ? p.price : set ? D.set.price : D.sticks.price;
   $('pName').textContent = name; $('pNote').textContent = set ? `${D.set.idea} One box each of watermelon, berry and soursop.` : f.note;
