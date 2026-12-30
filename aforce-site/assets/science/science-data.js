@@ -6,7 +6,7 @@ window.AFORCE_SCIENCE = {
   shop: '/shop',
   formats: {
     sticks: { name: 'Hydration sticks', one: 'hydration stick', serving: '1 stick', pack: '20 sticks per box',
-      prep: 'Mix one stick with 12 fl oz (355 mL) of water, then stir or shake. Planned directions, pending manufacturer confirmation.' },
+      prep: 'Mix one stick with 12 fl oz (355 mL) of water, then stir or shake.' },
     cans: { name: 'Ready-to-drink cans', one: 'ready-to-drink can', serving: '1 can, 12 fl oz (355 mL)', pack: 'Coming soon',
       prep: 'Ready to drink. No mixing.' }
   },

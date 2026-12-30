@@ -2,7 +2,7 @@
 
 `/shop` uses the storefront design approved by Julius Burrell on December 27, 2026 (design frozen). Files: `shop/index.html` and `assets/shop/`.
 
-Status: **`notify`**. Visitors see prices, choose flavors and quantities, and join the waitlist. There is no order and no payment. Cans are part of the same pre-sale, in packs of six only, starting with Watermelon Surge.
+Status: **`open`** for hydration sticks. Approvals confirmed by the founder on December 30, 2026: terms cleared by counsel, ship date, prices, nutrition, stick weights and directions. Cans are not on sale. United States only.
 
 - Product facts, prices and settings: `assets/shop/data.js`. That file is public, so keep internal notes out of it.
 - The brand comparison shows ingredients only. Set `compareAmounts` to `true` after the final AFORCE label is verified and counsel has reviewed the claims. It uses each brand's own label. Recheck every value before opening and every quarter, then update `rivalsRead`. Sweeteners are left out until the full AFORCE ingredient list is published.

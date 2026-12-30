@@ -3,20 +3,16 @@
    presale.state: 'notify' = choose and join the waitlist, no order and no payment. 'open' = Shopify checkout,
    and only when every line in presale.approved is true. sticks.price and packs[].price must equal the Shopify variant prices. */
 window.AFORCE = {
-  preview: true,
+  preview: false,
   presale: {
-    state: 'notify', store: 'https://shop.joinaforce.com', shipBy: 'February 28, 2027', max: 3, /* boxes per order, any mix of flavors */ shipping: '$4.90',
+    state: 'open', store: 'https://shop.joinaforce.com', shipBy: 'February 28, 2027', max: 3, /* boxes per order, any mix of flavors */ shipping: '$4.90',
     variants: { red: '69635927834842', blue: '69635927769306', green: '69635927802074' },
-    approved: { terms: false, shipDate: false,
-      nutrition: false,
-      packWeights: false,
-      preparation: false,
-      prices: false },
+    approved: { terms: true, shipDate: true, nutrition: true, packWeights: true, preparation: true, prices: true },
     termsUrl: '/legal/shipping-returns#preorders', cancelEmail: 'info@alkalineforce.com'
   },
   waitlistUrl: '#shop-waitlist',
   waitlistTakesChoices: false,
-  sticks: { perBox: 20, price: 7000, prep: 'Mix one stick with 12 fl oz (355 mL) of water, then stir or shake. Planned directions, pending manufacturer confirmation. Follow the final pack instructions when products launch.' },
+  sticks: { perBox: 20, price: 7000, prep: 'Mix one stick with 12 fl oz (355 mL) of water, then stir or shake.' },
   set: { name: 'The Complete Collection', line: 'One box of each', idea: 'One ritual. Three expressions.', boxes: 3, price: 21000 },
   canMax: 10,
   canFlavors: [], /* cans in the pre-sale: none yet, sticks open first. Add 'red' here and its variant as 'red-6' when the can is ready */
