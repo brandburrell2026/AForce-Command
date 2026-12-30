@@ -115,7 +115,7 @@ function guide() {
   if (key !== gKey) {
     gKey = key;
     $('gP').innerHTML = `<h3 data-c="${s.flavor}">${f.algae}</h3><p>${f.learn}</p><dl><div><dt>Flavor</dt><dd>${f.taste}</dd></div><div><dt>Choose it if</dt><dd>${f.pick}</dd></div>`
-      + (cans ? '' : `<div><dt>Per stick</dt><dd>${f.algaeAmount ? `${f.algaeAmount} mg ${f.algae.toLowerCase()}, ` : ''}${n.K}&nbsp;mg potassium, ${n.Mg}&nbsp;mg magnesium, ${n.Ca}&nbsp;mg calcium, ${n.fiber}&nbsp;g dietary fiber<span class="small">Supplier values, pending final label verification.</span></dd></div>`)
+      + (cans ? '' : `<div><dt>Per stick</dt><dd>${f.algaeAmount ? `${f.algaeAmount} mg ${f.algae.toLowerCase()}, ` : ''}${n.K}&nbsp;mg potassium, ${n.Mg}&nbsp;mg magnesium, ${n.Ca}&nbsp;mg calcium, ${n.fiber}&nbsp;g dietary fiber<span class="small">Supplier values.</span></dd></div>`)
       + `</dl><div class="gq"><p><b>${f.name}</b><br><span class="small">${cans ? canOn(s.flavor) ? `${s.pack} cans, ${usd(packOf(key).price)}` : 'Coming later' : `Box of ${D.sticks.perBox}, ${usd(D.sticks.price)}`}</span></p>${closed || (cans && !canOn(s.flavor)) ? '' : stepper(key, full(s.flavor), cans ? `packs of ${s.pack} cans` : 'boxes')}</div>`;
   }
   $('gC').innerHTML = cans ? '' : $('gC').innerHTML || `<p class="lg">Curious about all three?</p><h3>${D.set.name}</h3><p>${D.set.idea}</p><div class="gq"><p><b>${usd(D.set.price)}</b><br><span class="small">Three boxes, 60 sticks. The same price per stick.</span></p>${closed ? '' : `<button type="button" class="ga" data-all>Add one of each</button>`}</div>`;
@@ -141,14 +141,14 @@ function product() {
     /* always one flavor's own numbers. The collection has no single panel, so it shows none */
     $('factL').hidden = set;
     if (!set) $('factL').innerHTML = [['K', 'Potassium', 'mg'], ['Mg', 'Magnesium', 'mg'], ['Ca', 'Calcium', 'mg'], ['fiber', 'Dietary fiber', 'g'], ['added', 'Added sugars', 'g']].map(([k, t, u]) => `<div><dt>${t}</dt><dd>${f.n[k]}<small> ${u}</small></dd></div>`).join('') + `<div><dt>Signature algae</dt><dd class="w">${f.algae}</dd></div>`;
-    $('factN').textContent = set ? 'Chlorella, dulse and sea moss, one in each flavor. Nutrition differs by flavor. Tap a flavor to see its own values.' : `Per stick of ${name}. Formulated with coconut water powder and organic agave inulin. Supplier values, pending final label verification.`;
+    $('factN').textContent = set ? 'Chlorella, dulse and sea moss, one in each flavor. Nutrition differs by flavor. Tap a flavor to see its own values.' : `Per stick of ${name}. Formulated with coconut water powder and organic agave inulin. Supplier values.`;
   }
   $('wait').textContent = notify ? CTA : 'Join the waitlist';
   $('terms').textContent = review ? (cans ? 'Cans are unavailable for this test.' : 'Private test · $4.90 U.S. shipping per order · ' + SHIP + '. Test card only.') : later ? `Watermelon Surge cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. U.S. shipping ${PRE.shipping} per order. Tax is shown at checkout, before you pay.`;
   const open = [...$('info').querySelectorAll('details')].map(d => d.open);
   $('info').innerHTML = cans
     ? fold('Nutrition', D.rtd.approved && D.rtd.panel ? nutrition(D.rtd.panel) : '<p class="small">The nutrition panel will be published once the final can label is approved.</p>') + fold('How to enjoy', '<p class="small">Open and enjoy when the collection becomes available.</p>')
-    : fold('Ingredients', '<p class="small">The complete ingredient list will be published here with the final label. All three flavors include coconut water powder, organic agave inulin, allulose and organic stevia extract.</p>') + (set ? '' : fold('Nutrition, per stick', `<p class="small" style="margin-bottom:12px">Serving weight ${f.n.grams} g. Supplier values, pending final label verification. The pack photos show earlier artwork with a different net weight.</p>` + nutrition(f.n))) + fold('How to prepare', `<p class="small">${D.sticks.prep}</p>`);
+    : fold('Ingredients', '<p class="small">All three flavors include coconut water powder, organic agave inulin, allulose and organic stevia extract. <a class="link" href="/science#passport">See every ingredient, flavor by flavor</a>.</p>') + (set ? '' : fold('Nutrition, per stick', `<p class="small" style="margin-bottom:12px">Serving weight ${f.n.grams} g. Supplier values. The pack photos show earlier artwork with a different net weight.</p>` + nutrition(f.n))) + fold('How to prepare', `<p class="small">${D.sticks.prep}</p>`);
   [...$('info').querySelectorAll('details')].forEach((d, i) => { d.open = !!open[i]; });
   /* the bar speaks for the selection first, and for the product on view only while nothing is chosen */
   const inS = sticksIn(), inC = cansIn();
@@ -177,7 +177,7 @@ function elements() {
   const n = F[s.flavor].n;
   $('flE').innerHTML = Object.keys(F).map(k => `<label><input type="radio" name="fle" value="${k}"${k === s.flavor ? ' checked' : ''}>${F[k].name}</label>`).join('');
   document.querySelectorAll('[data-m]').forEach(el => glide(el, n[el.dataset.m]));
-  $('eNote').textContent = `One ${n.grams} g stick of ${full(s.flavor)}. Supplier values, pending final label verification.`;
+  $('eNote').textContent = `One ${n.grams} g stick of ${full(s.flavor)}. Supplier values.`;
   $('uS').textContent = `${n.sugars} g total sugars.`;
 }
 const ROWS = [['K', 'Potassium'], ['Mg', 'Magnesium'], ['Ca', 'Calcium'], ['fiber', 'Dietary fiber'], ['added', 'Added sugars'], ['sugars', 'Total sugars'], ['Na', 'Sodium']];
@@ -198,8 +198,8 @@ function compare() {
   $('vs').innerHTML = `<caption class="vh">AFORCE ${F[s.flavor].name} and ${r.name}, ${D.compareAmounts ? 'amounts per serving and ingredients' : 'ingredients'}</caption><thead><tr><td></td><th scope="col" id="kA"><span class="wm">AFORCE™</span><small>${F[s.flavor].name}<br>${n.grams} g stick, 12 fl oz water</small></th><th scope="col" id="kB">${r.name}<small>${r.serving.replace('one ', '')}, ${r.water ? `${r.water} water` : 'water not stated'}</small></th></tr></thead><tbody>`
     + (D.compareAmounts ? ROWS.map(([k, t]) => `<tr><th scope="row">${t}</th><td class="us" data-a="${k}">${cell(k, n[k])}</td><td data-b="${k}">${cell(k, r[k])}</td></tr>`).join('') : '')
     + [['Coconut water powder', 1, 'coco'], ['Organic agave inulin', 1, 'inulin'], [F[s.flavor].algae, 1, 'algae'], ['Sugar or dextrose', 0, 'sugar']].map(x => `<tr class="in"><th scope="row">${x[0]}</th><td class="us">${w(x[1])}</td><td>${w(r.ing[x[2]])}</td></tr>`).join('') + '</tbody>';
-  $('sumup').textContent = D.compareAmounts ? sumUp(n, r) : 'See what goes into each one, side by side. Nutrition amounts will be added once our final label is verified.';
-  $('srcL').innerHTML = `${r.name}: ${D.compareAmounts ? 'Nutrition Facts label and ingredient' : 'ingredient'} list for ${r.serving}, read ${D.rivalsRead}. <a class="link" href="${r.url}">See the source</a>. AFORCE: current formula, pending final label verification.`;
+  $('sumup').textContent = D.compareAmounts ? sumUp(n, r) : 'See what goes into each one, side by side. The full nutrition for each flavor is above.';
+  $('srcL').innerHTML = `${r.name}: ${D.compareAmounts ? 'Nutrition Facts label and ingredient' : 'ingredient'} list for ${r.serving}, read ${D.rivalsRead}. <a class="link" href="${r.url}">See the source</a>. AFORCE: current formula.`;
   $('note2').textContent = `Serving sizes and water amounts differ.${D.compareAmounts ? ' A higher amount of any mineral does not by itself mean better hydration.' : ' A different ingredient list does not by itself mean better hydration.'} Long, high-sweat exercise may call for a different approach to sodium.`;
   $('src').innerHTML = `<p>${r.checked}</p>${D.compareAmounts ? '<p style="margin-top:10px">Not declared means the label does not state an amount. Not a significant source is the label\'s own wording. Neither one means zero.</p>' : ''}<p style="margin-top:10px">Not listed means the ingredient does not appear on that ingredient list. Sweeteners are not compared here. Our complete ingredient list will be published with the final label.</p><p style="margin-top:10px">Brand names belong to their owners. AFORCE is not affiliated with or endorsed by them.</p>`;
 }

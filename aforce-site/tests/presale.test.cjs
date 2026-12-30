@@ -62,7 +62,7 @@ test("the comparison names its source, states its limits and matches the labels 
   assert.match(app, /Neither one means zero/); assert.match(app, /does not by itself mean better hydration/); assert.match(app, /high-sweat exercise/);
   assert.match(shop, /id="note2"/);
   if (D.compareAmounts) assert.ok(D.presale.approved.nutrition, 'amounts need a verified AFORCE label');
-  assert.match(app, /pending final label verification/); assert.match(app, /not affiliated/);
+  assert.match(app, /AFORCE: current formula/); assert.match(app, /not affiliated/);
 });
 test("every image the page uses exists", () => {
   const used = new Set((shop + css + app).match(/\/assets\/shop\/img\/[\w-]+\.webp/g));

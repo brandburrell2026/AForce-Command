@@ -30,7 +30,7 @@
     var f = F[s.f], fm = D.formats[s.fmt], n = s.fmt === 'sticks' ? f.n : D.cans[s.f].panel, ing = s.fmt === 'sticks' ? f.ing : D.cans[s.f].ing;
     box.className = 'ps sp sp-' + s.f;
     $('psN').innerHTML = f.name + ' <span>&amp; ' + f.algae + '</span>';
-    $('psS').textContent = n ? (D.labelApproved ? 'Values per ' + fm.one + ', from the approved label.' : 'Supplier values per ' + fm.one + ', pending final label.') : 'Ready-to-drink can. Coming soon.';
+    $('psS').textContent = n ? (D.labelApproved ? 'Values per ' + fm.one + ', from the approved label.' : 'Supplier values per ' + fm.one + '.') : 'Ready-to-drink can. Coming soon.';
     $('psV').innerHTML = (n
       ? '<dl class="big4">' + [['Potassium', n.K], ['Magnesium', n.Mg], ['Calcium', n.Ca], ['Sodium', n.Na]].map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + (has(r[1]) ? r[1] + '<small>mg</small>' : '<small>Not declared</small>') + '</dd></div>'; }).join('') + '<div class="fb"><dt>Dietary fiber<small>From organic agave inulin</small></dt><dd>' + (has(n.fiber) ? n.fiber + '<small>g</small>' : '<small>Not declared</small>') + '</dd></div></dl>'
       : '<div class="ps-soon"><b>Final nutrition panel coming.</b><span>The can is its own formula and gets its own panel. Stick values do not apply to it.</span></div>')
@@ -61,7 +61,7 @@
       + all('Signature algae', function (f) { return f.algae; }) + all('Algae amount', function (f) { return has(f.algaeMg) ? f.algaeMg + ' mg' : 'Not yet confirmed'; })
       + amt('Potassium', 'K', 'mg') + amt('Magnesium', 'Mg', 'mg') + amt('Calcium', 'Ca', 'mg') + amt('Sodium', 'Na', 'mg') + amt('Dietary fiber', 'fiber', 'g') + amt('Added sugars', 'added', 'g') + amt('Total sugars', 'sugars', 'g')
       + '<tr><th scope="row"><span class="vh2">Open in the shop</span></th>' + KEYS.map(function (k) { return '<td><a class="tx" href="' + D.shop + '?format=sticks&amp;flavor=' + k + '#collection" aria-label="Choose ' + F[k].name + ' sticks">Choose</a></td>'; }).join('') + '</tr></tbody></table>';
-    $('psTn').textContent = (D.labelApproved ? 'Values per stick, from the approved label.' : 'Supplier values per stick, pending final label.') + ' No finished-product lab results are published yet. More of a mineral does not mean better hydration.';
+    $('psTn').textContent = (D.labelApproved ? 'Values per stick, from the approved label.' : 'Supplier values per stick.') + ' No finished-product lab results are published yet. More of a mineral does not mean better hydration.';
   }
   function choose(f, fmt) {
     s.f = f; if (fmt) s.fmt = fmt;
