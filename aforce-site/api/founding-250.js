@@ -49,7 +49,7 @@ module.exports = async function handler(req, res) {
   try { body = await readBody(req); } catch (error) {
     return json(res, error.message === "body_too_large" ? 413 : 400, { error: "invalid_body" });
   }
-  if (!body || typeof body !== "object" || Array.isArray(body) || body.website) return json(res, 400, { error: "invalid_body" });
+  if (!body || typeof body !== "object" || Array.isArray(body) || body.website || body.hp_leave_empty) return json(res, 400, { error: "invalid_body" });
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!EMAIL_RE.test(email) || email.length > 254) return json(res, 400, { error: "invalid_email" });
   const source = SOURCES.has(body.source) ? body.source : "founding-250";
@@ -59,7 +59,10 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify({ email, source }), signal: AbortSignal.timeout(12000),
     });
     const result = await upstream.json().catch(() => ({}));
-    if (!upstream.ok || result.ok !== true) return json(res, upstream.status === 429 ? 429 : 502, { error: "capture_unavailable" });
+    // The save service checks addresses more strictly than we do: say so, instead of "could not save".
+    if (upstream.status === 400) return json(res, 400, { error: "invalid_email" });
+    if (upstream.status === 429) return json(res, 429, { error: "rate_limited" });
+    if (!upstream.ok || result.ok !== true) return json(res, 502, { error: "capture_unavailable" });
     return json(res, 200, { ok: true });
   } catch { return json(res, 502, { error: "capture_unavailable" }); }
 };
