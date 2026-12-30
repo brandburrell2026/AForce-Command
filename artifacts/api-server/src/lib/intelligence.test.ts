@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { defaults, reconcile, settings, header, parseSales, metrics, scenario, allowed, score, transition, clock, publicSource } from "./presale";
-import { foundingReferral, decode, research, shopify } from "./intelligenceProviders";
+import { readReservations, summarizeReservations, foundingReferral, decode, research, shopify } from "./intelligenceProviders";
 
 const cfg=settings({...defaults,verified:true,skus:["B","W","S","C"]});
 const today="2026-12-29";
@@ -102,4 +102,56 @@ test("Founding 34 only accepts ready, exact campaign links, never personal purch
   const attributed=reconcile(parse(line.replace("F01","")),parse(line),true);
   assert.equal(metrics(attributed,cfg,today).referrals.F01,3);
   assert.equal(reconcile(attributed,parse(line.replace("F01","F02")),true)[0]?.referral,"F01");
+});
+
+const submission=(id:number,selection:string)=>({id:"gid://shopify/Metaobject/"+id,
+  fields:[{key:"box_selection",value:selection},{key:"email",value:"private@example.org"}]});
+test("First Release: actual QA record excluded, duplicates counted once, exceptions visible",()=>{
+  const qa=submission(705540554970,"$140 · Berry + Watermelon");
+  const one=submission(1,"$210 · Soursop + Berry + Berry");
+  const totals=summarizeReservations([qa,one,one,submission(2,"$210 · Berry"),submission(3,"$70 · Berry"),
+    submission(4,"$70 · Soursop"),submission(5,"$70 · unknown")],"3","4");
+  assert.deepEqual(totals,{counts:{Berry:2,Watermelon:0,Soursop:1},boxes:3,requests:1,inventory:2075,goal:1868,
+    valueUSD:210,remaining:1865,testCount:2,excluded:1,invalid:2});
+  assert.equal(summarizeReservations([qa]).valueUSD,0);
+  assert.ok(!JSON.stringify(totals).includes("private"));
+});
+test("All 19 mixes, including repeated flavors and the 90% boundary",()=>{
+  const rows:ReturnType<typeof submission>[]=[];
+  function walk(list:string[],start:number){
+    if(list.length) rows.push(submission(rows.length+1,"$"+70*list.length+" · "+list.join(" + ")));
+    if(list.length<3)for(let i=start;i<3;i++)walk([...list,["Berry","Watermelon","Soursop"][i]!],i);
+  }
+  walk([],0);
+  const report=summarizeReservations(rows);
+  assert.equal(report.requests,19);
+  assert.deepEqual(report.counts,{Berry:15,Watermelon:15,Soursop:15});
+  assert.equal(report.valueUSD,3150);
+  const goal=summarizeReservations(Array.from({length:1868},(_,i)=>submission(i,"$70 · Soursop")));
+  assert.equal(goal.remaining,0);
+  assert.equal(goal.valueUSD,130760);
+});
+test("Shopify Forms: full pages only, errors and missing access are not zeros",async t=>{
+  const vars={SHOPIFY_ADMIN_TOKEN:"fixture",SHOPIFY_STORE_DOMAIN:"paqmdv-5u.myshopify.com",SHOPIFY_API_VERSION:"2026-10"};
+  const old={...process.env},before=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=before;for(const k of Object.keys(vars)){
+    if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];
+  }});
+  Object.assign(process.env,vars);
+  let calls=0;
+  const page=(more:boolean)=>Response.json({data:{metaobjectDefinitionByType:{id:"def"},metaobjects:{
+    nodes:[submission(more?21:22,"$140 · Berry + Soursop")],pageInfo:{hasNextPage:more,endCursor:"c"}}}});
+  globalThis.fetch=async(_,init)=>{
+    const {variables}=JSON.parse(String(init?.body));
+    assert.equal(variables.type,"app--6171699--shopify-forms1336100");
+    assert.equal(variables.after,calls===0?null:"c");
+    return page(++calls===1);
+  };
+  assert.equal((await readReservations()).boxes,4);
+  globalThis.fetch=async()=>page(true);
+  await assert.rejects(readReservations());
+  globalThis.fetch=async()=>Response.json({errors:[{message:"denied"}]});
+  await assert.rejects(readReservations());
+  globalThis.fetch=async()=>Response.json({data:{metaobjectDefinitionByType:null}});
+  await assert.rejects(readReservations());
 });

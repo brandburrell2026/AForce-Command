@@ -113,3 +113,97 @@ export async function shopify(c:typeof defaults){
   }
   throw Error("Shopify pagination limit");
 }
+
+/** Read only Shopify Forms 1336100. Do not mix unpaid requests with paid order lines. */
+type ReservationNode = { id:string; fields:Array<{key:string;value:string|null}> };
+const formType = "app--6171699--shopify-forms1336100";
+const testSubmission = "705540554970";
+const excludedIds = (raw:string) => new Set(raw.split(",").map(s=>s.trim().split("/").pop()).filter(Boolean));
+
+export function summarizeReservations(nodes:ReservationNode[], exclude="", tests=""){
+  const counts = {Berry:0,Watermelon:0,Soursop:0};
+  const seen = new Set<string>();
+  const omitted=excludedIds(exclude), testIds=excludedIds(tests);
+  testIds.add(testSubmission);
+  let requests=0, testCount=0, excluded=0, invalid=0;
+  for(const row of nodes){
+    check(/^gid:\/\/shopify\/Metaobject\/\d+$/.test(row.id) && Array.isArray(row.fields),"Unexpected Shopify record");
+    if(seen.has(row.id)) continue;
+    seen.add(row.id);
+    const id=row.id.split("/").pop()!;
+    if(testIds.has(id)){testCount++;continue}
+    if(omitted.has(id)){excluded++;continue}
+    const fields=row.fields.map(f=>({key:f.key.toLowerCase(),value:(f.value??"").trim()}));
+    if(fields.some(f=> (/^(is_)?test(_order)?$/.test(f.key) && /^(true|1|yes)$/i.test(f.value))
+      || /^test(?:$|[ _-])/i.test(f.value)
+      || /^[^@\s]+\+test(?:[-_.0-9][^@]*)?@/i.test(f.value))){testCount++;continue}
+    if(fields.some(f=>/^(cancell?ed|withdrawn|void)$/i.test(f.value))){excluded++;continue}
+    // Forms assigns its own keys. Match the unique price-prefixed dropdown value.
+    const options=fields.filter(f=>f.value.startsWith("$"));
+    const match=options.length===1 && /^\$(70|140|210)\s*·\s*(.+)$/.exec(options[0]!.value);
+    if(!match){invalid++;continue}
+    const flavors=match[2]!.split(/\s*\+\s*/);
+    if(flavors.length*70!==Number(match[1]) || !flavors.every(f=>Object.hasOwn(counts,f))){
+      invalid++;continue;
+    }
+    for(const flavor of flavors) counts[flavor as keyof typeof counts]++;
+    requests++;
+  }
+  const boxes=counts.Berry+counts.Watermelon+counts.Soursop;
+  const inventory=2075, goal=Math.ceil(inventory*0.90);
+  return {counts,requests,boxes,inventory,goal,valueUSD:boxes*70,remaining:Math.max(0,goal-boxes),
+    testCount,excluded,invalid};
+}
+
+const formsQuery=`query FirstRelease($type:String!, $after:String){
+  metaobjectDefinitionByType(type:$type){id}
+  metaobjects(type:$type,first:100,after:$after){
+    pageInfo{hasNextPage endCursor}
+    nodes{id fields{key value}}
+  }
+}`;
+
+export async function readReservations(){
+  check(shopReady() && env.SHOPIFY_STORE_DOMAIN==="paqmdv-5u.myshopify.com","Check Shopify reservation access");
+  const rows:ReservationNode[]=[];
+  const signal=AbortSignal.timeout(20000);
+  let after:string|null=null;
+  const seen=new Set<string>();
+  for(let page=0;page<100;page++){
+    const res:Response=await fetch("https://paqmdv-5u.myshopify.com/admin/api/"+env.SHOPIFY_API_VERSION+"/graphql.json",{
+      method:"POST",redirect:"error",signal,
+      headers:{"X-Shopify-Access-Token":env.SHOPIFY_ADMIN_TOKEN!,"Content-Type":"application/json"},
+      body:JSON.stringify({query:formsQuery,variables:{type:formType,after}})
+    });
+    check(res.ok,"Reservation query unavailable");
+    const result=await res.json() as {
+      errors?:unknown[];
+      data?:{
+        metaobjectDefinitionByType?:{id:string};
+        metaobjects?:{nodes:ReservationNode[];pageInfo:{hasNextPage:boolean;endCursor:string|null}};
+      };
+    };
+    const connection=result.data?.metaobjects;
+    check(!result.errors?.length && result.data?.metaobjectDefinitionByType?.id &&
+      Array.isArray(connection?.nodes) && typeof connection.pageInfo?.hasNextPage==="boolean","Incomplete reservation data");
+    rows.push(...connection.nodes);
+    if(!connection.pageInfo.hasNextPage){
+      return {...summarizeReservations(rows,env.RESERVATION_EXCLUDED_IDS,env.RESERVATION_TEST_IDS),
+        checkedAt:new Date().toISOString()};
+    }
+    const cursor:unknown=connection.pageInfo.endCursor;
+    check(typeof cursor==="string" && cursor.length>0 && !seen.has(cursor),"Invalid reservation cursor");
+    seen.add(cursor);
+    after=cursor;
+  }
+  throw new Error("Reservation page limit");
+}
+
+// Coalesce founder requests. Cache only aggregates, never customer fields.
+let snapshot:Awaited<ReturnType<typeof readReservations>>|undefined;
+let refreshing:ReturnType<typeof readReservations>|undefined;
+export async function reservationSnapshot(){
+  if(snapshot && Date.now()-Date.parse(snapshot.checkedAt)<15000) return snapshot;
+  if(!refreshing) refreshing=readReservations().then(s=>snapshot=s).finally(()=>{refreshing=undefined});
+  return refreshing;
+}

@@ -32,6 +32,58 @@ function Card({r,save,stages,draft}:any){
     </details>
   </article>
 }
+type ReservationReport={
+  counts:{Berry:number;Watermelon:number;Soursop:number};
+  requests:number;boxes:number;inventory:number;goal:number;remaining:number;
+  valueUSD:number;checkedAt:string;testCount:number;excluded:number;invalid:number;
+};
+function ReservationPanel(){
+  const [report,setReport]=useState<ReservationReport>();
+  const [failure,setFailure]=useState(false);
+  const [retry,setRetry]=useState(0);
+  useEffect(()=>{
+    let stopped=false,loading=false;
+    const controller=new AbortController();
+    async function refresh(){
+      if(document.hidden || loading || stopped)return;
+      loading=true;
+      try{
+        const res=await fetch("/api/admin/command-center/intelligence/reservations",{
+          credentials:"include",cache:"no-store",headers:{"X-Command-Intent":"founder"},
+          signal:AbortSignal.any([controller.signal,AbortSignal.timeout(25000)])
+        });
+        if(!res.ok)throw Error();
+        const data=await res.json();
+        if(!data?.counts || !Number.isInteger(data.boxes) || !data.goal)throw Error();
+        if(!stopped){setReport(data);setFailure(false)}
+      }catch{if(!stopped){setFailure(true);setReport(undefined)}}
+      finally{loading=false}
+    }
+    void refresh();
+    const timer=window.setInterval(refresh,30000);
+    document.addEventListener("visibilitychange",refresh);
+    return ()=>{stopped=true;controller.abort();window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
+  },[retry]);
+  const r=report;
+  return <article aria-label="First Release reservations">
+    <h3>First Release · Unpaid reservations</h3>
+    <p>Shopify Forms · Checks every 30 seconds while open. <button type="button" onClick={()=>setRetry(n=>n+1)}>Refresh reservations</button></p>
+    {!r ? <p role="status">{failure?"Reservation data unavailable. Check Shopify access.":"Checking reservations…"}</p> : <>
+      <div className="tiles">{Object.entries({
+        "Berry Blast":r.counts.Berry,"Watermelon Surge":r.counts.Watermelon,"Soursop Edge":r.counts.Soursop,
+        "Boxes reserved":r.boxes,"Unpaid value":money(r.valueUSD)
+      }).map(([label,value])=><article key={label}><small>{label}</small><h3>{value}</h3></article>)}</div>
+      <p><strong>{r.boxes.toLocaleString()} / {r.goal.toLocaleString()} boxes</strong> · {(100*r.boxes/r.goal).toFixed(2)}% of goal · {r.remaining.toLocaleString()} to go</p>
+      <progress aria-label="Unpaid reservations toward 90% goal" max={r.goal} value={Math.min(r.goal,r.boxes)}/>
+      <p>{(100*r.boxes/r.inventory).toFixed(2)}% of {r.inventory.toLocaleString()} planned boxes · 90% target · $70 per box</p>
+      <small>{r.requests} requests · {r.testCount} tests excluded · {r.excluded} other exclusions · Checked {date(r.checkedAt)} ET</small>
+      {r.invalid>0&&<p role="alert">{r.invalid} unrecognized submissions omitted. Review the source before reporting totals.</p>}
+      {r.boxes>r.inventory&&<p role="alert">Requests exceed planned inventory.</p>}
+    </>}
+    <p><a href="https://admin.shopify.com/store/paqmdv-5u/content/metaobjects/read-only/entries/app--6171699--shopify-forms1336100" target="_blank" rel="noreferrer">Review Shopify submissions</a></p>
+  </article>
+}
+
 export default function Intelligence(){
   const [data,setData]=useState<any>(),[tab,go]=useState("Overview"),[busy,wait]=useState(false),[error,fail]=useState("");
   const [cfg,edit]=useState<any>(),[csv,input]=useState(stub),[q,ask]=useState(""),[filter,find]=useState("");
@@ -79,6 +131,7 @@ export default function Intelligence(){
     <h2>{tab==="Presale"?"The First Collection":tab}</h2>
     {!c.verified&&<p>Planning assumptions · Verify dates, price, inventory and SKUs in Settings.</p>}
     {["Overview","Presale"].includes(tab)&&<>
+      <ReservationPanel/>
       {kpis({"Net sales":s?money(s.net/100):null,"Boxes sold":s?.boxes,"Sell-through":s?s.percent.toFixed(1)+"%":null,"Inventory left":s?.remaining})}
       <article><b>{c.target}% goal · {goal.toLocaleString()} boxes · {money(goal*c.price)} gross at list price</b>
       <progress aria-label="Inventory sold" max={c.inventory} value={s?.boxes??0}/>
