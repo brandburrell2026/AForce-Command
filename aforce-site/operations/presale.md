@@ -9,15 +9,15 @@ Status: **`notify`**. Visitors see prices, choose flavors and quantities, and jo
 - The ingredient list is not published. Add the complete current list from the manufacturer first.
 - Serving weights follow the supplier panel: 12 g, and 13 g for Soursop Edge. Pack artwork needs to match before opening.
 - The terrace photo carries an AI disclosure. Keep it with the photo.
-- The proposed pre-order terms are not shown while the state is `notify`. Confirm the cancellation policy before opening.
+- The proposed pre-order terms are not shown while the state is `notify`. Cancellation: any time before the order ships, for a full refund (founder decision, December 30, 2026). Counsel still has to clear the wording.
 
 ## Before opening
 
-1. Shopify store `aforce-v2` is active, with payments on and no storefront password blocking checkout.
+1. Shopify store at `shop.joinaforce.com` is active, with payments on and no storefront password blocking checkout.
 2. These variants are active, titled as a 20-stick box, published to the online store, and priced to match `sticks.price`:
-   - Watermelon Surge `43817245868150`
-   - Berry Blast `43817131606134`
-   - Soursop Edge `43817131638902`
+   - Watermelon Surge `69635927834842`
+   - Berry Blast `69635927769306`
+   - Soursop Edge `69635927802074`
    - The Watermelon Surge can 6-pack. Add its variant number to `presale.variants` as `red-6`, priced to match `packs[0].price`. Checkout stays locked while any number is blank. To add a can flavor later, add it to `canFlavors` and give it a variant number.
 3. Each variant can sell ahead of stock, with a limit that matches sellable production.
    Cans also need an approved label and nutrition panel, and a confirmed ship date, before `approved.cans` is set.

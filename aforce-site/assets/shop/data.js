@@ -5,23 +5,21 @@
 window.AFORCE = {
   preview: true,
   presale: {
-    state: 'notify', store: 'https://shop.drinkaforce.com', shipBy: 'February 28, 2027', max: 10,
-    variants: { red: '43817245868150', blue: '43817131606134', green: '43817131638902',
-      'red-6': '' },
+    state: 'notify', store: 'https://shop.joinaforce.com', shipBy: 'February 28, 2027', max: 3, /* boxes per order, any mix of flavors */ shipping: '$4.90',
+    variants: { red: '69635927834842', blue: '69635927769306', green: '69635927802074' },
     approved: { terms: false, shipDate: false,
       nutrition: false,
       packWeights: false,
       preparation: false,
-      prices: false,
-      cans: false },
-    termsUrl: '/legal/shipping-returns#preorders', cancelEmail: 'info@alkalineforce.com', cancelHours: 48
+      prices: false },
+    termsUrl: '/legal/shipping-returns#preorders', cancelEmail: 'info@alkalineforce.com'
   },
   waitlistUrl: '#shop-waitlist',
   waitlistTakesChoices: false,
   sticks: { perBox: 20, price: 7000, prep: 'Mix one stick with 12 fl oz (355 mL) of water, then stir or shake. Planned directions, pending manufacturer confirmation. Follow the final pack instructions when products launch.' },
   set: { name: 'The Complete Collection', line: 'One box of each', idea: 'One ritual. Three expressions.', boxes: 3, price: 21000 },
   canMax: 10,
-  canFlavors: ['red'], /* cans in the pre-sale. The other flavors are shown as coming later */
+  canFlavors: [], /* cans in the pre-sale: none yet, sticks open first. Add 'red' here and its variant as 'red-6' when the can is ready */
   packs: [
     { id: 6, name: 'The Everyday Collection', cans: 6, price: 3000 }
   ],
