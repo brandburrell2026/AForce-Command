@@ -33,6 +33,12 @@ test("one cancellation promise and one ship date everywhere (founder decision, D
   assert.ok(policy.includes(`Your order ships by ${D.presale.shipBy}.`) && read("index.html").includes(D.presale.shipBy));
   for (const t of [app, dataSrc, policy]) assert.doesNotMatch(t, /cancelHours|48 hours|no earlier than|order is final/i);
 });
+test("checkout points at the working store, sticks only, three boxes per order", () => {
+  assert.equal(D.presale.store, "https://shop.joinaforce.com");
+  assert.equal(D.presale.max, 3);
+  assert.doesNotMatch(dataSrc, /drinkaforce/);
+  assert.match(app, /count\(sticksIn\(\)\) > PRE\.max\) return null/);
+});
 test("prices are whole cents and the collection costs the same per box", () => {
   assert.ok(Number.isInteger(D.sticks.price) && D.sticks.price > 0);
   assert.equal(D.set.price, D.sticks.price * D.set.boxes);

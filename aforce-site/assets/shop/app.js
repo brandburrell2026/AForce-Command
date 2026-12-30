@@ -40,7 +40,7 @@ function checkoutURL() {
     return !cansIn().length && token && Date.now() < until ? 'https://shop.joinaforce.com/76698452186/invoices/' + token : null;
   }
   const items = picks().map(k => `${PRE.variants[k]}:${bag[k]}`);
-  if (!items.length) return null;
+  if (!items.length || count(sticksIn()) > PRE.max) return null;
   const at = { 'Order type': 'Pre-order', 'Ships by': PRE.shipBy };
   if (wantsOS) at['AFORCE OS updates'] = 'Yes';
   return `${PRE.store}/cart/${items.join(',')}?` + Object.entries(at).map(([k, v]) => `attributes[${encodeURIComponent(k)}]=${encodeURIComponent(v)}`).join('&');
@@ -56,6 +56,7 @@ const cap = k => isCan(k) ? D.canMax : PRE.max;
 /* a bag saved before this version held the collection as one item: open it out into its three boxes */
 if (bag.set > 0) for (const k of FL) bag[k] = (bag[k] || 0) + bag.set;
 for (const k in bag) { if (!sku(k) || !(bag[k] > 0) || closed) delete bag[k]; else bag[k] = Math.min(cap(k), Math.floor(bag[k])); }
+for (const k of sticksIn().reverse()) while (bag[k] && count(sticksIn()) > PRE.max) { if (!--bag[k]) delete bag[k]; } /* a bag saved before the three-box limit */
 
 /* product photography: one set, crossfaded */
 const shots = {};
@@ -143,7 +144,7 @@ function product() {
     $('factN').textContent = set ? 'Chlorella, dulse and sea moss, one in each flavor. Nutrition differs by flavor. Tap a flavor to see its own values.' : `Per stick of ${name}. Formulated with coconut water powder and organic agave inulin. Supplier values, pending final label verification.`;
   }
   $('wait').textContent = notify ? CTA : 'Join the waitlist';
-  $('terms').textContent = review ? (cans ? 'Cans are unavailable for this test.' : 'Private test · $4.90 U.S. shipping per order · ' + SHIP + '. Test card only.') : later ? `${D.canFlavors.map(k => F[k].name).join(' and ')} cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. Shipping and tax are shown at checkout, before you pay.`;
+  $('terms').textContent = review ? (cans ? 'Cans are unavailable for this test.' : 'Private test · $4.90 U.S. shipping per order · ' + SHIP + '. Test card only.') : later ? `Watermelon Surge cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. U.S. shipping ${PRE.shipping} per order. Tax is shown at checkout, before you pay.`;
   const open = [...$('info').querySelectorAll('details')].map(d => d.open);
   $('info').innerHTML = cans
     ? fold('Nutrition', D.rtd.approved && D.rtd.panel ? nutrition(D.rtd.panel) : '<p class="small">The nutrition panel will be published once the final can label is approved.</p>') + fold('How to enjoy', '<p class="small">Open and enjoy when the collection becomes available.</p>')
@@ -205,10 +206,10 @@ function compare() {
 
 /* the proposed pre-order terms, in one place */
 const TERMS = [
-  ['Payment', 'Your card is charged in full when you place a pre-order. Shipping and tax are shown at checkout before you pay.'],
+  ['Payment', 'Your card is charged in full when you place a pre-order. We ship within the United States for ' + PRE.shipping + ' per order. Tax is shown at checkout before you pay.'],
   ['Cancel any time before it ships', `Change your mind for any reason. Email ${PRE.cancelEmail} with your order number before your order ships and we will refund everything you paid, including shipping and tax.`],
   ['If we are late', `Your order ships by ${PRE.shipBy}. If we cannot meet that date, we will email you before that date with a new one, and you can wait or cancel for a full refund. If the new date is more than 30 days later, or we cannot give one, we will cancel and refund your order unless you tell us you want to wait.`],
-  ['Damaged or incorrect items', 'Email us and we will replace or refund them.']
+  ['After delivery', 'Return unopened, sealed boxes within 30 days of delivery for a refund. Original shipping is not refunded. If something arrives damaged or wrong, email us and we will replace or refund it.']
 ].map(([t, p]) => `<p><b>${t}</b><br>${p}</p>`).join('') + (PRE.approved.terms ? `<p><a class="link" href="${PRE.termsUrl}">Read the full policy</a></p>` : '');
 let termsOpen = false; $('sum').addEventListener('toggle', e => { if (e.target.id === 'pt') termsOpen = e.target.open; }, true);
 const line = k => { const p = sku(k); return `<div class="li"><img src="${p.img}" alt=""><div><h3>${p.name}</h3><p class="small">${p.detail}</p><div class="r"><div class="qty" role="group" aria-label="Quantity, ${p.name}, ${p.detail}"><button data-k="${k}" data-d="-1" aria-label="${bag[k] === 1 ? 'Remove' : 'One fewer'}">&minus;</button><output aria-live="off">${bag[k]}</output><button data-k="${k}" data-d="1" aria-label="One more" aria-disabled="${bag[k] >= cap(k)}">+</button></div><b>${usd(p.price * bag[k])}</b></div></div></div>`; };
@@ -235,18 +236,18 @@ ${D.waitlistTakesChoices ? `<label class="os"><input type="checkbox" id="share" 
 <button class="btn" id="go"${live ? '' : ' disabled'}>${live ? 'Pre-order now' : 'Preview, checkout off'}</button>`
     : '<button class="btn" data-close>Explore the collection</button>';
 }
-const limit = k => isCan(k) ? `You can choose up to ${D.canMax} of each can pack.` : notify ? `You can choose up to ${PRE.max} boxes of each flavor.` : `Pre-orders are limited to ${PRE.max} boxes of each flavor.`;
+const limit = k => isCan(k) ? `You can choose up to ${D.canMax} of each can pack.` : notify ? `You can choose up to ${PRE.max} boxes, any mix of flavors.` : `Pre-orders are limited to ${PRE.max} boxes per order, any mix of flavors.`;
 /* one line for the eye when a limit is met, one line for screen readers on every change */
 const say = (seen, heard = seen) => { const o = $('bag').open; $('note').textContent = o ? seen : ''; $('lim').textContent = o ? '' : seen; $('lim').hidden = o || !seen; $(o ? 'saidB' : 'said').textContent = heard; };
 const redraw = () => { marks(); product(); drawBag(); };
 function change(k, d) {
-  const n = (bag[k] || 0) + d; if (n > cap(k)) { say(limit(k)); return; }
+  const n = (bag[k] || 0) + d; if (n > cap(k) || (d > 0 && !isCan(k) && count(sticksIn()) + d > PRE.max)) { say(limit(k)); return; }
   if (n > 0) bag[k] = n; else delete bag[k];
   redraw();
   const p = sku(k); say('', `${p.name}, ${`${n > 0 ? many(n, isCan(k) ? 'can pack' : 'box') : 'removed'}. ${notify ? 'Proposed total' : 'Subtotal'} ${usd(subtotal())}.`}`);
 }
 function addAll() {
-  if (FL.some(k => (bag[k] || 0) + 1 > PRE.max)) { say(limit(FL[0])); return; }
+  if (count(sticksIn()) + FL.length > PRE.max) { say(limit(FL[0])); return; }
   FL.forEach(k => { bag[k] = (bag[k] || 0) + 1; }); redraw(); say('', `${D.set.name} added, one box of each flavor. ${notify ? 'Proposed total' : 'Subtotal'} ${usd(subtotal())}.`);
 }
 /* Pre-order: with nothing chosen yet, it takes the product on view, then opens the bag */
@@ -266,7 +267,7 @@ for (const id of ['rows', 'guide']) $(id).addEventListener('click', e => {
   /* the panel is redrawn when the flavor changes: keep the keyboard where it was */
 });
 /* the can pack link opens the selector on the first can */
-document.querySelectorAll('[data-pack]').forEach(a => a.addEventListener('click', () => { s.fmt = 'cans'; s.set = false; s.flavor = D.canFlavors[0]; s.pack = +a.dataset.pack; document.querySelector('[name=fmt][value=cans]').checked = true; document.querySelector(`[name=pack][value="${s.pack}"]`).checked = true; rows(); product(); lineup(); }));
+document.querySelectorAll('[data-pack]').forEach(a => a.addEventListener('click', () => { s.fmt = 'cans'; s.set = false; s.flavor = D.canFlavors[0] || 'red'; s.pack = +a.dataset.pack; document.querySelector('[name=fmt][value=cans]').checked = true; document.querySelector(`[name=pack][value="${s.pack}"]`).checked = true; rows(); product(); lineup(); }));
 document.addEventListener('change', e => {
   const { name, value: v } = e.target;
   if (name === 'riv') { s.rival = v; compare(); }
