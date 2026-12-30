@@ -60,3 +60,17 @@ test('accepts a native form POST when JavaScript is unavailable', async () => {
   assert.equal((await submit('email=lead%40example.com&source=shop-waitlist&website=',
     { 'content-type': 'application/x-www-form-urlencoded' })).status, 200);
 });
+
+test('a filled hidden field is refused, and a refused address is named as an address problem', async () => {
+  global.fetch = () => { throw Error('must not fetch'); };
+  assert.equal((await submit({ email: 'a@example.com', hp_leave_empty: 'spam' })).status, 400);
+  global.fetch = async () => new Response('{"error":"invalid_input"}', { status: 400 });
+  assert.deepEqual(await submit({ email: 'a@example.com' }), { status: 400, body: { error: 'invalid_email' } });
+});
+test('no form carries a hidden field that browsers autofill', () => {
+  const { readFileSync } = require('node:fs'), { join } = require('node:path');
+  for (const p of ['index.html', 'shop/index.html', 'aforce-os/index.html', 'founding-250/index.html']) {
+    const html = readFileSync(join(__dirname, '..', p), 'utf8');
+    assert.doesNotMatch(html, /name="website"/, p); assert.match(html, /name="hp_leave_empty"/, p);
+  }
+});

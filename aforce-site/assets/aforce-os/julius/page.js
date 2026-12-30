@@ -179,15 +179,16 @@ $('#again').onclick=()=>{tone('');mode(0);act(null);scr('ask');$('#dQ').textCont
 /* Waitlist: on joinaforce.com it posts to the existing /api/founding-250 capture and only confirms a saved signup.
    Anywhere else (this preview) nothing is sent, and it says so honestly. */
 (()=>{const f=document.getElementById('wl');if(!f)return;const st=f.querySelector('.wlS'),btn=f.querySelector('button'),inp=f.querySelector('#em');
+inp.addEventListener('input',()=>{st.textContent=''});
 const LIVE=/(^|\.)joinaforce\.com$/.test(location.hostname);
 f.addEventListener('submit',async e=>{e.preventDefault();const em=inp.value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){st.textContent='Please enter a valid email address.';inp.focus();return}
  if(!LIVE){st.innerHTML='Preview only, so nothing was sent. Join at <a href="https://www.joinaforce.com/#founding" style="color:#F7F4EF">joinaforce.com</a>.';return}
  btn.disabled=true;const lab=btn.textContent;btn.textContent='Joining…';st.textContent='';
  const c=new AbortController(),to=setTimeout(()=>c.abort(),15000);
- try{const r=await fetch('/api/founding-250',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,source:f.dataset.signupSource,website:f.querySelector('[name=website]').value}),signal:c.signal});
-  const j=await r.json();if(!r.ok||j.ok!==true)throw 0;btn.textContent='You\u2019re on the list';st.textContent='Thank you. Your early-access request has been received.'}
- catch(_){btn.disabled=false;btn.textContent=lab;st.textContent='We couldn\u2019t save your request. Please try again, or email info@alkalineforce.com.'}
+ try{const r=await fetch('/api/founding-250',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,source:f.dataset.signupSource,website:f.querySelector('[name=hp_leave_empty]').value}),signal:c.signal});
+  const j=await r.json();if(!r.ok||j.ok!==true)throw j.error;btn.textContent='You\u2019re on the list';st.textContent='Thank you. Your early-access request has been received.'}
+ catch(er){btn.disabled=false;btn.textContent=lab;st.textContent=er==='invalid_email'?'Please check your email address and try again.':er==='rate_limited'?'Too many tries in a row. Please wait a minute, then try again.':'We couldn\u2019t save your request. Please try again, or email info@alkalineforce.com.'}
  finally{clearTimeout(to)}});})();
 /* Open the page with #quality to show the resolution each film is actually playing at. */
 (()=>{if(location.hash!=='#quality')return;const b=document.createElement('div');b.setAttribute('aria-hidden','true');

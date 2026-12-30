@@ -1,6 +1,8 @@
 /* Use the existing early-access capture; never confirm an unsaved signup. */
 (function () {
   document.querySelectorAll('.founding form').forEach(function (form) {
+    /* an old message never sits beside a new address */
+    form.querySelector('input[type="email"]').addEventListener('input', function () { form.querySelector('[role="status"]').textContent = ''; });
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
       var input = form.querySelector('input[type="email"]');
@@ -22,16 +24,18 @@
       try {
         var response = await fetch('/api/founding-250', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email, source: form.dataset.signupSource, website: form.querySelector("[name=website]").value }), signal: controller.signal
+          body: JSON.stringify({ email: email, source: form.dataset.signupSource, website: form.querySelector('[name=hp_leave_empty]').value }), signal: controller.signal
         });
         var result = await response.json();
-        if (!response.ok || result.ok !== true) throw new Error('Capture failed');
+        if (!response.ok || result.ok !== true) throw result.error;
         button.textContent = 'You’re on the list';
         status.textContent = 'Thank you. Your early-access request has been received.';
-      } catch (_) {
+      } catch (error) {
         button.disabled = false;
         button.textContent = originalLabel;
-        status.textContent = 'We couldn’t save your request. Please try again, or email info@alkalineforce.com.';
+        status.textContent = error === 'invalid_email' ? 'Please check your email address and try again.'
+          : error === 'rate_limited' ? 'Too many tries in a row. Please wait a minute, then try again.'
+          : 'We couldn’t save your request. Please try again, or email info@alkalineforce.com.';
       } finally { clearTimeout(timeout); }
     });
   });
