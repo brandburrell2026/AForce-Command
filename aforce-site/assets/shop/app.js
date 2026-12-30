@@ -25,7 +25,7 @@ const s = { fmt: 'sticks', flavor: 'red', set: false, pack: 6, rival: 'gt' };
   if (Object.keys(F).includes(f)) s.flavor = f;
   if (m === 'cans') { s.fmt = 'cans'; document.querySelector('[name=fmt][value=cans]').checked = true; } else if (m === 'set') s.set = true; }
 const PRE = D.presale, closed = PRE.state === 'closed', notify = !review && PRE.state === 'notify', live = !!review || PRE.state === 'open' && Object.values(PRE.approved).every(v => v === true) && Object.values(PRE.variants).every(Boolean);
-const SHIP = review ? 'Ships no earlier than February 28, 2027' : `${live ? 'Ships' : 'Planned to ship'} by ${PRE.shipBy}`; /* a commitment only once pre-orders are opened */
+const SHIP = `${live ? 'Ships' : 'Planned to ship'} by ${PRE.shipBy}`; /* a commitment only once pre-orders are opened */
 const CTA = 'Notify me when ordering opens';
 let bag = {}, wantsOS = false, share = false;
 /* ONE BAG. Stick keys are flavors ('red'); can keys are flavor-pack ('red-6').
@@ -205,10 +205,9 @@ function compare() {
 
 /* the proposed pre-order terms, in one place */
 const TERMS = [
-  ['Payment', 'You pay in full when you place a pre-order. Shipping and tax are shown at checkout before you pay.'],
-  [`Your first ${PRE.cancelHours} hours`, `Change your mind for any reason. Email ${PRE.cancelEmail} within ${PRE.cancelHours} hours of placing your order and we will refund everything you paid, including shipping and tax.`],
-  [`After ${PRE.cancelHours} hours`, 'Your order is final, except where applicable law or our own obligations require otherwise.'],
-  ['If we are late', `We plan to ship by ${PRE.shipBy}. If we cannot, we will email you before that date with a new one, and you can wait or cancel for a full refund. If the new date is more than 30 days later, or we cannot give one, we will cancel and refund your order unless you tell us you want to wait.`],
+  ['Payment', 'Your card is charged in full when you place a pre-order. Shipping and tax are shown at checkout before you pay.'],
+  ['Cancel any time before it ships', `Change your mind for any reason. Email ${PRE.cancelEmail} with your order number before your order ships and we will refund everything you paid, including shipping and tax.`],
+  ['If we are late', `Your order ships by ${PRE.shipBy}. If we cannot meet that date, we will email you before that date with a new one, and you can wait or cancel for a full refund. If the new date is more than 30 days later, or we cannot give one, we will cancel and refund your order unless you tell us you want to wait.`],
   ['Damaged or incorrect items', 'Email us and we will replace or refund them.']
 ].map(([t, p]) => `<p><b>${t}</b><br>${p}</p>`).join('') + (PRE.approved.terms ? `<p><a class="link" href="${PRE.termsUrl}">Read the full policy</a></p>` : '');
 let termsOpen = false; $('sum').addEventListener('toggle', e => { if (e.target.id === 'pt') termsOpen = e.target.open; }, true);
@@ -231,7 +230,7 @@ ${checkoutURL() ? '<button class="btn" id="go">Pre-order now · Test checkout</b
 ${D.waitlistTakesChoices ? `<label class="os"><input type="checkbox" id="share" autocomplete="off"${share ? ' checked' : ''}><span><b>Include my choices with my sign-up</b><br>Flavors, formats and quantities only. Optional.</span></label>` : ''}<a class="btn" id="list" href="${listURL()}" data-close>${CTA}</a><p class="small">This is not an order. Your bag stays saved on this device.${D.waitlistTakesChoices ? '' : ` The launch list takes your email only. <a class="link" id="mail" href="${mailURL()}">Email us your choices</a> if you would like us to have them too.`}</p>`
     : all ? `<div class="tot"><span>Subtotal</span><span>${usd(subtotal())}</span></div><div class="small"><span>${tally(n, c)}</span><span>${SHIP}</span></div><div class="small"><span>Shipping and tax</span><span>Shown at checkout</span></div>
 <label class="os"><input type="checkbox" id="os" autocomplete="off"${wantsOS ? ' checked' : ''}><span><b>Tell me when AFORCE OS opens</b><br>Our preparation app, in development. Optional.</span></label>
-<div class="rv48"><h3>Reserve your ritual</h3><p class="small">Payment is collected in full when you pre-order. You can cancel within ${PRE.cancelHours} hours of ordering for a full refund. After that, your order is final, except where the law or our own obligations require otherwise. If we can\u2019t ship by ${PRE.shipBy}, you can cancel for a full refund.${PRE.approved.terms ? '' : ' Proposed terms, pending legal approval.'}</p>
+<div class="rv48"><h3>Reserve your ritual</h3><p class="small">Payment is collected in full when you pre-order. Your order ships by ${PRE.shipBy}. Cancel any time before it ships for a full refund. If the date changes, we will email you the new date and you can cancel for a full refund.${PRE.approved.terms ? '' : ' Proposed terms, pending legal approval.'}</p>
 <details id="pt"${termsOpen ? ' open' : ''}><summary>Pre-order terms</summary><div class="small">${TERMS}</div></details></div>
 <button class="btn" id="go"${live ? '' : ' disabled'}>${live ? 'Pre-order now' : 'Preview, checkout off'}</button>`
     : '<button class="btn" data-close>Explore the collection</button>';

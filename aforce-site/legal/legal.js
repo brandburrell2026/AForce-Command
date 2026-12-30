@@ -115,7 +115,7 @@ var LEGAL_DOCS = [
   var toc = document.getElementById("lcToc");
   if(toc){
     var secs = [].slice.call(document.querySelectorAll(".lc-body > section[id]"))
-      .filter(function(s){ return s.querySelector("h2"); });
+      .filter(function(s){ return s.querySelector("h2") && getComputedStyle(s).display !== "none"; }); /* a hidden section gets no link */
     if(secs.length >= 3){
       var ol = document.createElement("ol");
       secs.forEach(function(s){

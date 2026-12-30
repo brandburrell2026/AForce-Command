@@ -14,7 +14,7 @@ window.AFORCE = {
       preparation: false,
       prices: false,
       cans: false },
-    termsUrl: '/legal/shipping-returns#preorders', cancelEmail: 'info@alkalineforce.com', cancelHours: 48
+    termsUrl: '/legal/shipping-returns#preorders', cancelEmail: 'info@alkalineforce.com'
   },
   waitlistUrl: '#shop-waitlist',
   waitlistTakesChoices: false,

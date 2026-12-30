@@ -9,7 +9,7 @@ Status: **`notify`**. Visitors see prices, choose flavors and quantities, and jo
 - The ingredient list is not published. Add the complete current list from the manufacturer first.
 - Serving weights follow the supplier panel: 12 g, and 13 g for Soursop Edge. Pack artwork needs to match before opening.
 - The terrace photo carries an AI disclosure. Keep it with the photo.
-- The proposed pre-order terms are not shown while the state is `notify`. Confirm the cancellation policy before opening.
+- The proposed pre-order terms are not shown while the state is `notify`. Cancellation: any time before the order ships, for a full refund (founder decision, December 30, 2026). Counsel still has to clear the wording.
 
 ## Before opening
 
