@@ -13,13 +13,13 @@
   --red:#C1281B;
   --i80:rgba(13,13,13,.80);
   --i64:rgba(13,13,13,.64);
-  --i46:rgba(13,13,13,.46);
+  --i46:rgba(13,13,13,.64);
   --i30:rgba(13,13,13,.30);
   --i14:rgba(13,13,13,.14);
   --i08:rgba(13,13,13,.08);
   --i04:rgba(13,13,13,.04);
   --b64:rgba(245,240,232,.64);
-  --b40:rgba(245,240,232,.40);
+  --b40:rgba(245,240,232,.60);
   --b14:rgba(245,240,232,.14);
   --display:'Archivo Black',sans-serif;
   --body:'Inter',sans-serif;
@@ -56,6 +56,8 @@ button{ font-family:inherit; cursor:pointer; color:inherit; background:none; bor
 .lc-print{ display:inline-flex; align-items:center; gap:7px; border:1px solid var(--i30); border-radius:2px; padding:8px 13px; font-weight:600; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; transition:all .2s; }
 .lc-print:hover{ border-color:var(--ink); background:var(--ink); color:var(--bone); }
 .lc-menu-btn{ display:none; }
+.lc-header a,.lc-crumbs a,.lc-footer a{ padding-block:3px; }
+.lc-crumbs{ align-items:baseline; }
 
 /* ---------- SHELL ---------- */
 .lc-shell{ max-width:var(--maxw); margin:0 auto; display:grid; grid-template-columns:270px minmax(0,1fr); gap:clamp(28px,4vw,64px); padding:clamp(28px,4vw,52px) var(--gutter) 0; }
@@ -67,7 +69,7 @@ button{ font-family:inherit; cursor:pointer; color:inherit; background:none; bor
 .lc-nav-group a, .lc-nav-group span.soon{ display:block; font-size:13.5px; line-height:1.4; padding:7px 0; color:var(--i64); border-left:2px solid transparent; padding-left:14px; margin-left:-2px; transition:color .2s, border-color .2s; }
 .lc-nav-group a:hover{ color:var(--ink); }
 .lc-nav-group a.current{ color:var(--red); border-left-color:var(--red); font-weight:600; }
-.lc-nav-group span.soon{ color:var(--i30); cursor:default; }
+.lc-nav-group span.soon{ color:var(--i64); cursor:default; }
 .lc-nav-group span.soon::after{ content:' · Draft in progress'; font-size:10px; letter-spacing:.04em; color:var(--i14); }
 
 /* ---------- MAIN ---------- */
@@ -85,7 +87,7 @@ button{ font-family:inherit; cursor:pointer; color:inherit; background:none; bor
 .lc-eyebrow{ font-family:var(--body); font-weight:700; font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--red); margin-bottom:16px; }
 .lc-main h1{ font-family:var(--display); font-weight:400; font-size:clamp(30px,4.6vw,52px); line-height:1.06; letter-spacing:-0.01em; }
 .lc-meta{ margin-top:22px; display:flex; flex-wrap:wrap; gap:10px 26px; font-family:var(--body); font-weight:600; font-size:11.5px; letter-spacing:.06em; color:var(--i46); }
-.lc-meta .k{ color:var(--i30); text-transform:uppercase; letter-spacing:.12em; font-size:10px; margin-right:7px; }
+.lc-meta .k{ color:var(--i64); text-transform:uppercase; letter-spacing:.12em; font-size:10px; margin-right:7px; }
 .lc-history{ margin-top:20px; border:1px solid var(--i08); border-radius:3px; }
 .lc-history summary{ list-style:none; cursor:pointer; padding:13px 18px; font-weight:600; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--i64); display:flex; align-items:center; justify-content:space-between; }
 .lc-history summary::-webkit-details-marker{ display:none; }
@@ -162,7 +164,7 @@ a.lc-card:hover{ border-color:var(--ink); transform:translateY(-3px); }
 .lc-card h2, .lc-card h3{ font-family:var(--display); font-size:clamp(17px,1.5vw,20px); line-height:1.16; margin:14px 0 10px; }
 .lc-card p{ font-size:13px; line-height:1.6; color:var(--i64); flex:1; }
 .lc-card .c-go{ margin-top:16px; font-family:var(--body); font-weight:600; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink); }
-.lc-card.soon{ opacity:.62; } .lc-card.soon .c-go{ color:var(--i30); }
+.lc-card.soon h3{ color:var(--i64); } .lc-card.soon .c-go{ color:var(--i64); }
 
 /* ---------- RESPONSIVE ---------- */
 @media (max-width:900px){
@@ -176,7 +178,14 @@ a.lc-card:hover{ border-color:var(--ink); transform:translateY(-3px); }
 @media (max-width:560px){
   .lc-toc ol{ columns:1; }
   .lc-tag{ display:none; }
+  /* the bar has to fit a 320 px phone. "All policies" is also the Legal link in the breadcrumb */
+  .lc-header{ gap:10px; }
+  .lc-header-right{ gap:8px; }
+  .lc-header-right > a{ display:none; }
+  .lc-menu-btn,.lc-print{ padding:8px 9px; letter-spacing:.06em; white-space:nowrap; }
 }
+
+@media (max-width:380px){ .lc-print{ display:none; } }
 
 /* ---------- PRINT / PDF ---------- */
 @media print{
@@ -204,3 +213,5 @@ a.lc-card:hover{ border-color:var(--ink); transform:translateY(-3px); }
   .nn-logo .nn-n{ display:inline-block; }
   .nn-logo .nn-flip{ transform:scaleX(-1); }
   .nn-logo .nn-bar{ display:inline-block; width:0.40em; height:0.056em; background:currentColor; margin:0 0.05em; transform:translateY(-0.015em); }
+
+.lc-ph{ color:#A92116 !important; }
