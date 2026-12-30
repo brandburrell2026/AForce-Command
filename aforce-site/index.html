@@ -33,7 +33,7 @@
       "name": "AFORCE Hydration, Inc.",
       "url": "https://www.joinaforce.com/",
       "logo": "https://www.joinaforce.com/assets/favicon.svg",
-      "description": "AFORCE is a performance hydration system built around readiness, ritual, and recovery.",
+      "description": "AFORCE is performance hydration in cans and portable sticks, paired with a preparation app in development.",
       "slogan": "Performance Is Non-Negotiable.",
       "address": {
         "@type": "PostalAddress",
@@ -57,6 +57,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- Universal header — loaded before the page style so the page's own colours win -->
+<link rel="preload" as="image" href="/assets/home-hero-rooftop-poster.jpg" fetchpriority="high">
 <link rel="stylesheet" href="/assets/header.css">
 <style>
   /* Respect users who've asked their OS for reduced motion — accessibility baseline, not optional */
@@ -373,7 +374,7 @@
   .product-featured img{ position:relative; z-index:1; max-width:230px; height:400px; object-fit:contain; margin:0 auto; filter:drop-shadow(0 34px 44px rgba(0,0,0,0.5)); }
   .product-featured .tag{ font-family:'Inter',sans-serif; font-weight:800; font-size:10px; letter-spacing:0.16em; text-transform:uppercase; color:var(--red); margin-bottom:12px;}
   .product-featured h3{ font-family:'Inter',sans-serif; font-size:clamp(23px,6vw,30px); font-weight:800; margin-bottom:8px;}
-  .product-featured .ph{ font-size:12px; color:rgba(13,13,13,0.5); font-family:'Inter',sans-serif; font-weight:800; margin-bottom:20px;}
+  .product-featured .ph{ font-size:12px; color:rgba(13,13,13,0.66); font-family:'Inter',sans-serif; font-weight:800; margin-bottom:20px;}
   .product-featured .buy{ font-family:'Inter',sans-serif; font-weight:800; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; border:1px solid rgba(13,13,13,0.3); padding:12px 22px; transition:all .25s ease; }
   .product-featured:hover .buy{ background:var(--canvas); color:var(--ink); border-color:var(--ink); }
   .product-minor-stack{ display:flex; flex-direction:column; }
@@ -383,8 +384,8 @@
   .product-minor img{ width:126px; height:216px; object-fit:contain; flex-shrink:0; }
   .product-minor .tag{ font-family:'Inter',sans-serif; font-weight:800; font-size:9.5px; letter-spacing:0.14em; text-transform:uppercase; margin-bottom:6px; }
   .product-minor h3{ font-family:'Inter',sans-serif; font-size:clamp(17px,4.6vw,19px); font-weight:800; margin-bottom:4px; }
-  .product-minor .ph{ font-size:10.5px; color:rgba(13,13,13,0.45); font-family:'Inter',sans-serif; font-weight:800;}
-  .tag.red{color:var(--red);} .tag.blue{color:#6E86FF;} .tag.green{color:#5FC98A;}
+  .product-minor .ph{ font-size:10.5px; color:rgba(13,13,13,0.66); font-family:'Inter',sans-serif; font-weight:800;}
+  .tag.red{color:var(--red);} .tag.blue{color:#2448CC;} .tag.green{color:#2D6A4F;}
   @keyframes recommend-glow{ 0%,100%{ box-shadow: inset 0 0 0 1px var(--line-on-dark); } 50%{ box-shadow: inset 0 0 0 1px rgba(13,13,13,0.5); } }
 
   .stick-strip{ margin-top:60px; display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line-on-dark); }
@@ -665,28 +666,28 @@
   <h2 class="section-title fade-in">Hydration with a place in your ritual.</h2>
   <p class="product-launch-note">Cans for the everyday. Sticks for wherever you go. <span data-when="closed">Products are coming soon; explore the range and join the waitlist for ordering updates.</span><span data-when="open">Sticks are open for pre-order. Cans are coming soon.</span></p>
   <div class="product-layout">
-    <a class="product-featured fade-in" href="/shop" data-sku="red" aria-label="Explore Watermelon Surge & Chlorella">
-      <div class="frame"><img src="/assets/can-red-12oz.png" alt="AFORCE Watermelon Surge & Chlorella" loading="lazy" decoding="async"></div>
+    <a class="product-featured fade-in" href="/shop?format=cans&amp;flavor=red#collection" data-sku="red" aria-label="Explore Watermelon Surge & Chlorella">
+      <div class="frame"><img src="/assets/can-red-12oz.webp" alt="AFORCE Watermelon Surge & Chlorella" loading="lazy" decoding="async"></div>
       <span class="tag red">pH 8.8 · Morning</span>
       <h3>Watermelon Surge & Chlorella</h3>
       <div class="ph">Alkaline Hydration · Electrolytes + Minerals · 12 fl oz (355 mL)</div>
       <div class="buy">Explore flavor <span class="arw">→</span></div>
     </a>
     <div class="product-minor-stack">
-      <a class="product-minor fade-in" href="/shop" data-sku="blue" aria-label="Explore Berry Blast & Dulse">
-        <img src="/assets/can-blue-12oz.png" alt="AFORCE Berry Blast & Dulse" loading="lazy" decoding="async">
+      <a class="product-minor fade-in" href="/shop?format=cans&amp;flavor=blue#collection" data-sku="blue" aria-label="Explore Berry Blast & Dulse">
+        <img src="/assets/can-blue-12oz.webp" alt="AFORCE Berry Blast & Dulse" loading="lazy" decoding="async">
         <div><span class="tag blue">pH 8.8 · Midday</span><h3>Berry Blast & Dulse</h3><div class="ph">Electrolytes + Minerals</div><div class="minor-cta">Explore flavor <span class="arw">→</span></div></div>
       </a>
-      <a class="product-minor fade-in" href="/shop" data-sku="green" aria-label="Explore Soursop Edge & Seamoss">
-        <img src="/assets/can-green-12oz.png" alt="AFORCE Soursop Edge & Seamoss" loading="lazy" decoding="async">
+      <a class="product-minor fade-in" href="/shop?format=cans&amp;flavor=green#collection" data-sku="green" aria-label="Explore Soursop Edge & Seamoss">
+        <img src="/assets/can-green-12oz.webp" alt="AFORCE Soursop Edge & Seamoss" loading="lazy" decoding="async">
         <div><span class="tag green">pH 8.8 · Evening</span><h3>Soursop Edge & Seamoss</h3><div class="ph">Electrolytes + Minerals</div><div class="minor-cta">Explore flavor <span class="arw">→</span></div></div>
       </a>
     </div>
   </div>
   <div class="stick-strip">
-    <a class="stick fade-in" href="/shop" aria-label="Explore on-the-go stick — Watermelon"><img src="/assets/stick-red.png" alt="AFORCE stick pack watermelon" loading="lazy" decoding="async"><div class="label">On-the-go stick · Watermelon</div></a>
-    <a class="stick fade-in" href="/shop" aria-label="Explore on-the-go stick — Berry"><img src="/assets/stick-blue.png" alt="AFORCE stick pack berry" loading="lazy" decoding="async"><div class="label">On-the-go stick · Berry</div></a>
-    <a class="stick fade-in" href="/shop" aria-label="Explore on-the-go stick — Soursop"><img src="/assets/stick-green.png" alt="AFORCE stick pack soursop" loading="lazy" decoding="async"><div class="label">On-the-go stick · Soursop</div></a>
+    <a class="stick fade-in" href="/shop?format=sticks&amp;flavor=red#collection" aria-label="Explore on-the-go stick — Watermelon"><img src="/assets/stick-red.webp" alt="AFORCE stick pack watermelon" loading="lazy" decoding="async"><div class="label">On-the-go stick · Watermelon</div></a>
+    <a class="stick fade-in" href="/shop?format=sticks&amp;flavor=blue#collection" aria-label="Explore on-the-go stick — Berry"><img src="/assets/stick-blue.webp" alt="AFORCE stick pack berry" loading="lazy" decoding="async"><div class="label">On-the-go stick · Berry</div></a>
+    <a class="stick fade-in" href="/shop?format=sticks&amp;flavor=green#collection" aria-label="Explore on-the-go stick — Soursop"><img src="/assets/stick-green.webp" alt="AFORCE stick pack soursop" loading="lazy" decoding="async"><div class="label">On-the-go stick · Soursop</div></a>
   </div>
   <div class="products-shop fade-in"><a href="/shop#collection" class="btn btn-primary" data-when="open">Pre-order sticks <span class="arw">→</span></a><a href="#founding" class="btn btn-primary" data-when="closed">Join the launch waitlist <span class="arw">→</span></a></div>
 </section>
@@ -694,7 +695,7 @@
 <section class="founder-story" aria-labelledby="founderStoryTitle">
   <div class="founder-story-grid">
     <figure class="founder-story-media fade-in">
-      <img src="/assets/our-story/aforce-founders-athletic-arms.jpg" width="1025" height="1534" loading="lazy" decoding="async" alt="Brandon and Julius Burrell, brothers and founders of AFORCE">
+      <img src="/assets/our-story/aforce-founders-athletic-arms.webp" width="1025" height="1534" loading="lazy" decoding="async" alt="Brandon and Julius Burrell, brothers and founders of AFORCE">
     </figure>
     <div class="founder-story-copy">
       <div class="eyebrow-label fade-in">The Founders</div>
