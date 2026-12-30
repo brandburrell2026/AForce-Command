@@ -254,7 +254,7 @@ function addAll() {
 function order() { if (!picks().length) { if (isSet()) addAll(); else if (s.fmt === 'cans' && !canOn(s.flavor)) { $('wait').click(); return; } else if (s.fmt === 'cans') change(`${s.flavor}-${s.pack}`, 1); else change(s.flavor, 1); } if (!$('bag').open) $('bag').showModal(); }
 $('bag').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (e.target === $('bag')) $('bag').close(); if (e.target.id === 'os') wantsOS = e.target.checked; if (e.target.id === 'share') { share = e.target.checked; $('list').href = listURL(); } if (e.target.id === 'go' && live) { const u = checkoutURL(); if (u) location.assign(u); } if (b) { const { k, d } = b.dataset; change(k, +d); (($('lines').querySelector(`[data-k="${k}"][data-d="${d}"]`)) || $('bag').querySelector('.x')).focus(); } });
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) e.target.closest('dialog').close(); });
-$('bagOpen').onclick = () => { say(''); $('bag').showModal(); }; $('menuOpen').onclick = () => $('menu').showModal();
+$('bagOpen').onclick = () => { say(''); $('bag').showModal(); };
 $('panel').onsubmit = e => { e.preventDefault(); order(); };
 $('sB').onclick = () => { if (notify) $('wait').click(); else if (closed) $('wait').click(); else order(); };
 $('wait').href = $('wait2').href = D.waitlistUrl; $('strip').hidden = !D.preview; if (review) { $('strip').textContent='Private test only'; const note=document.createElement('div'); note.textContent='PRIVATE TEST · Hydration sticks only · Use a test card'; note.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;pointer-events:none;background:#111;color:white;text-align:center;font:600 12px/20px Arial'; document.body.append(note); }
