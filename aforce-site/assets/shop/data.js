@@ -12,6 +12,9 @@ window.AFORCE = {
   },
   waitlistUrl: '#shop-waitlist',
   waitlistTakesChoices: false,
+  /* THE FIRST 200. on: false hides the section. bottleVariant stays blank until the bottle is a free, stock-tracked item in Shopify;
+     once filled, a three-box order carries one bottle to checkout. See operations/presale.md before filling it. */
+  first200: { on: true, boxes: 3, bottleVariant: '' },
   sticks: { perBox: 20, price: 7000, prep: 'Mix one stick with 12 fl oz (355 mL) of water, then stir or shake.' },
   set: { name: 'The Complete Collection', line: 'One box of each', idea: 'One ritual. Three expressions.', boxes: 3, price: 21000 },
   canMax: 10,

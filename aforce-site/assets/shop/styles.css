@@ -240,3 +240,17 @@ footer{background:#F7F5F0;color:var(--ink);padding:clamp(56px,6.4vw,100px) var(-
 }
 @media(max-width:380px){#afxNav .tools{gap:8px}#afxNav .afx-shop{padding:0 10px;letter-spacing:.04em}#afxNav .bagb{font-size:14px}#afxNav .bagb b{margin-left:4px}#afxNav .nn{font-size:28px}}
 @media(prefers-reduced-motion:reduce){#afxNav .afx-shop{animation:none}}
+
+/* THE FIRST 200: the bottle photograph is never stretched, and only its empty sides may be trimmed */
+#first200{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);background:var(--paper)}#first200[hidden]{display:none}
+#first200 figure{position:relative;overflow:hidden;background:#B99C7C}#first200 figure::before{content:"";display:block;padding-top:81.31%}#first200 figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:48% 50%}
+#first200 figcaption{position:absolute;left:var(--gut);bottom:clamp(14px,2vw,28px);background:var(--paper);font-size:13px;font-weight:600;line-height:1;padding:9px 12px;border-radius:2px}
+.f2{display:grid;align-content:center;justify-items:start;gap:clamp(18px,1.7vw,28px);padding:clamp(48px,5vw,88px) var(--gut) clamp(48px,5vw,88px) clamp(28px,4.4vw,80px)}
+.f2k{font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}.f2k .red{margin:0 .35em}.f2 .big{font-size:clamp(56px,7.2vw,132px);line-height:.86}.f2 .lead{color:var(--c70)}
+.f2t{font-weight:800;font-size:clamp(19px,1.75vw,30px);letter-spacing:-.035em;line-height:1.1;text-transform:uppercase;border-top:2px solid var(--ink);padding-top:18px;width:100%}.f2t span{white-space:nowrap}
+.f2s{line-height:1.6}.f2b{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 28px;width:100%}.f2p{font-weight:700;font-size:15px;line-height:1.3}.f2p strong{font-size:clamp(44px,4vw,60px);letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums;margin-right:.08em}.f2p small{display:block;font-weight:400;font-size:14px;color:var(--c70);margin-top:8px}
+.f2m{font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;line-height:1.4}
+.f2p small[hidden]{display:none}#flvH{scroll-margin-top:16px;outline:0}
+@media(max-width:940px){#first200{grid-template-columns:minmax(0,1fr)}.f2{padding:40px var(--gut) 60px;gap:20px}.f2 .big{font-size:clamp(60px,19vw,150px)}.f2b .btn{flex:1 1 260px}}
+@media(max-width:1200px){#first200 figcaption{left:12px;bottom:12px;font-size:12px;padding:6px 8px}}
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){#first200 figure img{animation:settle linear both;animation-timeline:view();animation-range:cover}}}

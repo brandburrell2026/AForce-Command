@@ -27,6 +27,10 @@ const s = { fmt: 'sticks', flavor: 'red', set: false, pack: 6, rival: 'gt' };
 const PRE = D.presale, closed = PRE.state === 'closed', notify = !review && PRE.state === 'notify', live = !!review || PRE.state === 'open' && Object.values(PRE.approved).every(v => v === true) && Object.values(PRE.variants).every(Boolean);
 const SHIP = `${live ? 'Ships' : 'Planned to ship'} by ${PRE.shipBy}`; /* a commitment only once pre-orders are opened */
 const CTA = 'Notify me when ordering opens';
+/* the U.S. rate is shown only where the device's own clock is set to a U.S. time zone; everyone else is sent to checkout for theirs */
+const zone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
+const inUS = /^(US\/.+|Navajo|Pacific\/Honolulu|America\/(New_York|Detroit|Chicago|Menominee|Denver|Boise|Shiprock|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Indianapolis|Fort_Wayne|Knox_IN|Louisville|Puerto_Rico|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+))$/.test(zone);
+const F200 = D.first200;
 let bag = {}, wantsOS = false, share = false;
 /* ONE BAG. Stick keys are flavors ('red'); can keys are flavor-pack ('red-6').
    Both are part of the same pre-sale, total and checkout link. */
@@ -41,6 +45,7 @@ function checkoutURL() {
   }
   const items = picks().map(k => `${PRE.variants[k]}:${bag[k]}`);
   if (!items.length || count(sticksIn()) > PRE.max) return null;
+  if (F200.on && F200.bottleVariant && count(sticksIn()) === F200.boxes) items.push(`${F200.bottleVariant}:1`);
   const at = { 'Order type': 'Pre-order', 'Ships by': PRE.shipBy };
   if (wantsOS) at['AFORCE OS updates'] = 'Yes';
   return `${PRE.store}/cart/${items.join(',')}?` + Object.entries(at).map(([k, v]) => `attributes[${encodeURIComponent(k)}]=${encodeURIComponent(v)}`).join('&');
@@ -144,7 +149,7 @@ function product() {
     $('factN').textContent = set ? 'Chlorella, dulse and sea moss, one in each flavor. Nutrition differs by flavor. Tap a flavor to see its own values.' : `Per stick of ${name}. Formulated with coconut water powder and organic agave inulin. Supplier values.`;
   }
   $('wait').textContent = notify ? CTA : 'Join the waitlist';
-  $('terms').textContent = review ? (cans ? 'Cans are unavailable for this test.' : 'Private test · $4.90 U.S. shipping per order · ' + SHIP + '. Test card only.') : later ? `Watermelon Surge cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. U.S. shipping ${PRE.shipping} per order. Tax is shown at checkout, before you pay.`;
+  $('terms').textContent = review ? (cans ? 'Cans are unavailable for this test.' : 'Private test · $4.90 U.S. shipping per order · ' + SHIP + '. Test card only.') : later ? `Watermelon Surge cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. ${inUS ? `U.S. shipping ${PRE.shipping} per order. Tax is shown at checkout, before you pay.` : 'Prices here are in U.S. dollars. Shipping, tax and your local price are shown at checkout, before you pay.'}`;
   const open = [...$('info').querySelectorAll('details')].map(d => d.open);
   $('info').innerHTML = cans
     ? fold('Nutrition', D.rtd.approved && D.rtd.panel ? nutrition(D.rtd.panel) : '<p class="small">The nutrition panel will be published once the final can label is approved.</p>') + fold('How to enjoy', '<p class="small">Open and enjoy when the collection becomes available.</p>')
@@ -206,7 +211,7 @@ function compare() {
 
 /* the proposed pre-order terms, in one place */
 const TERMS = [
-  ['Payment', 'Your card is charged in full when you place a pre-order. We ship within the United States for ' + PRE.shipping + ' per order. Tax is shown at checkout before you pay.'],
+  ['Payment', 'Your card is charged in full when you place a pre-order. ' + (inUS ? `We ship within the United States for ${PRE.shipping} per order. Tax is shown at checkout before you pay.` : 'Shipping and tax for your country are shown at checkout before you pay.')],
   ['Cancel any time before it ships', `Change your mind for any reason. Email ${PRE.cancelEmail} with your order number before your order ships and we will refund everything you paid, including shipping and tax.`],
   ['If we are late', `Your order ships by ${PRE.shipBy}. If we cannot meet that date, we will email you before that date with a new one, and you can wait or cancel for a full refund. If the new date is more than 30 days later, or we cannot give one, we will cancel and refund your order unless you tell us you want to wait.`],
   ['After delivery', 'Return unopened, sealed boxes within 30 days of delivery for a refund. Original shipping is not refunded. If something arrives damaged or wrong, email us and we will replace or refund it.']
@@ -250,6 +255,16 @@ function addAll() {
   if (count(sticksIn()) + FL.length > PRE.max) { say(limit(FL[0])); return; }
   FL.forEach(k => { bag[k] = (bag[k] || 0) + 1; }); redraw(); say('', `${D.set.name} added, one box of each flavor. ${notify ? 'Proposed total' : 'Subtotal'} ${usd(subtotal())}.`);
 }
+/* THE FIRST 200: keep what is already chosen, then fill to three with the flavors chosen least. An empty bag becomes one of each */
+$('first200').hidden = !F200.on; $('f2R').hidden = inUS;
+$('f2C').onclick = e => {
+  if (closed) return; e.preventDefault();
+  if (s.fmt !== 'sticks') { s.fmt = 'sticks'; document.querySelector('[name=fmt][value=sticks]').checked = true; rows(); }
+  while (count(sticksIn()) < F200.boxes) { const k = [...FL].sort((a, b) => (bag[a] || 0) - (bag[b] || 0))[0]; bag[k] = (bag[k] || 0) + 1; }
+  view(sticksIn().length === FL.length ? 'set' : bag[s.flavor] ? s.flavor : sticksIn()[0]); drawBag();
+  say('Three boxes selected. To change your mix, take one away, then add another.');
+  const h = $('flvH'); h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+};
 /* Pre-order: with nothing chosen yet, it takes the product on view, then opens the bag */
 function order() { if (!picks().length) { if (isSet()) addAll(); else if (s.fmt === 'cans' && !canOn(s.flavor)) { $('wait').click(); return; } else if (s.fmt === 'cans') change(`${s.flavor}-${s.pack}`, 1); else change(s.flavor, 1); } if (!$('bag').open) $('bag').showModal(); }
 $('bag').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (e.target === $('bag')) $('bag').close(); if (e.target.id === 'os') wantsOS = e.target.checked; if (e.target.id === 'share') { share = e.target.checked; $('list').href = listURL(); } if (e.target.id === 'go' && live) { const u = checkoutURL(); if (u) location.assign(u); } if (b) { const { k, d } = b.dataset; change(k, +d); (($('lines').querySelector(`[data-k="${k}"][data-d="${d}"]`)) || $('bag').querySelector('.x')).focus(); } });

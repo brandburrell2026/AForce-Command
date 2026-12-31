@@ -35,3 +35,12 @@ Status: **`open`** for hydration sticks. Approvals confirmed by the founder on D
 To close, set the state back to `notify` and the three pages to `closed`.
 
 If the ship date changes, search this folder for `February 28, 2027`.
+
+## The First 200
+
+Section `#first200` on `/shop`. Settings: `first200` in `assets/shop/data.js`. Set `on` to `false` when the offer ends.
+
+- The page shows no counter. It does not count orders, reserve a bottle or enforce one per customer. Until the bottle is stock-tracked, work out the first 200 from paid three-box orders in Shopify.
+- To connect stock: create the bottle in Shopify as its own item, $0, 200 in stock, not sold when out of stock, one per order, shipping weight set, hidden from search. Put its variant number in `bottleVariant`. A three-box order then carries one bottle to checkout.
+- Before filling it, place a test order and a test with the bottle at zero stock. A sold-out bottle must not stop someone buying the sticks.
+- The photograph is a design preview. Replace it, and remove the label, once the finished bottle is photographed.

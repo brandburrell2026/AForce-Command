@@ -82,3 +82,13 @@ test("cans are sold only in packs of six and every item has a checkout slot", ()
   assert.doesNotMatch(shop + app, /c12-|data-pack="12"|Ritual Collection|six and twelve/);
   assert.match(app, /Object\.values\(PRE\.variants\)\.every\(Boolean\)/);
 });
+test("The First 200 promises only what the page can do", () => {
+  const f = D.first200, sec = shop.match(/<section id="first200"[\s\S]*?<\/section>/)[0];
+  assert.equal(f.boxes, D.presale.max);
+  assert.ok(shop.indexOf('id="collection"') < shop.indexOf('id="first200"') && shop.indexOf('id="first200"') < shop.indexOf('id="elements"'));
+  assert.ok(sec.includes(`$${D.sticks.price * f.boxes / 100}</strong> USD`) && sec.includes(`${D.sticks.perBox * f.boxes} sticks`));
+  assert.match(sec, /Non-<span class="mir">N<\/span>egotiable/);
+  assert.match(sec, /While supplies last\. Shipping applies\./);
+  assert.doesNotMatch(sec, /remaining|only \d+ left|\$4\.90/i);
+  assert.match(app, /F200\.on && F200\.bottleVariant && count\(sticksIn\(\)\) === F200\.boxes/);
+});
