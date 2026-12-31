@@ -144,7 +144,7 @@ function product() {
     $('factN').textContent = set ? 'Chlorella, dulse and sea moss, one in each flavor. Nutrition differs by flavor. Tap a flavor to see its own values.' : `Per stick of ${name}. Formulated with coconut water powder and organic agave inulin. Supplier values.`;
   }
   $('wait').textContent = notify ? CTA : 'Join the waitlist';
-  $('terms').textContent = review ? (cans ? 'Cans are unavailable for this test.' : 'Private test · $4.90 U.S. shipping per order · ' + SHIP + '. Test card only.') : later ? `Watermelon Surge cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. U.S. shipping ${PRE.shipping} per order. Canada, UK and EU shipping and all taxes are shown at checkout, before you pay.`;
+  $('terms').textContent = review ? (cans ? 'Cans are unavailable for this test.' : 'Private test · $4.90 U.S. shipping per order · ' + SHIP + '. Test card only.') : later ? `Watermelon Surge cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. U.S. shipping ${PRE.shipping} per order. Tax is shown at checkout, before you pay.`;
   const open = [...$('info').querySelectorAll('details')].map(d => d.open);
   $('info').innerHTML = cans
     ? fold('Nutrition', D.rtd.approved && D.rtd.panel ? nutrition(D.rtd.panel) : '<p class="small">The nutrition panel will be published once the final can label is approved.</p>') + fold('How to enjoy', '<p class="small">Open and enjoy when the collection becomes available.</p>')
@@ -206,7 +206,7 @@ function compare() {
 
 /* the proposed pre-order terms, in one place */
 const TERMS = [
-  ['Payment', 'Your card is charged in full when you place a pre-order. Shipping is ' + PRE.shipping + ' per order in the United States and $30 in Canada. For the United Kingdom and European Union, it is shown at checkout. Tax is shown at checkout before you pay.'],
+  ['Payment', 'Your card is charged in full when you place a pre-order. We ship within the United States for ' + PRE.shipping + ' per order. Tax is shown at checkout before you pay.'],
   ['Cancel any time before it ships', `Change your mind for any reason. Email ${PRE.cancelEmail} with your order number before your order ships and we will refund everything you paid, including shipping and tax.`],
   ['If we are late', `Your order ships by ${PRE.shipBy}. If we cannot meet that date, we will email you before that date with a new one, and you can wait or cancel for a full refund. If the new date is more than 30 days later, or we cannot give one, we will cancel and refund your order unless you tell us you want to wait.`],
   ['After delivery', 'Return unopened, sealed boxes within 30 days of delivery for a refund. Original shipping is not refunded. If something arrives damaged or wrong, email us and we will replace or refund it.']
