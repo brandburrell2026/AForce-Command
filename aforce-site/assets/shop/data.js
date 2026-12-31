@@ -12,9 +12,9 @@ window.AFORCE = {
   },
   waitlistUrl: '#shop-waitlist',
   waitlistTakesChoices: false,
-  /* THE FIRST 200. on: false hides the section. bottleVariant stays blank until the bottle is a free, stock-tracked item in Shopify;
-     once filled, a three-box order carries one bottle to checkout. See operations/presale.md before filling it. */
-  first200: { on: true, boxes: 3, bottleVariant: '' },
+  /* THE FIRST 200. Shown only while Shopify confirms gift bottles are in stock, so it ends by itself at 200. on: false ends it at once.
+     bottleVariant is the gift bottle's Shopify variant, code the Shopify discount that makes it free. See operations/presale.md. */
+  first200: { on: true, boxes: 3, bottleVariant: '', code: 'FIRST200' },
   /* the same bottle, bought on its own. It appears only once variant holds the paid bottle's Shopify variant number; price must match Shopify */
   bottle: { variant: '', price: 4500, max: 3, name: 'AFORCE Ritual Glass Bottle', detail: '16 oz clear glass, steel cap' },
   sticks: { perBox: 20, price: 7000, prep: 'Mix one stick with 12 fl oz (355 mL) of water, then stir or shake.' },

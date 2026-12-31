@@ -90,11 +90,29 @@ test("The First 200 promises only what the page can do", () => {
   assert.match(sec, /Non-<span class="mir">N<\/span>egotiable/);
   assert.match(sec, /While supplies last\. Shipping applies\./);
   assert.doesNotMatch(sec, /remaining|only \d+ left|\$4\.90/i);
-  assert.match(app, /F200\.on && F200\.bottleVariant && count\(sticksIn\(\)\) === F200\.boxes/);
+  assert.match(app, /free = gift && count\(sticksIn\(\)\) === F200\.boxes/);
+  assert.match(sec, /^<section id="first200" hidden/);
 });
 test("the paid bottle is $45 and hidden until Shopify has it", () => {
   assert.equal(D.bottle.price, 4500);
   assert.match(app, /botOn = live && !review && !!BOT\.variant/);
   assert.match(shop, /id="f2O" hidden/);
   if (D.bottle.variant) assert.notEqual(D.bottle.variant, D.first200.bottleVariant);
+});
+test("the First 200 ends when Shopify says so, and when it cannot be asked", async () => {
+  const handler = require("../api/first-200.js"), real = global.fetch;
+  const ask = async (reply, url = "/api/first-200?variant=1234567", method = "GET") => {
+    global.fetch = reply; const res = { setHeader() {}, end(b) { this.body = JSON.parse(b); } };
+    await handler({ method, url }, res); return res;
+  };
+  const stock = (available) => async () => ({ ok: true, json: async () => ({ variants: [{ id: 1234567, available }, { id: 7654321, available: true }] }) });
+  try {
+    assert.equal((await ask(stock(true))).body.open, true);
+    assert.equal((await ask(stock(false))).body.open, false);
+    assert.equal((await ask(stock(true), "/api/first-200?variant=9999999")).body.open, false);
+    assert.equal((await ask(async () => ({ ok: false, status: 404 }))).body.open, false);
+    assert.equal((await ask(async () => { throw new Error("down"); })).body.open, false);
+    assert.equal((await ask(stock(true), "/api/first-200?variant=../x")).statusCode, 400);
+    assert.equal((await ask(stock(true), undefined, "POST")).statusCode, 405);
+  } finally { global.fetch = real; }
 });

@@ -30,6 +30,8 @@ const CTA = 'Notify me when ordering opens';
 /* the U.S. rate is shown only where the device's own clock is set to a U.S. time zone; everyone else is sent to checkout for theirs */
 const zone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
 const inUS = /^(US\/.+|Navajo|Pacific\/Honolulu|America\/(New_York|Detroit|Chicago|Menominee|Denver|Boise|Shiprock|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Indianapolis|Fort_Wayne|Knox_IN|Louisville|Puerto_Rico|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+))$/.test(zone);
+/* the gift is offered only while Shopify says a gift bottle is left */
+let gift = false;
 const F200 = D.first200, BOT = D.bottle, botOn = live && !review && !!BOT.variant;
 let bag = {}, wantsOS = false, share = false;
 /* ONE BAG. Stick keys are flavors ('red'); can keys are flavor-pack ('red-6').
@@ -45,10 +47,11 @@ function checkoutURL() {
   }
   const items = picks().map(k => `${k === 'bottle' ? BOT.variant : PRE.variants[k]}:${bag[k]}`);
   if (!items.length || count(sticksIn()) > PRE.max) return null;
-  if (F200.on && F200.bottleVariant && count(sticksIn()) === F200.boxes) items.push(`${F200.bottleVariant}:1`);
+  const free = gift && count(sticksIn()) === F200.boxes;
+  if (free) items.push(`${F200.bottleVariant}:1`);
   const at = { 'Order type': 'Pre-order', 'Ships by': PRE.shipBy };
   if (wantsOS) at['AFORCE OS updates'] = 'Yes';
-  return `${PRE.store}/cart/${items.join(',')}?` + Object.entries(at).map(([k, v]) => `attributes[${encodeURIComponent(k)}]=${encodeURIComponent(v)}`).join('&');
+  return `${PRE.store}/cart/${items.join(',')}?` + Object.entries(at).map(([k, v]) => `attributes[${encodeURIComponent(k)}]=${encodeURIComponent(v)}`).join('&') + (free ? `&discount=${encodeURIComponent(F200.code)}` : '');
 }
 if (!review) try { bag = JSON.parse(localStorage.getItem('aforce-bag') || '{}') || {}; } catch (e) {}
 const full = f => `${F[f].name} & ${F[f].algae}`;
@@ -229,7 +232,8 @@ function drawBag() {
   if (!review) try { localStorage.setItem('aforce-bag', JSON.stringify(bag)); } catch (e) {}
   $('lines').innerHTML = (n ? `<section aria-label="Hydration sticks, your ${notify ? 'selection' : 'order'}">${c ? '<p class="grp">Hydration sticks</p>' : ''}${S.map(line).join('')}</section>` : '')
     + (c ? `<section aria-label="Cans, your ${notify ? 'selection' : 'order'}">${n ? '<p class="grp">Ready to drink</p>' : ''}${C.map(line).join('')}</section>` : '')
-    + (b ? `<section aria-label="Bottle, your order">${line('bottle')}${F200.on && n === F200.boxes ? '<p class="small f2w">Three boxes also qualify for the First 200 offer. Keep this bottle only if you want to buy one as well.</p>' : ''}</section>` : '')
+    + (b ? `<section aria-label="Bottle, your order">${line('bottle')}</section>` : '')
+    + (gift && n === F200.boxes ? `<p class="small f2w"><b>Your three boxes qualify for The First 200.</b> One complimentary Ritual Glass Bottle is added at checkout.${b ? ' The bottle above is an extra one.' : ''}</p>` : '')
     || '<p class="lead" style="border-top:1px solid var(--c14);padding-top:20px">Nothing here yet. Choose a flavor to begin.</p>';
   /* before ordering opens: a selection and a total, never an order */
   $('sum').innerHTML = review && all ? `<div class="tot"><span>Subtotal</span><span>${usd(subtotal())}</span></div><div class="small"><span>U.S. shipping</span><span>$4.90</span></div><div class="tot"><span>Before tax</span><span>${usd(subtotal()+490)}</span></div><p class="small">${SHIP}. Private test only. Check out as guest with a test card.</p>
@@ -257,7 +261,13 @@ function addAll() {
   FL.forEach(k => { bag[k] = (bag[k] || 0) + 1; }); redraw(); say('', `${D.set.name} added, one box of each flavor. ${notify ? 'Proposed total' : 'Subtotal'} ${usd(subtotal())}.`);
 }
 /* THE FIRST 200: keep what is already chosen, then fill to three with the flavors chosen least. An empty bag becomes one of each */
-$('first200').hidden = !F200.on; $('f2R').hidden = inUS;
+$('f2R').hidden = inUS;
+/* three states: the offer, the bottle on its own once the offer has ended, or nothing */
+const setGift = on => { gift = !!on && live && !review; const el = $('first200'); el.hidden = !gift && !botOn;
+  el.querySelectorAll('[data-gift]').forEach(x => { x.hidden = !gift; }); el.querySelectorAll('[data-only]').forEach(x => { x.hidden = gift; }); drawBag(); };
+const askGift = async () => { if (!F200.on || !F200.bottleVariant || !live || review) return false;
+  try { const r = await fetch(`/api/first-200?variant=${F200.bottleVariant}`, { signal: AbortSignal.timeout(5000) }); return r.ok && (await r.json()).open === true; } catch (e) { return false; } };
+D.setGift = setGift; setGift(false); askGift().then(setGift);
 $('f2O').hidden = !botOn; $('f2G').textContent = usd(BOT.price);
 $('f2A').onclick = () => { say(''); if (!botN()) change('bottle', 1); if (!$('bag').open) $('bag').showModal(); };
 $('f2C').onclick = e => {
@@ -270,7 +280,12 @@ $('f2C').onclick = e => {
 };
 /* Pre-order: with nothing chosen yet, it takes the product on view, then opens the bag */
 function order() { if (!sticksIn().length && !cansIn().length) { if (isSet()) addAll(); else if (s.fmt === 'cans' && !canOn(s.flavor)) { $('wait').click(); return; } else if (s.fmt === 'cans') change(`${s.flavor}-${s.pack}`, 1); else change(s.flavor, 1); } if (!$('bag').open) $('bag').showModal(); }
-$('bag').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (e.target === $('bag')) $('bag').close(); if (e.target.id === 'os') wantsOS = e.target.checked; if (e.target.id === 'share') { share = e.target.checked; $('list').href = listURL(); } if (e.target.id === 'go' && live) { const u = checkoutURL(); if (u) location.assign(u); } if (b) { const { k, d } = b.dataset; change(k, +d); (($('lines').querySelector(`[data-k="${k}"][data-d="${d}"]`)) || $('bag').querySelector('.x')).focus(); } });
+/* asked again at the last moment: if the bottles ran out while someone was choosing, they are told before they pay */
+async function pay(b) {
+  if (gift && count(sticksIn()) === F200.boxes) { b.disabled = true; const still = await askGift(); b.disabled = false; if (!still) { setGift(false); say('The First 200 offer is no longer available. Your boxes are still here, without the complimentary bottle.'); $('note').scrollIntoView({ block: 'center' }); return; } }
+  const u = checkoutURL(); if (u) location.assign(u);
+}
+$('bag').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (e.target === $('bag')) $('bag').close(); if (e.target.id === 'os') wantsOS = e.target.checked; if (e.target.id === 'share') { share = e.target.checked; $('list').href = listURL(); } if (e.target.id === 'go' && live) pay(e.target); if (b) { const { k, d } = b.dataset; change(k, +d); (($('lines').querySelector(`[data-k="${k}"][data-d="${d}"]`)) || $('bag').querySelector('.x')).focus(); } });
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) e.target.closest('dialog').close(); });
 $('bagOpen').onclick = () => { say(''); $('bag').showModal(); };
 $('panel').onsubmit = e => { e.preventDefault(); order(); };

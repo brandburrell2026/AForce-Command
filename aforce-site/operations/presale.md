@@ -38,10 +38,23 @@ If the ship date changes, search this folder for `February 28, 2027`.
 
 ## The First 200
 
-Section `#first200` on `/shop`. Settings: `first200` in `assets/shop/data.js`. Set `on` to `false` when the offer ends.
+Section `#first200` on `/shop`. Settings: `first200` and `bottle` in `assets/shop/data.js`. Nothing shows until the Shopify numbers are filled in.
 
-- The page shows no counter. It does not count orders, reserve a bottle or enforce one per customer. Until the bottle is stock-tracked, work out the first 200 from paid three-box orders in Shopify.
-- To connect stock: create the bottle in Shopify as its own item, $0, 200 in stock, not sold when out of stock, one per order, shipping weight set, hidden from search. Put its variant number in `bottleVariant`. A three-box order then carries one bottle to checkout.
-- Before filling it, place a test order and a test with the bottle at zero stock. A sold-out bottle must not stop someone buying the sticks.
-- The photograph is a design preview. Replace it, and remove the label, once the finished bottle is photographed.
-- The bottle can also be bought on its own for $45 (founder decision, December 31, 2026): `bottle` in `data.js`. The option stays hidden until `variant` is filled. Use a separate Shopify item from the free one, so the two are never confused, and put both on the First Release shipping profile.
+It ends by itself at 200, in two places:
+
+1. **Checkout (the hard stop).** Discount code `FIRST200`: buy three stick boxes, get one gift bottle free. Total uses 200, one per customer.
+2. **The page.** `/api/first-200` reads whether the gift bottle is in stock. At zero, or if Shopify cannot be read, the offer disappears and only the $45 bottle is left. It is checked again when someone presses Pre-order now.
+
+To end it by hand, set `first200.on` to `false`.
+
+Shopify setup:
+
+- One product with the web address `aforce-ritual-glass-bottle`, priced $45, with two variants: `For purchase` and `First 200 gift`. Never make the gift variant $0. Only the discount makes it free, so nobody can order one without three boxes.
+- Track stock on both. `First 200 gift` starts at 200. Do not sell either when out of stock.
+- Do not restock the gift variant when an order is cancelled unless that bottle should be offered again.
+- Put the product on the First Release shipping profile with its real weight.
+- `First 200 gift` goes in `first200.bottleVariant`; `For purchase` goes in `bottle.variant`.
+
+Before opening, place these tests: three boxes with the gift; one box with a paid bottle; three boxes at zero gift stock; a second order from the same customer, who must not be charged for a gift bottle.
+
+The photograph is a design preview. Replace it, and remove the label, once the finished bottle is photographed.
