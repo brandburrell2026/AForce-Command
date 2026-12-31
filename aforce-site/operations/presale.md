@@ -38,7 +38,7 @@ If the ship date changes, search this folder for `February 28, 2027`.
 
 ## The First 200
 
-Section `#first200` on `/shop`. Settings: `first200` and `bottle` in `assets/shop/data.js`. Nothing shows until the Shopify numbers are filled in.
+Section `#first200` on `/shop`. Settings: `first200` and `bottle` in `assets/shop/data.js`. The Shopify numbers are filled in, so merging shows the $45 bottle at once: set the bottle to Active in Shopify first, or it cannot be bought.
 
 It ends by itself at 200, in two places:
 
