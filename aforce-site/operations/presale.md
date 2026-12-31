@@ -2,7 +2,7 @@
 
 `/shop` uses the storefront design approved by Julius Burrell on December 27, 2026 (design frozen). Files: `shop/index.html` and `assets/shop/`.
 
-Status: **`open`** for hydration sticks. Approvals confirmed by the founder on December 30, 2026: terms cleared by counsel, ship date, prices, nutrition, stick weights and directions. Cans are not on sale. United States only.
+Status: **`open`** for hydration sticks. Approvals confirmed by the founder on December 30, 2026: terms cleared by counsel, ship date, prices, nutrition, stick weights and directions. Cans are not on sale. Ships to the United States, Canada, the United Kingdom and the European Union. If a destination or rate changes in Shopify, update `index.html` and `legal/shipping-returns/index.html`.
 
 - Product facts, prices and settings: `assets/shop/data.js`. That file is public, so keep internal notes out of it.
 - The brand comparison shows ingredients only. Set `compareAmounts` to `true` after the final AFORCE label is verified and counsel has reviewed the claims. It uses each brand's own label. Recheck every value before opening and every quarter, then update `rivalsRead`. Sweeteners are left out until the full AFORCE ingredient list is published.
