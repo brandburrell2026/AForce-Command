@@ -44,3 +44,4 @@ Section `#first200` on `/shop`. Settings: `first200` in `assets/shop/data.js`. S
 - To connect stock: create the bottle in Shopify as its own item, $0, 200 in stock, not sold when out of stock, one per order, shipping weight set, hidden from search. Put its variant number in `bottleVariant`. A three-box order then carries one bottle to checkout.
 - Before filling it, place a test order and a test with the bottle at zero stock. A sold-out bottle must not stop someone buying the sticks.
 - The photograph is a design preview. Replace it, and remove the label, once the finished bottle is photographed.
+- The bottle can also be bought on its own for $45 (founder decision, December 31, 2026): `bottle` in `data.js`. The option stays hidden until `variant` is filled. Use a separate Shopify item from the free one, so the two are never confused, and put both on the First Release shipping profile.

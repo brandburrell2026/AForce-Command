@@ -254,3 +254,5 @@ footer{background:#F7F5F0;color:var(--ink);padding:clamp(56px,6.4vw,100px) var(-
 @media(max-width:940px){#first200{grid-template-columns:minmax(0,1fr)}.f2{padding:40px var(--gut) 60px;gap:20px}.f2 .big{font-size:clamp(60px,19vw,150px)}.f2b .btn{flex:1 1 260px}}
 @media(max-width:1200px){#first200 figcaption{left:12px;bottom:12px;font-size:12px;padding:6px 8px}}
 @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){#first200 figure img{animation:settle linear both;animation-timeline:view();animation-range:cover}}}
+.f2o{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;width:100%;border-top:1px solid var(--c14);border-bottom:1px solid var(--c14);padding:16px 0}.f2o[hidden]{display:none}.f2o p{flex:1 1 230px;line-height:1.45}.f2o strong{color:var(--ink)}@media(max-width:480px){.f2o .ga{flex:1 1 100%}}
+.f2w{border-left:2px solid var(--red);padding-left:12px;margin:0 0 18px}.li>img[src*="bottle-ritual"]{object-position:48% 50%}

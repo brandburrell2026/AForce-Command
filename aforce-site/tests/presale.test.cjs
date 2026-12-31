@@ -92,3 +92,9 @@ test("The First 200 promises only what the page can do", () => {
   assert.doesNotMatch(sec, /remaining|only \d+ left|\$4\.90/i);
   assert.match(app, /F200\.on && F200\.bottleVariant && count\(sticksIn\(\)\) === F200\.boxes/);
 });
+test("the paid bottle is $45 and hidden until Shopify has it", () => {
+  assert.equal(D.bottle.price, 4500);
+  assert.match(app, /botOn = live && !review && !!BOT\.variant/);
+  assert.match(shop, /id="f2O" hidden/);
+  if (D.bottle.variant) assert.notEqual(D.bottle.variant, D.first200.bottleVariant);
+});
