@@ -39,6 +39,14 @@ test("checkout points at the working store, sticks only, three boxes per order",
   assert.doesNotMatch(dataSrc, /drinkaforce/);
   assert.match(app, /count\(sticksIn\(\)\) > PRE\.max\) return null/);
 });
+test("one U.S. shipping rate on every page that states it", () => {
+  const rate = D.presale.shipping;
+  assert.match(rate, /^\$\d+\.\d\d$/);
+  for (const p of ["index.html", "science/index.html", "legal/shipping-returns/index.html", "assets/shop/app.js"]) {
+    const said = [...read(p).matchAll(/\$\d+\.\d\d(?=<\/span><\/div><div class="tot"><span>Before tax| U\.S\. shipping| per order)|(?<=U\.S\. shipping is )\$\d+\.\d\d/g)].map((m) => m[0]);
+    assert.ok(said.length > 0, p); assert.deepEqual([...new Set(said)], [rate], p);
+  }
+});
 test("prices are whole cents and the collection costs the same per box", () => {
   assert.ok(Number.isInteger(D.sticks.price) && D.sticks.price > 0);
   assert.equal(D.set.price, D.sticks.price * D.set.boxes);

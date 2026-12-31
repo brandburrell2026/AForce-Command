@@ -5,7 +5,7 @@
 window.AFORCE = {
   preview: false,
   presale: {
-    state: 'open', store: 'https://shop.joinaforce.com', shipBy: 'February 28, 2027', max: 3, /* boxes per order, any mix of flavors */ shipping: '$4.90',
+    state: 'open', store: 'https://shop.joinaforce.com', shipBy: 'February 28, 2027', max: 3, /* boxes per order, any mix of flavors */ shipping: '$9.90',
     variants: { red: '69635927834842', blue: '69635927769306', green: '69635927802074' },
     approved: { terms: true, shipDate: true, nutrition: true, packWeights: true, preparation: true, prices: true },
     termsUrl: '/legal/shipping-returns#preorders', cancelEmail: 'info@alkalineforce.com'

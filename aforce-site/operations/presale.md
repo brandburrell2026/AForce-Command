@@ -58,3 +58,7 @@ Shopify setup:
 Before opening, place these tests: three boxes with the gift; one box with a paid bottle; three boxes at zero gift stock; a second order from the same customer, who must not be charged for a gift bottle.
 
 The photograph is a design preview. Replace it, and remove the label, once the finished bottle is photographed.
+
+## U.S. shipping rate
+
+$9.90 per order from Dec 31 2026 (was $4.90). To change it: publish the new number on the site first (`presale.shipping` in `data.js`, the home FAQ, `/science`, `/legal/shipping-returns`), then the Shopify rate, the Shopify shipping policy and the Shopify home page. Raising Shopify first would charge people more than the page says.
