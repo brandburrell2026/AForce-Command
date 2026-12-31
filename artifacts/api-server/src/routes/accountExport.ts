@@ -107,8 +107,11 @@ export function buildAccountExportRouter(deps: AccountExportDeps): IRouter {
             truncated: document.contents.filter((c) => c.truncated).length,
             leftOut: document.leftOut.length,
             notInDatabase: document.notInDatabase.length,
+            // Fail closed: only an explicit `true` is complete.
+            complete: document.complete === true,
           },
-          "accountExport:export complete",
+          // "sent", not "complete": the file may leave records out.
+          "accountExport:export sent",
         );
         // The member's own data: never cached by anything between here and them.
         res.setHeader("cache-control", "no-store");

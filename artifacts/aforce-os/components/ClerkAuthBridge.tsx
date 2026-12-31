@@ -48,6 +48,15 @@ export function ClerkAuthBridge(): null {
   // and lets the bounded watchdog decide. It must never be read as
   // "signed out" — a slow or failed identity lookup is not evidence that a
   // person is anonymous.
+  // Beta Sprint 004 (G5): a Travel alert release that could not reach the
+  // server when a member left is retried at launch and when the app comes
+  // forward. Loaded lazily so a build without the travel module is unaffected.
+  React.useEffect(() => {
+    void import('@/services/travel/alertBindingRuntime')
+      .then((m) => m.startTravelAlertReleaseRetry())
+      .catch(() => undefined);
+  }, []);
+
   React.useEffect(() => {
     wireUserScopeCleanup();
     // The rule itself lives in `mapClerkToScope`, which is pure and

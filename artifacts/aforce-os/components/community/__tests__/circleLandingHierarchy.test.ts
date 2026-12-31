@@ -57,7 +57,8 @@ describe('Circles tab (prototype layout)', () => {
   });
 
   it('shows no leaderboard, score or availability claim', () => {
-    expect(screen).not.toMatch(/leaderboard|Available/);
+    // The pilot rule's name (`circleMembershipPilotAvailable`) is code, not copy.
+    expect(screen.replace(/circleMembershipPilotAvailable/g, '')).not.toMatch(/leaderboard|Available/);
   });
 
   it('does not draw the gallery that is not built', () => {

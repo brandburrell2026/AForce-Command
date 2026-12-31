@@ -7,11 +7,16 @@ import { createCircleSharingClient } from '../circleSharingService';
 import type { ScopeState } from '../userScope';
 const fetchMock = vi.fn();
 beforeEach(() => {
+  // Circle requests leave only an internal or local build (Sprint 006).
+  vi.stubEnv('EXPO_PUBLIC_INTERNAL_TESTFLIGHT', 'true');
   vi.clearAllMocks(); mocks.scope = { status: 'AUTHENTICATED', userId: 'A' };
   mocks.headers.mockResolvedValue({ Authorization: `Bearer h.${btoa(JSON.stringify({ sub: 'A' }))}.s` });
   vi.stubGlobal('fetch', fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 const client = () => createCircleSharingClient(mocks.scope as ScopeState);
 describe('Circle sharing transport', () => {
   it('sends only selected fields with explicit acknowledgement and expected version', async () => {

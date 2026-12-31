@@ -23,10 +23,22 @@ import * as Linking from 'expo-linking';
 
 import { GradientBackground } from '@/components/GradientBackground';
 import { Colors } from '@/theme/colors';
+import { af } from '@/theme';
 import { useAppStore } from '@/store/useAppStore';
 import { PLAN_BY_ID, getEffectiveFeatures } from '@/data/subscriptionPlans';
 import { createPortalSession, type ApiError } from '@/lib/api';
 import { refreshEntitlement } from '@/hooks/useEntitlement';
+import { membershipDisplay, type MembershipBadge } from '@/services/membershipDisplay';
+
+const LEGACY_BADGE_LABEL: Record<MembershipBadge, string> = {
+  free: 'FREE',
+  active: 'ACTIVE',
+  trial: 'TRIAL',
+  past_due: 'PAST DUE',
+  paused: 'PAUSED',
+  canceled: 'CANCELED',
+  inactive: 'INACTIVE',
+};
 
 /**
  * `lib/api.request` throws a plain `{ status, message }` ApiError object,
@@ -94,12 +106,15 @@ export default function ManageSubscriptionScreen() {
     }
   };
 
+  const membership = membershipDisplay(sub);
   const statusColor =
-    sub.status === 'active' ? Colors.states.PEAK.primary :
-    sub.status === 'trialing' ? Colors.states.BALANCED.primary :
-    sub.status === 'paused' ? Colors.states.RECOVERING.primary :
-    sub.status === 'past_due' ? Colors.states.RECOVERING.primary :
-    Colors.states.DEPLETED.primary;
+    membership.tone === 'positive' ? Colors.states.PEAK.primary :
+    membership.tone === 'info' ? Colors.states.BALANCED.primary :
+    membership.tone === 'warning' ? Colors.states.RECOVERING.primary :
+    membership.tone === 'critical' ? Colors.states.DEPLETED.primary :
+    af.textTertiary; // a hex token, because alpha is appended below
+  // This legacy screen is English-only; the labels mirror profile.v2.status_*.
+  const statusLabel = LEGACY_BADGE_LABEL[membership.badge];
 
   return (
     <View style={styles.root}>
@@ -126,7 +141,7 @@ export default function ManageSubscriptionScreen() {
             <View style={styles.planMeta}>
               <View style={[styles.statusPill, { borderColor: `${statusColor}55`, backgroundColor: `${statusColor}14` }]}>
                 <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-                <Text style={[styles.statusText, { color: statusColor }]}>{sub.status.toUpperCase()}</Text>
+                <Text style={[styles.statusText, { color: statusColor }]}>{statusLabel}</Text>
               </View>
               <Text style={styles.priceText}>{plan.priceLabel}</Text>
             </View>
@@ -140,9 +155,9 @@ export default function ManageSubscriptionScreen() {
           {/* Billing */}
           <SectionHeader label="BILLING" />
           <View style={styles.card}>
-            <Row icon="calendar"    label="Next renewal"    value={formatDate(sub.billing.nextRenewalAt)} />
+            <Row icon="calendar"    label="Next renewal"    value={formatDate(membership.periodEndIso ?? undefined)} />
             <Divider />
-            <Row icon="dollar-sign" label="Last charge"     value={sub.billing.lastChargeAmount != null ? `$${sub.billing.lastChargeAmount.toLocaleString('en-US')}` : '—'} />
+            <Row icon="dollar-sign" label="Last charge"     value={!membership.isFreePlan && sub.billing.lastChargeAmount != null ? `$${sub.billing.lastChargeAmount.toLocaleString('en-US')}` : '—'} />
             {plan.setupFee != null && (
               <>
                 <Divider />

@@ -43,6 +43,13 @@ vi.mock("@/services/travel/intelligenceNotifications", () => ({
   travelDeviceId: async () => "phone",
   travelOwnerHash: async (owner: string) => `hash-${owner}`,
 }));
+// A stand-in for the digest: an alert is "for" a member when its binding
+// names them. The real digest rule is tested in
+// services/travel/__tests__/alertBinding.test.ts.
+vi.mock("@/services/travel/alertBindingRuntime", () => ({
+  isTravelAlertForMember: async (d: any, owner: string | null) =>
+    d?.v === 4 && d.binding === `binding-${owner}`,
+}));
 vi.mock("@/services/travel/intelligenceReminders", () => ({
   reconcileIntelligenceReminders: m.reconcile,
 }));
@@ -76,26 +83,19 @@ afterEach(async () => {
   host.remove();
   vi.unstubAllGlobals();
 });
-const response = (hash: string) => ({
-  notification: {
-    request: {
-      content: {
-        data: {
-          kind: "travel.status.v2",
-          ownerHash: hash,
-          tripId: "trip",
-          legId: "leg",
-        },
-      },
-    },
-  },
+const tap = (data: Record<string, unknown>) => ({
+  notification: { request: { content: { data } } },
 });
+// Beta Sprint 004/005 (G5): a flight-change alert carries no member digest,
+// no trip or leg, and no id of its own.
+const response = (member: string) =>
+  tap({ kind: "travel.status.v2", v: 4, binding: `binding-${member}` });
 it("opens only a current owner’s active trip and retires the previous listener/device on account switch", async () => {
   await act(async () => root.render(<TravelIntelligenceLifecycle enabled />));
   await vi.waitFor(() => expect(m.listener).toBeTypeOf("function"));
-  await m.listener!(response("hash-B"));
+  await m.listener!(response("B"));
   expect(m.push).not.toHaveBeenCalled();
-  await m.listener!(response("hash-A"));
+  await m.listener!(response("A"));
   await vi.waitFor(() =>
     expect(m.push).toHaveBeenCalledWith("/travel-intelligence"),
   );
@@ -105,8 +105,51 @@ it("opens only a current owner’s active trip and retires the previous listener
   expect(m.remove).toHaveBeenCalled();
   await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
   m.push.mockClear();
-  await old(response("hash-A"));
+  await old(response("A"));
   expect(m.push).not.toHaveBeenCalled();
+});
+it("does not open an alert in an older format, or one when the member has no trip left", async () => {
+  await act(async () => root.render(<TravelIntelligenceLifecycle enabled />));
+  await vi.waitFor(() => expect(m.listener).toBeTypeOf("function"));
+  // What the server sent before this change: a digest of the member id.
+  await m.listener!(
+    tap({
+      kind: "travel.status.v2",
+      ownerHash: "hash-A",
+      tripId: "trip",
+      legId: "leg",
+    }),
+  );
+  // The unreleased version 3, which also carried a flight digest and an id.
+  await m.listener!(
+    tap({
+      kind: "travel.status.v2",
+      v: 3,
+      binding: "binding-A",
+      ref: "ref-trip-leg",
+      eventId: "event",
+    }),
+  );
+  m.refetch.mockResolvedValue({ data: { trips: [] } });
+  await m.listener!(response("A"));
+  expect(m.push).not.toHaveBeenCalled();
+});
+it("still opens a preparation reminder scheduled on this phone for the member signed in", async () => {
+  await act(async () => root.render(<TravelIntelligenceLifecycle enabled />));
+  await vi.waitFor(() => expect(m.listener).toBeTypeOf("function"));
+  const reminder = (hash: string) =>
+    tap({
+      kind: "travel.preparation.v2",
+      ownerHash: hash,
+      tripId: "trip",
+      legId: "leg",
+    });
+  await m.listener!(reminder("hash-B"));
+  expect(m.push).not.toHaveBeenCalled();
+  await m.listener!(reminder("hash-A"));
+  await vi.waitFor(() =>
+    expect(m.push).toHaveBeenCalledWith("/travel-intelligence"),
+  );
 });
 it("does not route a finished or removed journey from a stale notification", async () => {
   m.refetch.mockResolvedValue({
@@ -116,6 +159,8 @@ it("does not route a finished or removed journey from a stale notification", asy
   });
   await act(async () => root.render(<TravelIntelligenceLifecycle enabled />));
   await vi.waitFor(() => expect(m.listener).toBeTypeOf("function"));
-  await m.listener!(response("hash-A"));
+  // Addressed to the member signed in, so only the finished trip stops it.
+  await m.listener!(response("A"));
+  await vi.waitFor(() => expect(m.refetch).toHaveBeenCalled());
   expect(m.push).not.toHaveBeenCalled();
 });

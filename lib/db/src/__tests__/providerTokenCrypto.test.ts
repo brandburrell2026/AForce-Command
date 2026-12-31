@@ -190,6 +190,18 @@ describe.each(PROVIDERS)("$name token store", ({ table, make, backfill }) => {
     expect(await store.read()).toEqual(TOKENS);
   });
 
+  // Sprint 003: before this, the keyless write left the older ciphertext in
+  // place and the keyed read below returned the OLD tokens.
+  it("a keyless write over an encrypted row leaves no stale ciphertext behind", async () => {
+    await make(db, "u1", { encryptionKey: KEY }).write(TOKENS);
+    const newer: ProviderTokenBundle = { ...TOKENS, accessToken: "ACCESS-newer", refreshToken: "REFRESH-newer" };
+    await make(db, "u1").write(newer);
+    const row = await raw(table, "u1");
+    expect(row?.access_token_enc).toBeNull();
+    expect(row?.refresh_token_enc).toBeNull();
+    expect(await make(db, "u1", { encryptionKey: KEY }).read()).toEqual(newer);
+  });
+
   it("members stay isolated", async () => {
     await make(db, "u1", { encryptionKey: KEY }).write(TOKENS);
     expect(await make(db, "u2", { encryptionKey: KEY }).read()).toBeNull();
@@ -290,14 +302,17 @@ describe("isDatabaseQueryError", () => {
   });
 });
 
-describe("the production guard", () => {
-  it("only refuses a missing key in production", () => {
-    expect(() => assertProviderTokenWriteAllowed("aforce_whoop_tokens", null, "production")).toThrow(
-      ProviderTokenEncryptionRequiredError,
-    );
-    expect(() => assertProviderTokenWriteAllowed("aforce_whoop_tokens", KEY, "production")).not.toThrow();
-    expect(() => assertProviderTokenWriteAllowed("aforce_whoop_tokens", null, "development")).not.toThrow();
-    expect(() => assertProviderTokenWriteAllowed("aforce_whoop_tokens", null, undefined)).not.toThrow();
+describe("the keyless-write guard", () => {
+  // Sprint 004: was "only refuses in production". Now closed unless the run
+  // is explicitly local. Full matrix: sprint004ProviderPlaintextFailClosed.test.ts.
+  it("refuses a missing key everywhere except an explicit local run", () => {
+    const guard = (key: string | null, env: Record<string, string | undefined>) => () =>
+      assertProviderTokenWriteAllowed("aforce_whoop_tokens", key, env);
+    expect(guard(null, { NODE_ENV: "production" })).toThrow(ProviderTokenEncryptionRequiredError);
+    expect(guard(KEY, { NODE_ENV: "production" })).not.toThrow();
+    expect(guard(null, { NODE_ENV: "development" })).toThrow(ProviderTokenEncryptionRequiredError);
+    expect(guard(null, {})).toThrow(ProviderTokenEncryptionRequiredError);
+    expect(guard(null, { NODE_ENV: "test" })).not.toThrow();
   });
 
   it("treats an empty or whitespace key as no key", () => {

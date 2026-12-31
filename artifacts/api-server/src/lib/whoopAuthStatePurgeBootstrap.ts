@@ -23,6 +23,7 @@
  * shutdown.
  */
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { describeProviderTokenError } from "@workspace/db";
 import type { Logger } from "pino";
 import {
   purgeExpiredWhoopAuthStates,
@@ -96,7 +97,8 @@ export function maybeStartWhoopAuthStatePurge(
       // Never let a purge failure crash the process. Next tick
       // retries. The table can absorb backlog — abandoned authorize
       // rows are tiny and indexed by created_at.
-      log.error({ err }, "whoopAuthStatePurge: tick failed");
+      // Name and SQLSTATE only, as for every provider-token path (SS-03).
+      log.error(describeProviderTokenError(err), "whoopAuthStatePurge: tick failed");
     }
   };
 

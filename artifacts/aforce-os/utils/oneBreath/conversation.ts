@@ -87,7 +87,13 @@ const WRITE_STEP: Partial<Record<OneBreathEffect['kind'], { label: string; savin
   lock_in: { label: 'Locked in', saving: 'Locking in', failed: 'Not locked in' },
   undo_moment: { label: 'Seal undone', saving: 'Undoing', failed: 'Still sealed' },
   undo_drink: { label: 'Removed', saving: 'Removing', failed: 'Still logged' },
+  // Social. No owner is connected for these yet, so today they can only ever read "Not sent" or "Not shared".
+  send_message: { label: 'Sent', saving: 'Sending', failed: 'Not sent' },
+  share_plan: { label: 'Shared', saving: 'Sharing', failed: 'Not shared' },
 };
+
+/** Writes whose owner may never answer: then the step says "Not confirmed", not that nothing happened. */
+const CAN_BE_UNSURE: readonly OneBreathEffect['kind'][] = ['log_drink', 'send_message'];
 
 /** A write whose owner never answered. Not "Logged", and not "Not logged" either. */
 const UNSURE_LABEL = 'Not confirmed';
@@ -100,6 +106,11 @@ function stepText(effect: OneBreathEffect, state: 'done' | 'failed' | 'saving', 
   if (effect.kind === 'undo_moment') return state === 'done' ? 'Your plan is waiting.' : state === 'failed' ? 'That didn’t go through. Your plan is still sealed.' : '';
   if (effect.kind === 'undo_drink') return state === 'done' ? 'Removed from today.' : state === 'failed' ? 'That didn\u2019t go through. It is still in your log.' : '';
   if (effect.kind === 'lock_in') return state === 'failed' ? 'That didn’t go through. Nothing changed.' : '';
+  if (effect.kind === 'send_message') {
+    if (state === 'failed') return unsure ? `That didn’t go through. ${what} It may not have been sent.` : `That didn’t go through. ${what} Nothing was sent.`;
+    return state === 'done' ? `Sent once. ${what}` : what;
+  }
+  if (effect.kind === 'share_plan') return state === 'failed' ? `That didn’t go through. ${what} Nothing was shared.` : state === 'done' ? `Shared once. ${what}` : what;
   return state === 'failed' ? `That didn’t go through. ${what} Nothing was saved.` : state === 'done' ? `Saved once. ${what}` : what;
 }
 
@@ -122,6 +133,8 @@ function creditNote(replyText: string, effect: Extract<OneBreathEffect, { kind: 
 function effectText(effect: OneBreathEffect): string {
   if (effect.kind === 'save_moment') return `${effect.plan.title} · ${effect.plan.day} ${effect.plan.time}.`;
   if (effect.kind === 'log_drink') return `${effect.oz} oz ${effect.name ?? 'drink'}.`;
+  if (effect.kind === 'send_message') return `To ${effect.to}: ${effect.text}${/[.!?]$/.test(effect.text) ? '' : '.'}`;
+  if (effect.kind === 'share_plan') return `The plan only, with ${effect.to}.`;
   return '';
 }
 
@@ -156,7 +169,7 @@ export function conversationView(entries: readonly ConversationEntry[], results:
       const words = WRITE_STEP[effect.kind]!;
       const k = effectKey(i, effect.id);
       const state = results.done.has(k) ? 'done' : results.failed.has(k) ? 'failed' : 'saving';
-      const unsure = state === 'failed' && effect.kind === 'log_drink' && !!results.unsure?.has(k);
+      const unsure = state === 'failed' && CAN_BE_UNSURE.includes(effect.kind) && !!results.unsure?.has(k);
       step += 1;
       const by = input.kind === 'say' ? `By you · ${input.via}` : 'By you';
       items.push({
@@ -178,7 +191,7 @@ export function conversationView(entries: readonly ConversationEntry[], results:
     if (last && reply.undo) {
       const pending = effects.every((e) => !results.failed.has(effectKey(i, e.id)));
       // With the live session, Undo shows only while the session would still honour it.
-      const open = live ? !!(live.state.pendingDrink || live.state.sealUndo || live.state.loggedUndo) : true;
+      const open = live ? !!(live.state.pendingDrink || live.state.sealUndo || live.state.loggedUndo || live.state.outbox.some((m) => m.state === 'pending')) : true;
       if (pending && open) items.push({ kind: 'undo', key: `${key}-undo`, reverses: reply.undo.reverses, lasts: secondsLabel(reply.undo.ms) });
     }
   });

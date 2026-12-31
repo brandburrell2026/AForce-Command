@@ -42,13 +42,31 @@ describe('One Breath session · built so far', () => {
   });
 
   it('a request that is understood but not built changes nothing and claims nothing', () => {
-    const r = run([say('When should I leave the house?'), say("Let Annette know I'm heading home"), say("Share tonight's plan with Brandon")], { social: true });
+    const r = run([say('When should I leave the house?'), say('Made it back'), tap('invite', 'Tasha'), tap('remove', 'Tasha')], { social: true });
     for (const t of r.turns) {
       expect(t.reply.outcome).toBe('not_built');
       expect(t.reply.text).toBe('');
       expect(t.effects).toEqual([]);
     }
-    expect(r.turns.map((t) => t.reply.request)).toEqual(['prepare', 'send_message', 'share_plan']);
+    expect(r.turns.map((t) => t.reply.request)).toEqual(['prepare', 'made_it_back', 'none', 'none']);
+  });
+
+  // Sprint 004: a message and a share are now read back (CB9, S1–S4, S8). The
+  // words alone still change nothing and claim nothing, as before.
+  it('a message or a share that is only asked for is read back: nothing is held, sent, shared or claimed', () => {
+    const r = run([say("Let Annette know I'm heading home"), say("Share tonight's plan with Brandon")], { social: true });
+    for (const t of r.turns) {
+      expect(t.reply.outcome).toBe('read_back');
+      expect(t.reply.claims).toBeUndefined();
+      expect(t.effects).toEqual([]);
+      expect(t.state.outbox).toEqual([]);
+      expect(t.state.shared ?? []).toEqual([]);
+    }
+    expect(r.turns.map((t) => t.reply.request)).toEqual(['send_message', 'share_plan']);
+    // Outside Social the same words are still not understood as a send at all.
+    const personal = run([say("Let Annette know I'm heading home"), say('send it'), wait(5000)], { social: false });
+    expect(personal.effects).toEqual([]);
+    expect(personal.last.state.outbox).toEqual([]);
   });
 
   it('an unknown barcode can never be logged by tapping Log', () => {

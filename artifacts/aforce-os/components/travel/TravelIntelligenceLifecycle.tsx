@@ -8,6 +8,7 @@ import {
   travelDeviceId,
   travelOwnerHash,
 } from "@/services/travel/intelligenceNotifications";
+import { isTravelAlertForMember } from "@/services/travel/alertBindingRuntime";
 import { reconcileIntelligenceReminders } from "@/services/travel/intelligenceReminders";
 import { API_BASE } from "@/lib/apiBase";
 export function TravelIntelligenceLifecycle({ enabled }: { enabled: boolean }) {
@@ -64,24 +65,24 @@ export function TravelIntelligenceLifecycle({ enabled }: { enabled: boolean }) {
         )
           return;
         await N.clearLastNotificationResponseAsync();
-        if (
-          stopped ||
-          current.current !== owner ||
-          d.ownerHash !== (await travelOwnerHash(owner))
-        )
-          return;
+        // A flight-change alert comes from the server and carries no member
+        // id, trip id or leg id; a preparation reminder was scheduled on this
+        // phone. Each is checked against the member signed in, its own way.
+        // The alert does not say which flight changed (Beta Sprint 005), so
+        // it opens Travel when the member it is for still has a trip.
+        const remote = d.kind === "travel.status.v2";
+        const mine = remote
+          ? await isTravelAlertForMember(d, owner)
+          : d.ownerHash === (await travelOwnerHash(owner));
+        if (stopped || current.current !== owner || !mine) return;
         const doc = await travel.query.refetch();
-        if (
-          stopped ||
-          current.current !== owner ||
-          !doc.data?.trips.some(
-            (t) =>
-              !t.completedAt &&
-              t.id === d.tripId &&
-              t.legs.some((l) => l.id === d.legId),
-          )
-        )
-          return;
+        const active = (doc.data?.trips ?? []).filter((t) => !t.completedAt);
+        const known = remote
+          ? active.some((t) => t.legs.length > 0)
+          : active.some(
+              (t) => t.id === d.tripId && t.legs.some((l) => l.id === d.legId),
+            );
+        if (stopped || current.current !== owner || !known) return;
         router.push("/travel-intelligence" as never);
       };
       const subscription = N.addNotificationResponseReceivedListener(

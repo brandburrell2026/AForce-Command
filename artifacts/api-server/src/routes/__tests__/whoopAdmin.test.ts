@@ -230,9 +230,11 @@ describe("buildWhoopAdminRouter — GET /api/admin/whoop/encryption-status", () 
       expect(res.status).toBe(500);
       const body = (await res.json()) as { error: string; message: string };
       expect(body.error).toBe("encryption_status_failed");
-      // The message field is intentionally surfaced for admin
-      // debugging; we just assert it didn't crash the handler.
-      expect(typeof body.message).toBe("string");
+      // Sprint 003 (SS-03): the error's class name only. A failed
+      // statement's message ends with its bound parameters, so nothing
+      // from the message may reach the response.
+      expect(body.message).toBe("Error");
+      expect(JSON.stringify(body)).not.toContain("db-internal-1234");
     } finally {
       await h.close();
     }

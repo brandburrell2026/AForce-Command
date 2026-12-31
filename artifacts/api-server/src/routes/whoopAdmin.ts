@@ -34,6 +34,7 @@
  */
 
 import { Router, type IRouter } from "express";
+import { describeProviderTokenError } from "@workspace/db";
 import type { Logger } from "pino";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import {
@@ -91,7 +92,9 @@ export function buildWhoopAdminRouter(deps: WhoopAdminDeps): IRouter {
     } catch (err) {
       res.status(500).json({
         error: "encryption_status_failed",
-        message: err instanceof Error ? err.message : "unknown_error",
+        // The error's class name, never its message: a failed statement's
+        // message ends with its bound parameters (stop-ship SS-03).
+        message: describeProviderTokenError(err).errorName,
       });
     }
   });

@@ -56,10 +56,15 @@ import { DEFAULT_USER_ID } from "../lib/aforceState";
 import { requireRealAuth } from "../middlewares/requireRealAuth";
 import { requireAuth } from "../middlewares/requireAuth";
 import { killSwitch } from "../middlewares/killSwitch";
+import { requireCirclePilot } from "../lib/circlePilotAccess";
 
 const router: IRouter = Router();
 
 router.use(requireAuth);
+// Internal pilot only (Sprint 006). Everything below — members, invitations,
+// sharing, Moment shares, safety and the legacy reads — is refused for an
+// account that is not on the explicit pilot list. See lib/circlePilotAccess.
+router.use(requireCirclePilot);
 router.use(circleSharingRouter);
 router.use(circleMomentsRouter);
 // Block, unblock and report (SS-08). Answers 503 until its tables are installed.

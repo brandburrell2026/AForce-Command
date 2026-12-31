@@ -127,7 +127,7 @@ export interface AppContextValue {
    * server stays permissive so the gate lives client-side only.
    */
   activateVoyageShield: () => Promise<void>;
-  /** Persist optional BAC context (sex, ate recently) for sharper estimates. */
+  /** Persist optional session context (sex, ate recently). Nothing reads it for an estimate (stop-ship SS-05). */
   setSocialContext: (
     ctx: { sex?: 'male' | 'female' | 'unspecified'; ateRecently?: boolean },
   ) => Promise<void>;

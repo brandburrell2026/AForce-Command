@@ -34,7 +34,6 @@ import { useHomeWeather } from '@/hooks/useHomeWeather';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import {
   HOME_RING_SOURCE,
-  homeClock,
   homeDateClockLine,
   homeGreeting,
   homeMomentsToday,
@@ -42,6 +41,7 @@ import {
   homeWeather,
   homeBodyRows,
   homeBodySource,
+  homeSourceLine,
   homeScanTiles,
   homeSkyMode,
   HOME_WEEK_CARD,
@@ -147,10 +147,7 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
   const reveal = homeReveal(weather, homeMomentsToday(allMoments, props.now));
   const hasHeroPhoto = worldPhotoForMoment(next) != null;
   const bodyRows = homeBodyRows(props.body ?? {});
-  const source =
-    props.sourceLabel && props.sourceFetchedAtMs
-      ? `${props.sourceLabel} · ${homeClock(new Date(props.sourceFetchedAtMs))}`
-      : props.sourceLabel;
+  const source = homeSourceLine(props.sourceLabel, props.sourceFetchedAtMs, props.now);
 
   return (
     <HomeCinematic
@@ -177,7 +174,7 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
       ring={ring}
       ringAccessibilityLabel={homeRingA11yLabel(HOME_RING_SOURCE, ring)}
       moveTitle={props.moveTitle}
-      intakeNote={homeIntakeNote(props.consumedOz, props.targetOz, props.lastLoggedAt)}
+      intakeNote={homeIntakeNote(props.consumedOz, props.targetOz, props.lastLoggedAt, props.now)}
       logLabel={props.logLabel}
       onLog={props.onLog}
       logBusy={props.logBusy}
@@ -200,7 +197,7 @@ export function HomeCinematicContainer(props: HomeCinematicContainerProps) {
         beforePhoto={cardPhoto(beforeCard?.momentId)}
         backPhoto={cardPhoto(returnCard?.momentId)}
       />
-      <HomeBodyCard rows={bodyRows} source={homeBodySource(props.sourceLabel, props.sourceFetchedAtMs)} />
+      <HomeBodyCard rows={bodyRows} source={homeBodySource(props.sourceLabel, props.sourceFetchedAtMs, props.now)} />
       <View style={{ marginTop: 18 }}>
         <HomeScanRow tiles={homeScanTiles({ skin: props.skinAvailable === true })} onOpen={(tile) => router.push(tile.route)} />
       </View>

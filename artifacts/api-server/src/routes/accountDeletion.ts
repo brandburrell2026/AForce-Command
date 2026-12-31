@@ -360,9 +360,18 @@ export function buildAccountDeletionRouter(deps: AccountDeletionDeps): IRouter {
 
       // 2. Data, all-or-nothing.
       let accountRowDeleted: boolean;
+      let review: DeletionReviewSummary;
       try {
         const result = await runFull(userId);
         accountRowDeleted = result.accountRowDeleted;
+        review = summariseDeletionReview(result);
+        if (!review.complete) {
+          // Counts only: never a table row, an address or a member id.
+          req.log?.error(
+            { ...review },
+            "accountDeletion:delete finished with records left for manual review; not reported as complete",
+          );
+        }
         if (result.skippedTables.length > 0) {
           req.log?.warn(
             { skippedTables: result.skippedTables },
@@ -402,13 +411,18 @@ export function buildAccountDeletionRouter(deps: AccountDeletionDeps): IRouter {
           dataDeleted: true,
           signInAccountDeleted: false,
           shopifySubscriptionActive: shopifyActive,
+          ...review,
         });
         return;
       }
 
       res.status(200).json({
         ok: true,
-        status: "deleted",
+        // "deleted" is said only when nothing was left for a person to
+        // review. Otherwise the account is gone and the answer says, in the
+        // same breath, that some records were not removed or not checked.
+        status: review.complete ? "deleted" : DELETED_PENDING_REVIEW,
+        ...review,
         // False on a repeat call: there was nothing left to remove.
         accountRowDeleted,
         dataDeleted: true,
@@ -422,6 +436,45 @@ export function buildAccountDeletionRouter(deps: AccountDeletionDeps): IRouter {
   );
 
   return router;
+}
+
+/** `status` of a deletion that removed the account but left records for review. */
+export const DELETED_PENDING_REVIEW = "deleted_pending_review";
+
+/** What a deletion answer says about records it did not remove. Counts only. */
+export interface DeletionReviewSummary {
+  /** False when any record was left for review or could not be checked. */
+  readonly complete: boolean;
+  readonly recordsHeldForReview: boolean;
+  /** Rows left in place because only an email address ties them to the account. */
+  readonly heldRowCount: number;
+  /** Tables whose rows could not be attributed to this member alone. */
+  readonly unresolvedTableCount: number;
+  /** Tables that could not be checked because the account row was already gone. */
+  readonly uncheckedTableCount: number;
+}
+
+/**
+ * Fail closed: a result that does not say `complete: true` in so many words
+ * (an older executor, a test double, a partial object) is not complete.
+ */
+export function summariseDeletionReview(
+  result: Partial<
+    Pick<AccountDeletionResult, "complete" | "heldForReview" | "unresolvedTables" | "uncheckedTables">
+  >,
+): DeletionReviewSummary {
+  const heldRowCount = Object.values(result.heldForReview ?? {}).reduce((n, rows) => n + rows, 0);
+  const unresolvedTableCount = result.unresolvedTables?.length ?? 0;
+  const uncheckedTableCount = result.uncheckedTables?.length ?? 0;
+  const complete =
+    result.complete === true && heldRowCount === 0 && unresolvedTableCount === 0 && uncheckedTableCount === 0;
+  return {
+    complete,
+    recordsHeldForReview: !complete,
+    heldRowCount,
+    unresolvedTableCount,
+    uncheckedTableCount,
+  };
 }
 
 /**
@@ -581,9 +634,16 @@ export function buildDefaultAccountDeletionDeps(
           derived: { [AI_USAGE_MEMBER_REF]: memberRefsForDeletion(userId) },
         });
         if (result.unresolvedTables.length > 0) {
+          // Table names and counts only: never an address or a row.
           log?.error(
-            { tables: result.unresolvedTables },
-            "account deletion: tables with caller-supplied keys were not resolved",
+            { tables: result.unresolvedTables, heldForReview: result.heldForReview },
+            "account deletion: rows left in place for manual review (unsupplied key, or tied by email only)",
+          );
+        }
+        if (result.uncheckedTables.length > 0) {
+          log?.error(
+            { tables: result.uncheckedTables },
+            "account deletion: email-keyed tables not checked (no account row to read an email from)",
           );
         }
         return result;

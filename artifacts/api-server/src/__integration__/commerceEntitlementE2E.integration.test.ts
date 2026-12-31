@@ -7,7 +7,8 @@
  *
  *   PURCHASE → ENTITLEMENT            (Shopify rail: HMAC-signed
  *                                      orders/paid → web-entitlement row
- *                                      → resolveEntitlement grants)
+ *                                      → unlinked row grants NOTHING;
+ *                                      a member-bound row grants)
  *   DUPLICATE WEBHOOK → NO DUP GRANT  (same X-Shopify-Webhook-Id →
  *                                      suppressed; ONE ledger row)
  *   REFUND → ENTITLEMENT CHANGE       (orders/refunded → grant revoked)
@@ -206,13 +207,31 @@ afterAll(async () => {
 });
 
 describe('PURCHASE → VERIFIED TX → IDENTITY → GRANT → AUTHORIZATION (Shopify rail)', () => {
-  it('an HMAC-verified Command order grants athlete to the matching verified email', async () => {
+  it('an HMAC-verified Command order alone does NOT grant on an email match (Beta Sprint 004)', async () => {
     const hook = await postWebhook('orders/paid', paidOrderFixture(70001), 'dlv-1');
     expect(hook.status).toBe(200);
     expect(hook.body['ok']).toBe(true);
 
     // first authenticated read creates the user row WITH the verified email
-    // (PR4 bridge) and the web rail grants.
+    // (PR4 bridge). The webhook row is unlinked, so the web rail fails
+    // closed: a matching email is not ownership, and the read binds nothing.
+    const resolved = await resolveEntitlement(USER);
+    expect(resolved.planId).toBe('core');
+    const row = await dbmod.pool.query(
+      `SELECT user_id FROM aforce_web_entitlements WHERE external_ref='70001'`,
+    );
+    expect(row.rows[0].user_id).toBeNull();
+  });
+
+  it('a row bound to the member grants athlete', async () => {
+    // Stands in for a verified binding step. No such step exists in the
+    // product yet (see docs/security/BETA-SPRINT-004-PURCHASE-OWNERSHIP.md);
+    // the binding is written directly so the rest of this lane still
+    // exercises duplicate, restart and refund against a granting row.
+    await dbmod.pool.query(
+      `UPDATE aforce_web_entitlements SET user_id=$1 WHERE external_ref='70001'`,
+      [USER],
+    );
     const resolved = await resolveEntitlement(USER);
     expect(resolved.planId).toBe('athlete');
     expect(resolved.status).toBe('active');

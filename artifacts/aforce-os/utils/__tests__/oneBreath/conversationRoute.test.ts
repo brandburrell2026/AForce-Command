@@ -21,7 +21,7 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 const prep = (over: Record<string, unknown> = {}) => ({ version: 1, context: 'one_breath', transactionId: 't', reviewedAtIso: '2026-11-20T10:00:00Z', sealedAtIso: '2026-11-20T10:00:00Z', returnMethod: 'none', destination: '', emergencyNumber: '911', steps: [], policyVersion: 'social-v0.4-phase-a', ...over });
 const moment = (preparation?: unknown): Moment => ({ id: 'm', source: 'manual', title: 'Lift', type: 'training', importance: 'high', startAtIso: '2026-11-21T10:00:00Z', createdAtIso: '2026-11-20T10:00:00Z', preparation } as Moment);
-const base = { internal: true, hydrated: true, moments: [] as Moment[] };
+const base = { internal: true, hydrated: true, moments: [] as Moment[], nowMs: Date.parse('2026-11-21T10:00:00Z') };
 
 describe('One Breath conversation · where it opens', () => {
   it('only the One Breath route mounts it, behind the internal-build gate', () => {

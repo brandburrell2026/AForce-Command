@@ -39,7 +39,7 @@ import { momentReturnLabel, rideHandoffUrl } from "@/services/momentPreparation"
 import { activeAlcoholContext, alcoholDisclosure } from "@/services/momentSafetyContext";
 import { evaluateMomentSafety } from "@/utils/intelligence/decisionGuard";
 import { changePlan } from "@/utils/oneBreath/planTurn";
-import { REPLAY_LINES, replayItems, replayTyping, type ReplayEditing } from "@/utils/oneBreath/replayItems";
+import { lessonSaveOutcome, REPLAY_LINES, replayItems, replayTyping, type ReplayEditing } from "@/utils/oneBreath/replayItems";
 import { cleanReplayNote, type ReplayAnswer, type ReplayObstacle } from "@/utils/replayFollowUp";
 import { ONE_BREATH_LINES, ONE_BREATH_ON_DEVICE } from "@/utils/oneBreath/session";
 import { lockInOpensInMs } from "@/utils/oneBreath/lockInWindow";
@@ -122,7 +122,7 @@ export function OneBreathConversationScreen() {
           ...(starting ? { currentMomentId: starting.id } : {}),
           ...(() => {
             // One open plan at a time: a sealed plan is finished or cancelled before another is started.
-            const held = store.hydrated ? openOneBreathPlan(store.moments) : undefined;
+            const held = store.hydrated ? openOneBreathPlan(store.moments, nowMs) : undefined;
             return held && openPlanPhase(held) !== "draft" ? { openPlanTitle: held.title } : {};
           })(),
           learningOn: false,
@@ -143,7 +143,7 @@ export function OneBreathConversationScreen() {
       // A plan saved earlier and never sealed is picked up where it was left.
       resume: () => {
         const store = live.current.moments;
-        const held = store.hydrated ? openOneBreathPlan(store.moments) : undefined;
+        const held = store.hydrated ? openOneBreathPlan(store.moments, Date.now()) : undefined;
         return resumableDraft(held) ? held : undefined;
       },
       carryUndo,
@@ -158,7 +158,9 @@ export function OneBreathConversationScreen() {
   }, [owners]);
 
   // ── The open plan: sealed and waiting for Lock In, or locked in and in Quiet ──
-  const openPlan = moments.hydrated ? openOneBreathPlan(moments.moments) : undefined;
+  // Read against the clock, so a plan left open long past its Moment is not shown as today's.
+  const [nowMs, setNowMs] = React.useState(() => Date.now());
+  const openPlan = moments.hydrated ? openOneBreathPlan(moments.moments, nowMs) : undefined;
   const phase = openPlan ? openPlanPhase(openPlan) : undefined;
   const [mode, setMode] = React.useState<OpenPlanMode>("rest");
   const [working, setWorking] = React.useState<string | undefined>();
@@ -175,7 +177,6 @@ export function OneBreathConversationScreen() {
   const replayMoment = replayFor ? moments.moments.find((m) => m.id === replayFor) : undefined;
   const [planError, setPlanError] = React.useState("");
   const [cancelled, setCancelled] = React.useState(false);
-  const [nowMs, setNowMs] = React.useState(() => Date.now());
   const busy = React.useRef(false);
   const mounted = React.useRef(true);
   React.useEffect(() => () => { mounted.current = false; }, []);
@@ -250,6 +251,8 @@ export function OneBreathConversationScreen() {
   React.useEffect(() => {
     const sub = AppState.addEventListener("change", (next) => {
       if (next !== "active") controller.interrupt();
+      // Back in the foreground: the open plan is read against the time it is now.
+      else setNowMs(Date.now());
     });
     return () => {
       sub.remove();
@@ -267,6 +270,8 @@ export function OneBreathConversationScreen() {
       return () => controller.close();
     }, [controller]),
   );
+  // Coming back to the tab is a resume too: the open plan is read against the time it is now.
+  useFocusEffect(React.useCallback(() => setNowMs(Date.now()), []));
 
   /** One Replay save at a time, through the Moments commit. */
   const replaySave = async (answer: { replay?: ReplayAnswer; replayObstacle?: ReplayObstacle; replayNote?: string }) => {
@@ -309,11 +314,10 @@ export function OneBreathConversationScreen() {
     }
     if (replayMoment && typingFor === "rule") {
       const result = approveLessonFromReplay({ text: said, scope: replayMoment.type, momentId: replayMoment.id, momentAtIso: replayMoment.startAtIso, nowIso: new Date().toISOString() });
-      if (result === "saved") {
-        setReplayError("");
-        setReplayEditing(null);
-      } else if (result === "full") setReplayError(REPLAY_LINES.full);
-      else if (result !== "empty") setReplayError(REPLAY_LINES.failed);
+      const outcome = lessonSaveOutcome(result);
+      // Blank words change nothing on screen, as before.
+      if (result !== "empty") setReplayError(outcome.error);
+      if (outcome.close) setReplayEditing(null);
       return;
     }
     if (openPlan && phase === "quiet" && mode === "change") {

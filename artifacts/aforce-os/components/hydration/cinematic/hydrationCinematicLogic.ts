@@ -7,7 +7,7 @@
  * score, and the ring is capped at a full circle while the text always shows
  * the true total.
  */
-import { homeClock } from '@/components/home/cinematic/homeCinematicLogic';
+import { homeStamp, isStampToday } from '@/components/home/cinematic/homeCinematicLogic';
 
 export interface HydrationHeroModel {
   /** The big number, or an em dash when nothing has been logged and there is no history. */
@@ -17,7 +17,11 @@ export interface HydrationHeroModel {
   ring: { progress: number; value: string; label: string };
   /** "44% of starting target" */
   percentLine: string;
-  /** "Estimated from what you logged · 6:12 PM" */
+  /**
+   * "Estimated from what you logged · 6:12 PM" for a log from today;
+   * "Nothing logged yet today · last logged yesterday, 10:27 PM" when the
+   * newest log is older and today's total is zero.
+   */
   sourceLine: string;
 }
 
@@ -27,19 +31,34 @@ export function hydrationHero(
   lastLoggedAt: Date | null,
   /** False while the 96 oz figure is the same starting point for everyone (RA-N8). */
   targetIsPersonal: boolean,
+  now: Date,
 ): HydrationHeroModel {
   const consumed = Number.isFinite(consumedOz) ? Math.max(0, Math.round(consumedOz)) : 0;
   const target = Number.isFinite(targetOz) && targetOz > 0 ? Math.round(targetOz) : 0;
   const ratio = target > 0 ? consumed / target : 0;
   const targetWord = targetIsPersonal ? 'target' : 'starting target';
-  const logged = lastLoggedAt != null && !Number.isNaN(lastLoggedAt.getTime());
+  // Dated when it is not from today; null when absent, unreadable or ahead of the clock.
+  const stamp = homeStamp(lastLoggedAt, now);
+  const today = isStampToday(lastLoggedAt, now);
+  let sourceLine: string;
+  if (stamp == null) {
+    sourceLine = consumed > 0 ? 'Estimated from what you logged' : 'Nothing logged yet today.';
+  } else if (today) {
+    sourceLine = `Estimated from what you logged · ${stamp}`;
+  } else {
+    // The newest log is from an earlier day: never offer its time as today's.
+    sourceLine =
+      consumed > 0
+        ? `Estimated from what you logged · last logged ${stamp}`
+        : `Nothing logged yet today · last logged ${stamp}`;
+  }
   return {
     amount: String(consumed),
     line: `of ${target} oz ${targetWord} · logged`,
     // The arc stops at a full circle; the number beside it is never capped.
     ring: { progress: Math.max(0, Math.min(1, ratio)), value: `${consumed} oz`, label: `of ${target}` },
     percentLine: `${Math.round(ratio * 100)}% of ${targetWord}`,
-    sourceLine: logged ? `Estimated from what you logged · ${homeClock(lastLoggedAt!)}` : 'Nothing logged yet today.',
+    sourceLine,
   };
 }
 

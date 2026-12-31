@@ -221,13 +221,12 @@ export function createDrizzleOuraTokenStoreForUser(
 
   return {
     async read() {
-      // Ciphertext when a key is set; a row written before encryption was
-      // on is read from plaintext until its next write. See
-      // providerTokenCrypto.ts (stop-ship SS-03).
+      // Ciphertext only. The plaintext columns are read in an explicit
+      // local run and nowhere else. See providerTokenCrypto.ts (SS-03).
       return readProviderTokens(db, "aforce_oura_tokens", userId, encryptionKey, log);
     },
     async write(t) {
-      // Production never stores a token without a key. Checked before any
+      // Only an explicit local run stores a token without a key. Checked before any
       // statement so a refused write leaves an existing row untouched.
       assertProviderTokenWriteAllowed("aforce_oura_tokens", encryptionKey);
       if (encryptionKey) {
@@ -248,6 +247,11 @@ export function createDrizzleOuraTokenStoreForUser(
           target: aforceOuraTokens.userId,
           set: {
             accessToken: t.accessToken,
+            // A keyless write (explicit local runs only) must not leave an older
+            // ciphertext beside the new plaintext: a later keyed read would
+            // prefer it and return a stale token (SS-03).
+            accessTokenEnc: null,
+            refreshTokenEnc: null,
             refreshToken: t.refreshToken,
             expiresAt: new Date(t.expiresAt),
             scope: t.scope ?? null,

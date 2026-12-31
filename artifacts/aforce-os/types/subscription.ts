@@ -43,7 +43,9 @@ export type SubscriptionStatus =
   | 'trialing'
   | 'past_due'
   | 'canceled'
-  | 'paused';
+  | 'paused'
+  /** No subscription on record (the server's `none`). Never entitles. */
+  | 'none';
 
 export type PlanBadge = 'BEST VALUE' | 'ELITE' | 'MOST POPULAR';
 

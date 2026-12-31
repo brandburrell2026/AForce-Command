@@ -45,6 +45,7 @@ export * from "./schema";
 export * from "./scanRepo";
 export * from "./demandSnapshotRepo";
 export * from "./providerTokenCrypto";
+export * from "./providerTokenMigrationReadiness";
 export * from "./whoopTokenStore";
 export * from "./garminTokenStore";
 export * from "./ouraTokenStore";

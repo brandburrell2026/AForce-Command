@@ -548,6 +548,14 @@ export const MOMENT_IMPORTANCE_WINDOW_SCALE: Record<MomentImportance, number> = 
 /** LOCK IN lead: minutes before the moment start. */
 export const MOMENT_LOCK_IN_BEFORE_MIN = 15;
 
+/**
+ * An open plan that was never closed stops being shown as open this long after
+ * the latest of its start, its known end and Lock In. A full day, so a Moment
+ * that runs through the night is still open the next morning. Display only:
+ * the saved Moment is never changed by it.
+ */
+export const MOMENT_OPEN_PLAN_STALE_AFTER_HOURS = 24;
+
 /** PAUSE reset length (seconds) — the ritual's opening reset. */
 export const MOMENT_PAUSE_SECONDS = 60;
 

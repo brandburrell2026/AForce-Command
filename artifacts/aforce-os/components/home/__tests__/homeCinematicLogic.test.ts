@@ -159,14 +159,14 @@ describe('status line', () => {
 
 describe('intake note', () => {
   it('shows intake, target and the last update', () => {
-    expect(homeIntakeNote(42, 96, at(2026, 11, 18, 18, 12))).toBe('42 of 96 oz · updated 6:12 PM');
+    expect(homeIntakeNote(42, 96, at(2026, 11, 18, 18, 12), at(2026, 11, 18, 19, 0))).toBe('42 of 96 oz · updated 6:12 PM');
   });
   it('drops the time when nothing is logged, and never goes negative', () => {
-    expect(homeIntakeNote(0, 96, null)).toBe('0 of 96 oz');
-    expect(homeIntakeNote(-5, 96, null)).toBe('0 of 96 oz');
+    expect(homeIntakeNote(0, 96, null, at(2026, 11, 18, 12, 0))).toBe('0 of 96 oz');
+    expect(homeIntakeNote(-5, 96, null, at(2026, 11, 18, 12, 0))).toBe('0 of 96 oz');
   });
   it('shows a total above the target as it is', () => {
-    expect(homeIntakeNote(262, 96, null)).toBe('262 of 96 oz');
+    expect(homeIntakeNote(262, 96, null, at(2026, 11, 18, 12, 0))).toBe('262 of 96 oz');
   });
 });
 
@@ -319,9 +319,9 @@ describe('the second Home slice (app prototype, 2026-12-13)', () => {
       { key: 'hrv', name: 'Heart rate variability', value: '48 ms' },
       { key: 'steps', name: 'Steps today', value: '9,410' },
     ]);
-    expect(homeBodySource(undefined, 1)).toBe('');
-    expect(homeBodySource('Apple Health', null)).toBe('Apple Health');
-    expect(homeBodySource('Apple Health', new Date(2026, 11, 12, 6, 42).getTime())).toBe('Apple Health · synced 6:42 AM');
+    expect(homeBodySource(undefined, 1, new Date(2026, 11, 12, 9, 0))).toBe('');
+    expect(homeBodySource('Apple Health', null, new Date(2026, 11, 12, 9, 0))).toBe('Apple Health');
+    expect(homeBodySource('Apple Health', new Date(2026, 11, 12, 6, 42).getTime(), new Date(2026, 11, 12, 9, 0))).toBe('Apple Health · synced 6:42 AM');
   });
   it('the Scan row offers only scans the build has', async () => {
     const { homeScanTiles, HOME_WEEK_CARD } = await import('../cinematic/homeCinematicLogic');

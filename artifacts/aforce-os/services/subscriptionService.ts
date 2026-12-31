@@ -38,12 +38,17 @@ function buildSubscription(planId: SubscriptionPlanId): UserSubscription {
     startedAt,
     unlockedFlags: getEffectiveFlags(planId),
     product: productSub,
-    billing: {
-      provider: 'stripe',
-      lastChargeAmount: plan.priceMonthly,
-      nextRenewalAt: nextRenewal,
-      paymentMethodLabel: undefined,
-    },
+    // A free plan has no charge and no renewal. Seeding them put a
+    // "next renewal" 30 days out and a "$0 last charge" on the Manage Plan
+    // screen of a member who has never been billed.
+    billing: plan.priceMonthly > 0
+      ? {
+          provider: 'stripe',
+          lastChargeAmount: plan.priceMonthly,
+          nextRenewalAt: nextRenewal,
+          paymentMethodLabel: undefined,
+        }
+      : { provider: 'stripe', paymentMethodLabel: undefined },
   };
 }
 

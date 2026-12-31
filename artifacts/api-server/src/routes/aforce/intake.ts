@@ -7,6 +7,7 @@ import { getUserState, ALL_FLUID_TYPES, isAforceFluid } from "../../lib/aforceSt
 import { logger } from "../../lib/logger";
 import { intakeLimiter } from "../../middlewares/rateLimits";
 import { resolveUserId, broadcastState } from "./shared";
+import { presentUserState } from "../../lib/clutchRevalidation";
 import { intakeSchema, intakeEventTsWithinWindow } from "./intakeSchema";
 import { classifyIntakeFailure } from "./intakeFailure";
 import { planIntakeCorrection, CORRECTION_REASONS } from "../../lib/intakeCorrection";
@@ -167,8 +168,9 @@ router.post("/intake", intakeLimiter, async (req, res) => {
       return { updated, log, replayed: false as const };
     });
     // A pure replay changed nothing, so skip the redundant WS broadcast.
-    if (!result.replayed) broadcastState(userId, result.updated);
-    return res.json({ userState: result.updated, log: result.log });
+    const userState = await presentUserState(userId, result.updated);
+    if (!result.replayed) broadcastState(userId, userState);
+    return res.json({ userState, log: result.log });
   } catch (err) {
     // The full error — SQL, table and column names, bound parameters — goes to
     // the log. Only the stable code below crosses the wire.
@@ -293,8 +295,9 @@ router.post("/intake/correction", intakeLimiter, async (req, res) => {
       const status = result.rejected === "not_found" || result.rejected === "not_owner" ? 404 : 409;
       return res.status(status).json({ error: result.rejected });
     }
-    broadcastState(userId, result.updated);
-    return res.json({ userState: result.updated, correction: result.correction });
+    const userState = await presentUserState(userId, result.updated);
+    broadcastState(userId, userState);
+    return res.json({ userState, correction: result.correction });
   } catch (err) {
     const failure = classifyIntakeFailure(err);
     logger.error(

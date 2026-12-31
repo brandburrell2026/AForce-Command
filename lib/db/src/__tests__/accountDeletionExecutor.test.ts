@@ -224,8 +224,8 @@ describe("executeAccountDeletion (real PostgreSQL)", () => {
           else expect(left, label).toBe(0);
         } else if (match === "email") {
           const left = await count(table, `lower(${q(key.column)}) = lower($1)`, [A_EMAIL]);
-          if (key.action === "retain") expect(left, label).toBeGreaterThan(0);
-          else expect(left, label).toBe(0);
+          // An email alone never deletes (Sprint 004): purge or retain, the row stays.
+          expect(left, label).toBeGreaterThan(0);
         }
       }
     }
@@ -233,11 +233,19 @@ describe("executeAccountDeletion (real PostgreSQL)", () => {
     expect(await count("aforce_rtp_signoffs", "progression_id = $1", [A_PROGRESSION])).toBe(0);
   });
 
-  it("matches the waitlist email without regard to case", async () => {
+  it("holds the waitlist row matched only by email, whatever its case, and reports it", async () => {
     expect(await count("early_access_signups", "email = $1", [A_EMAIL.toLowerCase()])).toBe(1);
-    await executeAccountDeletion(handle, A);
-    expect(await count("early_access_signups", "email = $1", [A_EMAIL.toLowerCase()])).toBe(0);
+    const result = await executeAccountDeletion(handle, A);
+    expect(await count("early_access_signups", "email = $1", [A_EMAIL.toLowerCase()])).toBe(1);
     expect(await count("early_access_signups", "email = $1", [B_EMAIL])).toBe(1);
+    expect(result.purged["early_access_signups"]).toBeUndefined();
+    // Sprint 005: the plan row filed under the email and not tied to A by
+    // member id is retained either way, and is counted as held too.
+    expect(result.heldForReview).toEqual({ early_access_signups: 1, aforce_web_entitlements: 1 });
+    expect(result.unresolvedTables).toContain("early_access_signups");
+    expect(result.unresolvedTables).toContain("aforce_web_entitlements");
+    expect(result.retained["aforce_web_entitlements"]).toBe(1);
+    expect(result.complete).toBe(false);
   });
 
   it("clears the acceptor on a Circle invitation and keeps the invitation", async () => {
@@ -280,9 +288,9 @@ describe("executeAccountDeletion (real PostgreSQL)", () => {
     const before = await snapshot();
     await executeAccountDeletion(handle, A);
     const after = await snapshot();
-    // Indirect and email tables have no member column: A's row goes, B's stays.
+    // Indirect tables have no member column: A's row goes, B's stays.
+    // The email-only waitlist row is held, so that table does not change.
     before["aforce_analytics_events"] = (before["aforce_analytics_events"] ?? 0) - 1;
-    before["early_access_signups"] = (before["early_access_signups"] ?? 0) - 1;
     // The sign-off on A's progression was written by someone else; it goes with the progression.
     before["aforce_rtp_signoffs"] = (before["aforce_rtp_signoffs"] ?? 0) - 1;
     // The invitation A accepted is kept with its sender, with the acceptor cleared.
