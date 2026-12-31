@@ -35,3 +35,26 @@ Status: **`open`** for hydration sticks. Approvals confirmed by the founder on D
 To close, set the state back to `notify` and the three pages to `closed`.
 
 If the ship date changes, search this folder for `February 28, 2027`.
+
+## The First 200
+
+Section `#first200` on `/shop`. Settings: `first200` and `bottle` in `assets/shop/data.js`. The Shopify numbers are filled in, so merging shows the $45 bottle at once: set the bottle to Active in Shopify first, or it cannot be bought.
+
+It ends by itself at 200, in two places:
+
+1. **Checkout (the hard stop).** Discount code `FIRST200`: buy three stick boxes, get one gift bottle free. Total uses 200, one per customer.
+2. **The page.** `/api/first-200` reads whether the gift bottle is in stock. At zero, or if Shopify cannot be read, the offer disappears and only the $45 bottle is left. It is checked again when someone presses Pre-order now.
+
+To end it by hand, set `first200.on` to `false`.
+
+Shopify setup:
+
+- One product with the web address `aforce-ritual-glass-bottle`, priced $45, with two variants: `For purchase` and `First 200 gift`. Never make the gift variant $0. Only the discount makes it free, so nobody can order one without three boxes.
+- Track stock on both. `First 200 gift` starts at 200. Do not sell either when out of stock.
+- Do not restock the gift variant when an order is cancelled unless that bottle should be offered again.
+- Put the product on the First Release shipping profile with its real weight.
+- `First 200 gift` goes in `first200.bottleVariant`; `For purchase` goes in `bottle.variant`.
+
+Before opening, place these tests: three boxes with the gift; one box with a paid bottle; three boxes at zero gift stock; a second order from the same customer, who must not be charged for a gift bottle.
+
+The photograph is a design preview. Replace it, and remove the label, once the finished bottle is photographed.
