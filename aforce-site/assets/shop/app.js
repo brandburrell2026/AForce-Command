@@ -57,7 +57,7 @@ if (!review) try { bag = JSON.parse(localStorage.getItem('aforce-bag') || '{}') 
 const full = f => `${F[f].name} & ${F[f].algae}`;
 const isSet = () => s.fmt === 'sticks' && s.set;
 const packOf = k => D.packs.find(p => p.id === +k.split('-')[1]);
-const sku = k => k === 'bottle' ? botOn && { name: BOT.name, detail: BOT.detail, price: BOT.price, img: '/assets/shop/img/bottle-ritual.webp' } : isCan(k)
+const sku = k => k === 'bottle' ? botOn && { name: BOT.name, detail: BOT.detail, price: BOT.price, img: '/assets/shop/img/bottle-ritual-2.webp' } : isCan(k)
   ? canOn(k.split('-')[0]) && packOf(k) && { name: full(k.split('-')[0]), detail: `${packOf(k).name}, ${packOf(k).cans} cans`, price: packOf(k).price, img: `/assets/shop/img/c${packOf(k).id}-${k.split('-')[0]}.webp` }
   : F[k] && { name: full(k), detail: `Box of ${D.sticks.perBox} sticks`, price: D.sticks.price, img: `/assets/shop/img/s-${k}.webp` };
 const cap = k => k === 'bottle' ? BOT.max : isCan(k) ? D.canMax : PRE.max, unit1 = k => k === 'bottle' ? 'bottle' : isCan(k) ? 'can pack' : 'box';
