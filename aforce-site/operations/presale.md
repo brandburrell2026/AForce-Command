@@ -57,7 +57,7 @@ Shopify setup:
 
 Before opening, place these tests: three boxes with the gift; one box with a paid bottle; three boxes at zero gift stock; a second order from the same customer, who must not be charged for a gift bottle.
 
-The photograph is a design preview. Replace it, and remove the label, once the finished bottle is photographed.
+The photograph is a design image, not the finished bottle. The founder had its "Design preview" label removed on Dec 31 2026. Replace the image once the finished bottle is photographed.
 
 ## U.S. shipping rate
 
