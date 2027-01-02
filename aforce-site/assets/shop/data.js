@@ -18,7 +18,7 @@ window.AFORCE = {
   /* the same bottle, bought on its own. It appears only once variant holds the paid bottle's Shopify variant number; price must match Shopify */
   bottle: { variant: '69679220064474', price: 4500, max: 3, name: 'AFORCE Ritual Glass Bottle', detail: '16 oz clear glass, steel cap' },
   sticks: { perBox: 20, price: 7000, prep: 'Mix one stick with 12 fl oz (355 mL) of water, then stir or shake.' },
-  set: { name: 'The Complete Collection', line: 'One box of each', idea: 'One ritual. Three expressions.', boxes: 3, price: 21000 },
+  set: { name: 'The Complete Collection', line: 'One box of each', idea: 'Experience all three flavors of AFORCE.', boxes: 3, price: 21000 },
   canMax: 10,
   canFlavors: [], /* cans in the pre-sale: none yet, sticks open first. Add 'red' here and its variant as 'red-6' when the can is ready */
   packs: [
@@ -27,13 +27,13 @@ window.AFORCE = {
   illustrative: false,
   flavors: {
     red: { learn: 'A freshwater green alga, made up of single microscopic cells.', taste: 'Bright watermelon.', pick: 'You like a fruit flavor that is bright and familiar.', algaeAmount: null,
-      photo: null, name: 'Watermelon Surge', algae: 'Chlorella', algaeNote: 'A freshwater green alga.', note: 'Bright watermelon. A fresh place to begin.',
+      photo: null, name: 'Watermelon Surge', algae: 'Chlorella', algaeNote: 'A freshwater green alga.', note: 'Bright watermelon. A clean, refreshing finish.',
       n: { grams: 12, cal: 30, K: 600, Mg: 230, Ca: 170, Na: 35, fiber: 2, carb: 8, sugars: 2, added: 0, protein: 0, fat: 0, iron: 1 } },
     blue: { learn: 'A red seaweed from cold northern coasts, long eaten in Ireland and Iceland.', taste: 'Mixed berry.', pick: 'You reach for berry first.', algaeAmount: null,
-      photo: null, name: 'Berry Blast', algae: 'Dulse', algaeNote: 'A red seaweed from cold northern coasts.', note: 'Mixed berry. A different expression of your daily ritual.',
+      photo: null, name: 'Berry Blast', algae: 'Dulse', algaeNote: 'A red seaweed from cold northern coasts.', note: 'Bold berry. A vibrant expression of hydration.',
       n: { grams: 12, cal: 30, K: 600, Mg: 230, Ca: 170, Na: 28, fiber: 2, carb: 8, sugars: 2, added: 0, protein: 0, fat: 0, iron: 0.5 } },
     green: { learn: 'Irish moss, a red seaweed of Atlantic shores, long used in Irish kitchens.', taste: 'Tropical soursop.', pick: 'You want something tropical and less expected.', algaeAmount: null,
-      photo: null, name: 'Soursop Edge', algae: 'Sea Moss', algaeNote: 'Irish moss, a red seaweed of Atlantic shores.', note: 'Tropical soursop, for a different kind of everyday.',
+      photo: null, name: 'Soursop Edge', algae: 'Sea Moss', algaeNote: 'Irish moss, a red seaweed of Atlantic shores.', note: 'Tropical soursop. Unexpected. Distinctive.',
       n: { grams: 13, cal: 30, K: 730, Mg: 263, Ca: 190, Na: 35, fiber: 2, carb: 8, sugars: 3, added: 0, protein: 0, fat: 0, iron: 0.9 } }
   },
   rtd: { approved: false, panel: null },

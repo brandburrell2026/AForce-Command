@@ -97,7 +97,7 @@ const stepper = (k, name, what) => `<div class="qty add" role="group" aria-label
 function rows() {
   const cans = s.fmt === 'cans', th = cans ? 'can' : 'stick';
   $('rows').innerHTML = FL.map(k => `<div class="rw"><button type="button" class="vw" data-v="${k}"><img src="/assets/shop/img/${th}-${k}.webp" alt=""><span><b>${F[k].name}</b><small>& ${F[k].algae}</small></span></button>${closed ? '' : cans && !canOn(k) ? '<span class="soon">Coming later</span>' : cans ? stepper(`${k}-${s.pack}`, full(k), `packs of ${s.pack} cans`) : stepper(k, full(k), 'boxes')}</div>`).join('')
-    + (cans ? '' : `<div class="rw sig"><button type="button" class="vw" data-v="set"><span class="trio">${FL.map(k => `<img src="/assets/shop/img/stick-${k}.webp" alt="">`).join('')}</span><span><b>${D.set.name}</b><em>${D.set.idea}</em><small>${D.set.line}, 60 sticks, ${usd(D.set.price)}</small></span></button>${closed ? '' : `<div class="qty add"><button type="button" data-all aria-label="Add ${D.set.name}, one box of each flavor">+</button></div>`}</div>`);
+    + (cans ? '' : `<div class="rw sig"><button type="button" class="vw" data-v="set"><span class="trio">${FL.map(k => `<img src="/assets/shop/img/stick-${k}.webp" alt="">`).join('')}</span><span><b>${D.set.name}</b><em>${D.set.idea}</em><small>60 sticks. Three signature formulas. One daily ritual.<br>${usd(D.set.price)} | ${usd(D.set.price / 60)} per stick</small></span></button>${closed ? '' : `<div class="qty add"><button type="button" data-all aria-label="Add ${D.set.name}, one box of each flavor">+</button></div>`}</div>`);
   marks();
 }
 /* updated in place, so a control never loses focus or flickers */
@@ -149,10 +149,10 @@ function product() {
     /* always one flavor's own numbers. The collection has no single panel, so it shows none */
     $('factL').hidden = set;
     if (!set) $('factL').innerHTML = [['K', 'Potassium', 'mg'], ['Mg', 'Magnesium', 'mg'], ['Ca', 'Calcium', 'mg'], ['fiber', 'Dietary fiber', 'g'], ['added', 'Added sugars', 'g']].map(([k, t, u]) => `<div><dt>${t}</dt><dd>${f.n[k]}<small> ${u}</small></dd></div>`).join('') + `<div><dt>Signature algae</dt><dd class="w">${f.algae}</dd></div>`;
-    $('factN').textContent = set ? 'Chlorella, dulse and sea moss, one in each flavor. Nutrition differs by flavor. Tap a flavor to see its own values.' : `Per stick of ${name}. Formulated with coconut water powder and organic agave inulin. Supplier values.`;
+    $('factN').textContent = set ? 'Chlorella, dulse and sea moss, one in each flavor. Nutrition differs by flavor. Tap a flavor to see its own values.' : `Per stick of ${name}. Formulated with coconut water powder and organic agave inulin. Nutrition values provided by our supplier.`;
   }
   $('wait').textContent = notify ? CTA : 'Join the waitlist';
-  $('terms').textContent = review ? (cans ? 'Cans are unavailable for this test.' : 'Private test · $9.90 U.S. shipping per order · ' + SHIP + '. Test card only.') : later ? `Watermelon Surge cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}Pre-order, paid in full. ${SHIP}. ${inUS ? `U.S. shipping ${PRE.shipping} per order. Tax is shown at checkout, before you pay.` : 'Prices here are in U.S. dollars. Shipping, tax and your local price are shown at checkout, before you pay.'}`;
+  $('terms').textContent = review ? (cans ? 'Cans are unavailable for this test.' : 'Private test · $9.90 U.S. shipping per order · ' + SHIP + '. Test card only.') : later ? `Watermelon Surge cans come first. Add your email to our launch list to hear about ${f.name} cans.` : notify ? `Proposed price, before shipping and tax. No payment required today. Add your email to our launch list and we will tell you when ordering opens.` : closed ? 'Proposed price. Join the waitlist to hear when pre-orders open.' : `${live ? '' : 'Proposed price. '}First Release Pre-Order · ${SHIP}. ${inUS ? 'Shipping and tax shown at checkout.' : 'Prices here are in U.S. dollars. Shipping, tax and your local price are shown at checkout, before you pay.'}${live ? ' Payment collected today. Cancel anytime before shipment for a full refund.' : ''}`;
   const open = [...$('info').querySelectorAll('details')].map(d => d.open);
   $('info').innerHTML = cans
     ? fold('Nutrition', D.rtd.approved && D.rtd.panel ? nutrition(D.rtd.panel) : '<p class="small">The nutrition panel will be published once the final can label is approved.</p>') + fold('How to enjoy', '<p class="small">Open and enjoy when the collection becomes available.</p>')
@@ -162,7 +162,7 @@ function product() {
   const inS = sticksIn(), inC = cansIn();
   $('sN').textContent = nB ? (inS.length === 1 ? full(inS[0]) : inS.map(k => `${bag[k]} ${F[k].name.split(' ')[0]}`).join(', ')) + (nC ? ', plus cans' : '') : nC ? (inC.length === 1 ? sku(inC[0]).name : `${nC} can packs`) : cans ? `${name}, ${p.cans} cans` : name;
   $('sP').textContent = nB + nC ? `${usd(subtotal())}, ${chosen}` : cans ? `${usd(unit)}, ${p.cans} cans` : `${usd(unit)}, ${sticks} sticks`;
-  $('sB').textContent = notify ? 'Notify me' : closed ? 'Join the waitlist' : 'Pre-order';
+  $('sB').textContent = notify ? 'Notify me' : closed ? 'Join the waitlist' : 'Reserve Yours';
 }
 
 /* ingredient story: plain rows, so the wordmark above them is never taken apart */
@@ -214,7 +214,7 @@ function compare() {
 
 /* the proposed pre-order terms, in one place */
 const TERMS = [
-  ['Payment', 'Your card is charged in full when you place a pre-order. ' + (inUS ? `We ship within the United States for ${PRE.shipping} per order. Tax is shown at checkout before you pay.` : 'Shipping and tax for your country are shown at checkout before you pay.')],
+  ['Payment', 'Your card is charged in full when you place a pre-order. ' + (inUS ? 'Shipping and tax are shown at checkout before you pay.' : 'Shipping and tax for your country are shown at checkout before you pay.')],
   ['Cancel any time before it ships', `Change your mind for any reason. Email ${PRE.cancelEmail} with your order number before your order ships and we will refund everything you paid, including shipping and tax.`],
   ['If we are late', `Your order ships by ${PRE.shipBy}. If we cannot meet that date, we will email you before that date with a new one, and you can wait or cancel for a full refund. If the new date is more than 30 days later, or we cannot give one, we will cancel and refund your order unless you tell us you want to wait.`],
   ['After delivery', 'Return unopened, sealed boxes within 30 days of delivery for a refund. Original shipping is not refunded. If something arrives damaged or wrong, email us and we will replace or refund it.']
@@ -241,10 +241,10 @@ ${checkoutURL() ? '<button class="btn" id="go">Pre-order now · Test checkout</b
 ${D.waitlistTakesChoices ? `<label class="os"><input type="checkbox" id="share" autocomplete="off"${share ? ' checked' : ''}><span><b>Include my choices with my sign-up</b><br>Flavors, formats and quantities only. Optional.</span></label>` : ''}<a class="btn" id="list" href="${listURL()}" data-close>${CTA}</a><p class="small">This is not an order. Your bag stays saved on this device.${D.waitlistTakesChoices ? '' : ` The launch list takes your email only. <a class="link" id="mail" href="${mailURL()}">Email us your choices</a> if you would like us to have them too.`}</p>`
     : all ? `<div class="tot"><span>Subtotal</span><span>${usd(subtotal())}</span></div><div class="small"><span>${tally(n, c)}</span><span>${SHIP}</span></div><div class="small"><span>Shipping and tax</span><span>Shown at checkout</span></div>
 <label class="os"><input type="checkbox" id="os" autocomplete="off"${wantsOS ? ' checked' : ''}><span><b>Tell me when AFORCE OS opens</b><br>Our preparation app, in development. Optional.</span></label>
-<div class="rv48"><h3>Reserve your ritual</h3><p class="small">Payment is collected in full when you pre-order. Your order ships by ${PRE.shipBy}. Cancel any time before it ships for a full refund. If the date changes, we will email you the new date and you can cancel for a full refund.${PRE.approved.terms ? '' : ' Proposed terms, pending legal approval.'}</p>
+<div class="rv48"><h3>${gift && n === F200.boxes && !b ? 'Secure your first release — ' + usd(subtotal()) : 'Reserve your ritual'}</h3><p class="small">Payment is collected in full when you pre-order. Your order ships by ${PRE.shipBy}. Cancel any time before it ships for a full refund. If the date changes, we will email you the new date and you can cancel for a full refund.${PRE.approved.terms ? '' : ' Proposed terms, pending legal approval.'}</p>
 <details id="pt"${termsOpen ? ' open' : ''}><summary>Pre-order terms</summary><div class="small">${TERMS}</div></details></div>
-<button class="btn" id="go"${live ? '' : ' disabled'}>${live ? 'Pre-order now' : 'Preview, checkout off'}</button>`
-    : '<button class="btn" data-close>Explore the collection</button>';
+<button class="btn" id="go"${live ? '' : ' disabled'}>${live ? 'Complete Your Pre-Order' : 'Preview, checkout off'}</button>`
+    : '<button class="btn" data-close>Shop the First Release</button>';
 }
 const limit = k => k === 'bottle' ? `You can choose up to ${BOT.max} bottles.` : isCan(k) ? `You can choose up to ${D.canMax} of each can pack.` : notify ? `You can choose up to ${PRE.max} boxes, any mix of flavors.` : `Pre-orders are limited to ${PRE.max} boxes per order, any mix of flavors.`;
 /* one line for the eye when a limit is met, one line for screen readers on every change */

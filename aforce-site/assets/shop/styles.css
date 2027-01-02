@@ -255,3 +255,21 @@ footer{background:#F7F5F0;color:var(--ink);padding:clamp(56px,6.4vw,100px) var(-
 .f2o{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;width:100%;border-top:1px solid var(--c14);border-bottom:1px solid var(--c14);padding:16px 0}.f2o[hidden]{display:none}.f2o p{flex:1 1 230px;line-height:1.45}.f2o strong{color:var(--ink)}@media(max-width:480px){.f2o .ga{flex:1 1 100%}}
 .f2w{border-left:2px solid var(--red);padding-left:12px;margin:0 0 18px}.li>img[src*="bottle-ritual"]{object-position:48% 50%}
 #first200 [data-gift][hidden],#first200 [data-only][hidden]{display:none}
+
+/* First Release copy */
+.hero .lead,#terms,.f2 .lead{text-wrap:pretty}
+.f2{min-width:0;container-type:inline-size}
+#f2H:has([data-gift]:not([hidden])){font-size:min(12.6cqw,92px);line-height:.98}
+#f2C,#f2A,#go{max-width:100%;text-align:center;white-space:normal;padding-inline:16px}
+#f2C{flex:1 1 210px}
+@media(max-width:600px){.hero .lead{text-wrap:balance;line-height:1.3}.hero .lead span{display:block}#go{padding-inline:10px}}
+@media(min-width:601px) and (min-aspect-ratio:801/1000){
+.hero .say{bottom:clamp(52px,calc(42cqh - 162px),27cqh)}
+.hero .lead{font-size:clamp(16px,1.25vw,20px);max-width:50ch}
+}
+@media(max-width:600px),(max-aspect-ratio:4/5){
+.hero{min-height:630px}
+.hero .scene{--u:calc(1cqh - 1.05px);bottom:105px;mask-image:linear-gradient(#000 90%,transparent)}
+.hero h1{font-size:min(16.8cqw,8.2cqh);top:20px}
+.hero .lead{font-size:clamp(14px,4vw,16px)}
+}
